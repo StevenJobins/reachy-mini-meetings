@@ -120,7 +120,7 @@
   /* ---------- 5 source separation: how it is trained, what it then does ---------- */
   #s5 .grid { display: grid; grid-template-columns: 760px 1fr; gap: 40px; }
   #s5 h3 { margin-bottom: 14px; }
-  .train { padding: 28px 28px; height: 436px; display: flex; flex-direction: column; justify-content: space-between; }
+  .train { padding: 32px 28px; height: 503px; display: flex; flex-direction: column; justify-content: space-between; }
   .train .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .train .op { font: 600 28px var(--head); color: var(--muted); }
   .sig { flex: 1; min-width: 0; }
@@ -136,12 +136,27 @@
   .train .rule { border-top: 1px solid var(--line); }
   .train p { margin: 0; font-size: 19px; color: var(--muted); }
   .sep { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #03050c; cursor: pointer; }
-  .sep .frames { position: relative; height: 244px; }
-  .sep .specs { position: relative; height: 190px; border-top: 1px solid var(--line); }
+  .sep .frames { position: relative; height: 290px; }
+  .sep .frames img { object-fit: cover; }
+  .sep .specs { position: relative; height: 210px; border-top: 1px solid var(--line); }
   .sep img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
   .sep img.show { opacity: 1; }
   .sep .tag { position: absolute; left: 10px; top: 8px; font: 600 13.5px var(--mono); color: var(--ok); background: rgba(3,5,12,.75); padding: 5px 9px; border-radius: 7px; z-index: 1; }
-  #s5 .take { margin-top: 22px; padding: 18px 26px; text-align: center; font: 600 26px/1.3 var(--head); color: #fff; }
+
+  /* ---------- 6 why it works ---------- */
+  .hbars { display: flex; flex-direction: column; gap: 44px; margin-top: 30px; }
+  .hbar { display: grid; grid-template-columns: 470px 1fr; align-items: center; gap: 30px; }
+  .hbar h3 { margin: 0 0 6px; font-size: 30px; }
+  .hbar p { margin: 0; font-size: 21px; color: var(--muted); white-space: nowrap; }
+  .hbar .trk { display: flex; align-items: center; gap: 18px; }
+  .hbar i { display: block; height: 78px; width: 0; border-radius: 0 12px 12px 0; background: rgba(148,163,184,.45); }
+  .slide.active .hbar i { animation: growh .9s ease .2s forwards; }
+  @keyframes growh { to { width: var(--w); } }
+  .hbar b { font: 700 38px var(--mono); color: #cfd6e6; }
+  .hbar.me b { color: #fff; }
+  .hbar.me i { background: linear-gradient(90deg, var(--vid), var(--fuse) 55%, var(--aud)); }
+  .hbar.sup i { background: repeating-linear-gradient(45deg, rgba(148,163,184,.36) 0 8px, rgba(148,163,184,.17) 8px 16px); }
+  #s6 .take { margin-top: 60px; padding: 22px 26px; text-align: center; font: 600 30px/1.3 var(--head); color: #fff; }
 
   /* ---------- print / PDF: all slides one per page (?print) ---------- */
   @page { size: 1600px 900px; margin: 0; }
@@ -151,6 +166,7 @@
   html.print .slide { position: relative; width: 1600px; height: 900px; opacity: 1; visibility: visible; transform: none; transition: none; break-after: page; }
   html.print .a { opacity: 1; animation: none !important; }
   html.print .vbar i { height: var(--h); animation: none !important; }
+  html.print .hbar i { width: var(--w); animation: none !important; }
   html.print .grad { background: none; color: #c4b5fd; }   /* clipped gradient text prints as a solid box */
   html.print .sep img { transition: none; }
   html.print .dots { display: none; }
@@ -168,7 +184,7 @@
     <div class="meta a" style="--d:.2s">Andrew Owens, Alexei A. Efros · UC Berkeley · ECCV 2018</div>
     <div class="who a" style="--d:.3s"><span class="chip">Dominic Ill</span><span class="chip">Kevin Stöckli</span><span class="chip">Simon Thut</span></div>
   </div>
-  <div class="footer"><span>Paper presentation · Mixed Reality HS 2026 · Team 1</span><span>1 / 5</span></div>
+  <div class="footer"><span>Paper presentation · Mixed Reality HS 2026 · Team 1</span><span></span></div>
   <aside class="notes">• Our paper: Audio-Visual Scene Analysis with Self-Supervised Multisensory Features, by Owens and Efros, UC Berkeley, ECCV 2018.
 • All of it grows out of one question: does this sound belong to this video?
 • Try it yourselves on the next slide.</aside>
@@ -187,7 +203,7 @@
       </div>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3</span><span><i class="dots"></i>2 / 5</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3</span><span><i class="dots"></i>1 / 5</span></div>
   <aside class="notes">• A video of a bouncing ball, and its sound. Watch and listen: in sync. (M turns the sound on.)
 • NEXT KEY: and now? You notice at once that something is off. The sound is from 2.8 s later in the same video.
 • That is the whole training task: 4.2 s of video, with its own sound or with shifted sound, and the network says which.
@@ -217,7 +233,7 @@ If asked
       </div>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · poster "What does the network learn?" · class activation maps, Figs. 3 and 5</span><span>3 / 5</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · poster "What does the network learn?" · class activation maps, Figs. 3 and 5</span><span>2 / 5</span></div>
   <aside class="notes">• The network only ever answered one question: in sync or not. So what did it learn to look at?
 • These are class activation maps: red is where it finds the evidence for "in sync".
 • The strongest responses are people talking, and the heat sits on the mouth. Speech is where sync is easiest to check.
@@ -249,7 +265,7 @@ If asked
       <li class="sup">Still trails the best supervised ones</li>
     </ul>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: action recognition" · Table 1 (UCF-101 split 1)</span><span>4 / 5</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: action recognition" · Table 1 (UCF-101 split 1)</span><span>3 / 5</span></div>
   <aside class="notes">• First application: take the network pretrained on sync and fine-tune it to recognise actions, on UCF-101.
 • 82.1 %. Without the pretraining 68.1, so sync is worth 14 points. Without the audio 77.6, so sound helps too.
 • It beats the other self-supervised features: O3N 60.3.
@@ -261,7 +277,7 @@ If asked
 </section>
 
 <!-- ======================================================= 5 APPLICATION: SOURCE SEPARATION -->
-<section class="slide" id="s5" data-t="80">
+<section class="slide" id="s5" data-t="65">
   <h2 class="a">Application: <span class="grad">source separation</span></h2>
   <div class="grid">
     <div class="a" style="--d:.1s">
@@ -306,21 +322,38 @@ If asked
       </div>
     </div>
   </div>
-  <div class="card take a" style="--d:.4s"><span class="grad">Sync is a free label.</span> It ties motion to sound.</div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: source separation" · Sec. 6, Fig. 1c</span><span><i class="dots"></i>5 / 5</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: source separation" · Sec. 6, Fig. 1c</span><span><i class="dots"></i>4 / 5</span></div>
   <aside class="notes">• Second application: separate the sound of what is on screen from the rest.
 • Training: take a video and add the sound of another, random video. The network sees the first video and the mix, and has to give back both sounds: on-screen and off-screen.
 • We know both, because we did the mixing. So again: no labels.
-• It works because only the on-screen voice fits the lips.
 • On real video: two people talk at once.
 • NEXT KEY: hide the left one, only the right voice remains (green).
 • NEXT KEY: hide the right one, only the left voice remains.
+• Why does that work? Next slide.</aside>
+</section>
+
+<!-- ======================================================= 6 WHY IT WORKS -->
+<section class="slide" id="s6" data-t="40">
+  <h2 class="a">Why it works: <span class="grad">it follows motion</span></h2>
+  <p class="lead a" style="--d:.1s">Error when separating two voices, lower is better. Same model, three kinds of video features.</p>
+  <div class="hbars a" style="--d:.2s">
+    <div class="hbar me"><div><h3>Sync features</h3><p>had to learn motion</p></div><div class="trk"><i style="--w:616px"></i><b>11.4</b></div></div>
+    <div class="hbar sup"><div><h3>Action-recognition features</h3><p>I3D: better at actions, worse here</p></div><div class="trk"><i style="--w:665px"></i><b>12.3</b></div></div>
+    <div class="hbar"><div><h3>One frozen frame</h3><p>no motion, no lips</p></div><div class="trk"><i style="--w:800px"></i><b>14.8</b></div></div>
+  </div>
+  <div class="card take a" style="--d:.4s"><span class="grad">Sync is a free label.</span> It ties motion to sound.</div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 6.2, Table 2 (on/off-screen error, all speech mixtures)</span><span>5 / 5</span></div>
+  <aside class="notes">• Why does it work? The authors' answer: because these features follow motion.
+• The same separation model with three kinds of video features. With the sync features the error is 11.4.
+• With features from I3D, trained with labels to recognise actions and much better at that (94.5 vs 82.1 %): 12.3, worse. Their explanation: an action can often be recognised from single frames, sync cannot, so the sync features had to learn motion.
+• With one frozen frame instead of the video: 14.8. The drop is largest when both speakers are of the same sex (16.2 vs 11.9), where only the lips tell them apart.
 • Takeaway: sync is a free label, and learning it ties motion to sound. For our project: Reachy has to decide who is speaking. We weigh mouth, voice and mic direction by hand, this paper learns that link.
 
 Questions we may get
 • How is the separation network built? The sync network's features feed a u-net that works on the spectrogram of the mix. Loss: distance of both outputs to the two true sounds. In the code the mix is literally samples0 + samples1. Speech clips of 2.1 s (VoxCeleb).
-• Does it need the motion? Yes: with one frozen frame the error rises from 11.4 to 14.8.
+• Does the sync pretraining matter here? Yes: the same model trained from scratch has an error of 12.9.
 • Limits? Separation is trained and measured on synthetic mixes only. An audio-only u-net is almost as good, SDR 7.3 vs 7.6. Training the features took about 17 days on 3 GPUs.
+• What do the authors see next? Other learning signals besides the shift, such as ambient sound, and more audio-visual tasks.
 • Why is the sync task only solved at 59.9 %? The sound source is often off screen. People: 66.6 %.
 • What is the sync network? A 3D CNN on the frames and a 1D CNN on the raw waveform, fused early, then a 3D ResNet-18.</aside>
 </section>
@@ -367,7 +400,7 @@ function go(i, remote = false) {
   $("#progress").style.width = `${(i + 1) / slides.length * 100}%`;
   history.replaceState(null, "", `${location.search}#${i + 1}`);
   const budget = slides.slice(0, i + 1).reduce((a, x) => a + Number(x.dataset.t || 0), 0);
-  $("#notes-slide").textContent = `slide ${i + 1}/${slides.length} · ~${s.dataset.t}s · cumulative target ${Math.floor(budget / 60)}:${String(budget % 60).padStart(2, "0")}`;
+  $("#notes-slide").textContent = `${i ? `slide ${i}/${slides.length - 1}` : "title"} · ~${s.dataset.t}s · cumulative target ${Math.floor(budget / 60)}:${String(budget % 60).padStart(2, "0")}`;
   $("#notes-text").textContent = $("aside.notes", s)?.textContent.trim() ?? "";
   started ??= performance.now();
   if (!remote) tell({ i, k: 0 });
