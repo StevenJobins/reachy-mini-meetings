@@ -159,7 +159,6 @@
   .hbar.me b { color: #fff; }
   .hbar.me i { background: linear-gradient(90deg, var(--vid), var(--fuse) 55%, var(--aud)); }
   .hbar.sup i { background: repeating-linear-gradient(45deg, rgba(148,163,184,.36) 0 8px, rgba(148,163,184,.17) 8px 16px); }
-  #s6 .take { margin-top: 60px; padding: 22px 26px; text-align: center; font: 600 30px/1.3 var(--head); color: #fff; }
 
   /* ---------- print / PDF: all slides one per page (?print) ---------- */
   @page { size: 1600px 900px; margin: 0; }
@@ -374,7 +373,6 @@ How can the network know which voice belongs to which person? That is the last s
     <div class="hbar sup" data-at="1"><div><h3>Action-recognition features</h3><p>I3D: better at actions, worse here</p></div><div class="trk"><i style="--w:665px"></i><b>12.3</b></div></div>
     <div class="hbar" data-at="2"><div><h3>One frozen frame</h3><p>no motion, no lips</p></div><div class="trk"><i style="--w:800px"></i><b>14.8</b></div></div>
   </div>
-  <div class="card take" data-at="3">For Reachy: the link between lips and voice can be <span class="grad">learned from video</span>, without labels.</div>
   <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 6.2, Table 2 (on/off-screen error, all speech mixtures)</span><span><i class="dots"></i>5 / 5</span></div>
   <aside class="notes">The authors explain it with motion. Here you see the same separation model with different video features. The bar shows the error, so shorter is better.
 
@@ -388,9 +386,7 @@ With features from I3D, trained with labels to recognise actions, the error goes
 
 If the model only gets one frozen frame instead of the video, the error goes up to 14.8.
 
-[next key]
-
-For our project this matters, because Reachy has to decide who is speaking. At the moment we do that by hand, with mouth movement, voice and microphone direction. This paper shows that the link between lips and voice can be learned from video, without labels.
+To sum up: the network only learned to check whether picture and sound are in sync, without any labels. Along the way it learned how motion and sound belong together, and that helps with action recognition and source separation.
 
 Thank you.</aside>
 </section>
