@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Multisensory Features · Q&amp;A</title>
+<title>Multisensory Features · Backup</title>
 <link href="../../midterm/vendor/fonts.css" rel="stylesheet">   <!-- local font copies, as in the paper deck -->
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">   <!-- fallback when the local copies are not there -->
 <style>
-  /* Same look as ../ (the paper deck): dark stage, video blue, audio pink, fusion violet. One question per slide, an overview first. */
+  /* Backup slides for the Q&A, in the look of ../ (the paper deck). Every slide can be shown to the audience:
+     a statement as the title, one figure, few words. The question it answers and what to say are in the notes (N). */
   :root {
     --bg: #070b16; --panel: rgba(255,255,255,.045); --panel2: rgba(255,255,255,.075);
     --line: rgba(255,255,255,.11); --text: #e9edf6; --muted: #8d97ad; --dim: #5d6782;
@@ -27,79 +27,108 @@
     mask-image: radial-gradient(ellipse at center, black 30%, transparent 85%); }
   .slide > * { position: relative; }
   .kicker { font: 600 15px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--aud); margin-bottom: 14px; }
-  h1 { font: 700 80px/1.0 var(--head); margin: 0; letter-spacing: -.02em; }
-  h2 { font: 700 50px/1.1 var(--head); margin: 0 0 30px; letter-spacing: -.015em; max-width: 1380px; }
-  h3 { font: 600 15px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
-  p, li { font-size: 20px; line-height: 1.42; color: #cfd6e6; }
+  h1 { font: 700 84px/1.0 var(--head); margin: 0; letter-spacing: -.02em; }
+  h2 { font: 700 56px/1.08 var(--head); margin: 0 0 40px; letter-spacing: -.015em; }
+  h3 { font: 600 15px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 18px; }
   b { color: #fff; }
   .muted { color: var(--muted); }
   .grad { background: linear-gradient(90deg, #7dd3fc, #a78bfa 50%, #f472b6); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 22px 26px; backdrop-filter: blur(6px); }
-  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; font: 600 15px/1 var(--mono); border: 1px solid var(--line); background: var(--panel2); color: #dbe2f0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 24px 28px; }
+  .chip { display: inline-flex; align-items: center; padding: 9px 15px; border-radius: 999px; font: 600 16px/1 var(--mono); border: 1px solid var(--line); background: var(--panel2); color: #dbe2f0; }
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; }
   .footer { position: absolute; left: 90px; right: 90px; bottom: 24px; display: flex; justify-content: space-between; font: 500 13px var(--mono); color: var(--dim); }
-  .code { display: block; font: 500 15px/1.5 var(--mono); color: #d6ccff; background: rgba(167,139,250,.09); border: 1px solid rgba(167,139,250,.22); border-radius: 10px; padding: 8px 12px; white-space: nowrap; }
+  .code { display: inline-block; font: 500 17px/1.5 var(--mono); color: #d6ccff; background: rgba(167,139,250,.09); border: 1px solid rgba(167,139,250,.22); border-radius: 10px; padding: 8px 14px; white-space: nowrap; }
   .code i { font-style: normal; color: var(--fuse); font-weight: 700; margin-right: 10px; }
+  .cap { font: 500 16px/1.45 var(--mono); color: var(--muted); margin: 14px 0 0; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
 
   .a { opacity: 0; }
   .slide.active .a { animation: rise .7s cubic-bezier(.2,.75,.2,1) var(--d, 0s) both; }
-  .slide.active .a.pop { animation-name: pop; }
   @keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
-  @keyframes pop { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
 
-  /* overview */
-  #s0 .lead { font-size: 23px; color: #cfd6e6; margin: 18px 0 40px; max-width: 1100px; }
-  .groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-  .group h3 { margin-bottom: 12px; }
-  .group:nth-child(1) h3 { color: var(--vid); } .group:nth-child(2) h3 { color: var(--fuse); } .group:nth-child(3) h3 { color: var(--ok); } .group:nth-child(4) h3 { color: var(--orange); }
-  .qbtn { display: flex; gap: 12px; width: 100%; text-align: left; margin-bottom: 14px; padding: 20px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: #dbe2f0; font: 500 19px/1.32 var(--body); cursor: pointer; }
-  .qbtn:hover { background: var(--panel2); border-color: rgba(255,255,255,.25); color: #fff; }
-  .qbtn em { font: 700 14px/1.5 var(--mono); font-style: normal; color: var(--dim); flex: none; width: 30px; }
+  /* index */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 44px; }
+  .tile { display: flex; flex-direction: column; gap: 10px; text-align: left; padding: 20px 20px 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); color: #e4e9f4; font: 600 21px/1.25 var(--head); cursor: pointer; min-height: 118px; }
+  .tile:hover { background: var(--panel2); border-color: rgba(255,255,255,.25); }
+  .tile em { font: 700 14px var(--mono); font-style: normal; color: var(--dim); }
   .back { position: absolute; right: 90px; top: 66px; font: 600 14px var(--mono); color: var(--muted); text-decoration: none; border: 1px solid var(--line); border-radius: 10px; padding: 9px 13px; }
   .back:hover { color: #fff; }
 
-  /* one question */
-  .qgrid { display: grid; grid-template-columns: 800px 1fr; gap: 34px; align-items: start; margin-top: 24px; }
-  .left { gap: 26px !important; }
-  .answer { font: 600 35px/1.3 var(--head); color: #fff; margin: 0; letter-spacing: -.005em; }
-  .left { display: flex; flex-direction: column; gap: 18px; }
-  .push { border-color: rgba(255,159,46,.35); }
-  .push h3 { color: var(--orange); }
-  .push p, .ev p { margin: 0; font-size: 21px; }
-  .ev .cap, .cap { font: 500 16.5px/1.45 var(--mono); color: var(--muted); margin-top: 14px; }
-  .stats { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 8px; }
-  .stats b { display: block; font: 700 54px/1 var(--head); letter-spacing: -.03em; }
-  .stats span { display: block; font: 500 15px var(--mono); color: var(--muted); margin-top: 8px; }
-  .cmp .r { display: grid; grid-template-columns: 250px 1fr 74px; gap: 14px; align-items: center; margin: 16px 0; font: 500 19px var(--body); color: #dbe2f0; }
-  .cmp .r i { display: block; height: 26px; width: var(--w); border-radius: 6px; background: rgba(148,163,184,.45); }
-  .cmp .r.me i { background: linear-gradient(90deg, var(--vid), var(--fuse), var(--aud)); }
-  .cmp .r.me { color: #fff; font-weight: 600; }
-  .cmp .r.sup i { background: repeating-linear-gradient(45deg, rgba(148,163,184,.36) 0 8px, rgba(148,163,184,.17) 8px 16px); }
-  .cmp .r b { font: 700 19px var(--mono); text-align: right; color: inherit; }
-  .cmp .unit { font: 500 14px var(--mono); color: var(--dim); }
-  table { border-collapse: collapse; width: 100%; font-size: 20px; }
-  th, td { padding: 10px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-  th { font: 600 13.5px var(--mono); color: var(--muted); letter-spacing: .04em; }
+  /* vertical bars, as on the paper deck's action recognition slide */
+  .vbars { height: 430px; display: flex; align-items: flex-end; gap: 22px; border-bottom: 2px solid rgba(255,255,255,.2); }
+  .vbar { flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .vbar b { font: 700 30px var(--mono); margin-bottom: 10px; color: #cfd6e6; }
+  .vbar i { display: block; width: 100%; height: var(--h); border-radius: 12px 12px 0 0; background: rgba(148,163,184,.45); }
+  .vbar.me b { color: #fff; }
+  .vbar.me i { background: linear-gradient(180deg, var(--aud), var(--fuse) 55%, var(--vid)); }
+  .vbar.hum i { background: rgba(255,159,46,.6); }
+  .vnames { display: flex; gap: 22px; }
+  .vnames span { flex: 1; text-align: center; font: 500 19px/1.25 var(--body); color: #cfd6e6; padding-top: 12px; }
+
+  /* horizontal bars */
+  .hb .r { display: grid; grid-template-columns: 330px 1fr 80px; gap: 16px; align-items: center; margin: 13px 0; font: 500 20px var(--body); color: #dbe2f0; }
+  .hb .r i { display: block; height: 26px; width: var(--w); border-radius: 6px; background: rgba(148,163,184,.45); }
+  .hb .r.me { color: #fff; font-weight: 600; }
+  .hb .r.me i { background: linear-gradient(90deg, var(--vid), var(--fuse), var(--aud)); }
+  .hb .r.sup i { background: repeating-linear-gradient(45deg, rgba(148,163,184,.36) 0 8px, rgba(148,163,184,.17) 8px 16px); }
+  .hb .r b { font: 700 21px var(--mono); text-align: right; color: inherit; }
+  .hb.tight .r { margin: 7px 0; font-size: 18px; }
+  .hb.tight .r i { height: 20px; }
+  .hb.wide .r { grid-template-columns: 360px 1fr 80px; margin: 4px 0; font-size: 18px; }
+  .hb.wide .r i { height: 18px; }
+  .hb.wide .grp { margin: 12px 0 2px; }
+  .hb .grp { font: 600 13px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 18px 0 4px; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 22px; }
+  th, td { padding: 14px 16px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th { font: 600 14px var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
   th:first-child, td:first-child { text-align: left; }
   td { font-family: var(--mono); color: #dbe2f0; }
   td:first-child { font-family: var(--body); }
-  tr.me td { color: #fff; font-weight: 700; }
-  .eq { font: 500 21px/1.5 var(--mono); color: #e4e9f4; background: rgba(167,139,250,.09); border: 1px solid rgba(167,139,250,.22); border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; }
-  .eq u { text-decoration: none; color: var(--muted); font: 500 15px var(--body); display: block; }
-  .flow { display: flex; flex-direction: column; gap: 10px; }
-  .flow .st { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: baseline; font-size: 20px; color: #dbe2f0; }
-  .flow .st em { font: 700 13px var(--mono); font-style: normal; letter-spacing: .1em; text-transform: uppercase; }
-  .flow .v em { color: var(--vid); } .flow .au em { color: var(--aud); } .flow .f em { color: var(--fuse); }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  .fit h3 { color: var(--ok); } .nofit h3 { color: var(--aud); }
-  .fit ul, .nofit ul, .lim ul { margin: 0; padding-left: 22px; }
-  .fit li, .nofit li { font-size: 20px; margin-bottom: 8px; }
-  .lims { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .lims .card { padding: 16px 20px; }
-  .lims b { display: block; font: 600 20px var(--head); margin-bottom: 4px; }
-  .lims p { margin: 0; font-size: 18.5px; color: var(--muted); }
-  .tag { display: inline-block; font: 600 12.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(255,159,46,.45); color: var(--orange); margin-left: 8px; vertical-align: 3px; }
+  tr.me td { color: #fff; font-weight: 700; background: rgba(167,139,250,.08); }
+  td.txt { font-family: var(--body); text-align: left; white-space: normal; color: #cfd6e6; }
+  .hi { color: var(--ok) !important; }
 
-  /* progress + nav + notes (as in the paper deck) */
+  /* B2: swap vs shift strips */
+  .pair { margin-bottom: 26px; }
+  .pair h4 { margin: 0 0 12px; font: 600 24px var(--head); color: #fff; }
+  .pair h4 span { font: 600 15px var(--mono); color: var(--muted); margin-left: 12px; }
+  .strip { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
+  .strip > span { width: 70px; font: 600 15px var(--mono); color: var(--muted); }
+  .strip i { flex: 1; height: 40px; border-radius: 8px; font: 600 16px/40px var(--mono); font-style: normal; color: #06101f; padding-left: 14px; white-space: nowrap; }
+  .strip i.v { background: var(--vid); }
+  .strip i.o { background: #94a3b8; }
+  .strip i.s { background: var(--aud); margin-left: 30%; }
+  .verdict { font: 600 17px var(--mono); margin-top: 10px; }
+
+  /* B5: network */
+  .net { display: grid; grid-template-columns: 1fr 70px 1fr 70px 0.7fr; align-items: center; gap: 0; }
+  .net .col { display: flex; flex-direction: column; gap: 12px; }
+  .blk { border-radius: 14px; padding: 16px 18px; border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); }
+  .blk b { display: block; font: 600 22px var(--head); }
+  .blk span { display: block; font: 500 16px/1.4 var(--mono); color: #cfd6e6; margin-top: 6px; }
+  .arrow { text-align: center; font: 600 34px var(--head); color: var(--muted); }
+
+  /* B6 */
+  .cam { display: grid; grid-template-columns: 820px 1fr; gap: 40px; align-items: start; }
+  .cam img { width: 100%; display: block; border-radius: 14px; }
+  .eq { font: 500 27px/1.4 var(--mono); color: #e4e9f4; background: rgba(167,139,250,.09); border: 1px solid rgba(167,139,250,.22); border-radius: 14px; padding: 16px 20px; margin-bottom: 14px; }
+  .eq small { display: block; font: 500 15px var(--mono); color: var(--muted); margin-top: 4px; }
+  .heat { height: 18px; border-radius: 9px; background: linear-gradient(90deg, rgba(56,189,248,.25), #ffe600, #ff3b1f); margin-top: 22px; }
+  .heatl { display: flex; justify-content: space-between; font: 500 15px var(--mono); color: var(--muted); margin-top: 8px; }
+
+  /* tiles for limitations and project */
+  .lims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .lims .card b { display: block; font: 600 26px/1.2 var(--head); margin-bottom: 8px; }
+  .lims .card span { font: 500 18px/1.4 var(--body); color: var(--muted); }
+  .lims .card.next { border-color: rgba(74,222,128,.35); }
+  .lims .card.next b { color: var(--ok); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .two ul { margin: 0; padding-left: 24px; }
+  .two li { font-size: 24px; line-height: 1.4; color: #dbe2f0; margin-bottom: 14px; }
+  .two .fit h3 { color: var(--ok); } .two .open h3 { color: var(--orange); }
+
+  /* nav + notes, as in the paper deck */
   #progress { position: fixed; left: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--vid), var(--fuse), var(--aud)); transition: width .5s ease; z-index: 5; }
   #nav { position: fixed; right: 16px; top: 12px; display: flex; gap: 6px; z-index: 6; opacity: .25; transition: opacity .2s; }
   #nav:hover { opacity: 1; }
@@ -128,335 +157,362 @@
 <body>
 <div id="stage"><div id="deck">
 
-<!-- ======================================================= OVERVIEW -->
+<!-- ======================================================= INDEX -->
 <section class="slide" id="s0">
-  <div class="kicker a">Backup · questions and answers</div>
-  <h1 class="a" style="--d:.05s">Questions <span class="grad">we may get</span></h1>
+  <div class="kicker a">Paper presentation · Team 1</div>
+  <h1 class="a" style="--d:.05s"><span class="grad">Backup</span> slides</h1>
   <a class="back a" style="--d:.1s" href="../">← back to the talk</a>
-  <p class="lead a" style="--d:.1s">Twelve likely questions, one slide each. Click a question to jump to it, press O to come back here.</p>
-  <div class="groups a" style="--d:.2s" id="groups"></div>
-  <div class="footer"><span>Owens &amp; Efros, ECCV 2018 · arXiv 1804.03641 · all numbers checked against the paper</span><span>overview</span></div>
-  <aside class="notes">Backup deck for the Q&A. Pick the question that comes closest, then answer from the slide. Notes hold the spoken version.</aside>
+  <div class="tiles a" style="--d:.15s" id="tiles"></div>
+  <div class="footer"><span>Owens &amp; Efros, ECCV 2018 · arXiv 1804.03641</span><span>backup</span></div>
+  <aside class="notes">Index for the Q&A. Click the slide that answers the question, O brings you back here.
+Every slide's notes start with the question it answers.</aside>
 </section>
 
-<!-- ======================================================= Q1 -->
-<section class="slide" data-g="The task" data-q="59.9 % is barely above chance. Does the task work?">
-  <div class="kicker a">Q1 · the task</div>
-  <h2 class="a" style="--d:.05s">“59.9 % is barely above chance. Does the pretext task even work?”</h2>
-  <div class="qgrid">
-    <div class="left">
-      <p class="answer a" style="--d:.1s">Yes. The task is hard by nature: in much internet video the sound comes from something you cannot see. People only reach <span class="grad">66.6 %</span>.</p>
-      <div class="card push a" style="--d:.25s"><h3>If they push</h3><p>What counts is what the features are good for afterwards: <b>82.1 %</b> on UCF-101, the best self-supervised result in the comparison.</p></div>
-    </div>
-    <div class="card ev a pop" style="--d:.2s">
-      <h3>Evidence</h3>
-      <div class="stats"><div><b class="muted">50</b><span>chance %</span></div><div><b class="grad">59.9</b><span>network %</span></div><div><b>66.6</b><span>people %</span></div></div>
-      <p class="cap">People had it easier: 15 s of video and always 5 s shifts (30 Mechanical Turk workers, 60 pairs, ± 2.4 %). The network sees 4.2 s.</p>
-      <p class="cap">Best classes: speech, e.g. news anchoring, answering questions, testifying.</p>
-    </div>
-  </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3 "Task performance" · Fig. A1</span><span>Q1 / 12</span></div>
-  <aside class="notes">• Yes, it works, the task is just hard. Many internet videos have off-screen sound: music, narration, background noise. Then no one can tell whether it is shifted.
-• People did 66.6 %, and they had 15 s of context and big 5 s shifts.
-• It is best on speech: news anchors, interviews, testimony.
-• And the point of a pretext task is transfer: 82.1 % on UCF-101.</aside>
-</section>
-
-<!-- ======================================================= Q2 -->
-<section class="slide" data-g="The task" data-q="Why shift the audio, not swap in another video's?">
-  <div class="kicker a">Q2 · the task</div>
-  <h2 class="a" style="--d:.05s">“Why shift the soundtrack instead of swapping in another video's?”</h2>
-  <div class="qgrid">
-    <div class="left">
-      <p class="answer a" style="--d:.1s">A swap gives itself away in <span class="grad">one frame</span>: beach picture, piano sound. A shift keeps the scene and the kind of sound. Only the timing is left, so the network has to analyse motion.</p>
-      <div class="card push a" style="--d:.25s"><h3>If they push</h3><p>The swap is the task of <b>Look, Listen and Learn</b> (Arandjelović &amp; Zisserman): an image plus audio from the same or a different video. The authors trained their own network on that task to compare.</p></div>
-    </div>
-    <div class="card ev cmp a pop" style="--d:.2s">
-      <h3>Evidence · UCF-101 accuracy</h3>
-      <div class="r me"><span>Shifted audio (this paper)</span><i style="--w:82.1%"></i><b>82.1</b></div>
-      <div class="r"><span>Swapped audio, same network</span><i style="--w:78.7%"></i><b>78.7</b></div>
-      <p class="cap">Same network, same fine-tuning, only the pretext task changed: the shift is worth 3.4 points.</p>
-    </div>
-  </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 2 "Self-supervised learning" · Sec. 5 · Table 1</span><span>Q2 / 12</span></div>
-  <aside class="notes">• With a swap, the network can cheat: it sees a beach and hears a piano, done, from a single frame.
-• With a shift, the picture and the sound belong together, only the timing is wrong. The only way to tell is to compare motion with sound onsets.
-• They tested exactly this: same network trained on the swap task gets 78.7 on UCF-101 instead of 82.1.</aside>
-</section>
-
-<!-- ======================================================= Q3 -->
-<section class="slide" data-g="The task" data-q="Why shifts between 2.0 and 5.8 s?">
-  <div class="kicker a">Q3 · the task</div>
-  <h2 class="a" style="--d:.05s">“Why shifts between 2.0 and 5.8 seconds?”</h2>
-  <div class="qgrid">
-    <div class="left">
-      <p class="answer a" style="--d:.1s">The paper does not say why. The upper end fits the data: a 4.2 s clip plus a 5.8 s shift is exactly the <span class="grad">10 s video</span> it is cut from.</p>
-      <div class="card push a" style="--d:.25s"><h3>The lower end <span class="tag">our reading</span></h3><p>The shift has to be big enough that the label is clear. A shift of a few frames can still look in sync, for slow or repetitive motion. This is our interpretation, not a statement of the paper.</p></div>
-    </div>
-    <div class="card ev a pop" style="--d:.2s">
-      <h3>Evidence</h3>
-      <div class="stats" style="--n:1"><div><b>4.2 s + 5.8 s = <span class="grad">10.0 s</span></b><span>clip + largest shift = length of the sampled video</span></div></div>
-      <p class="cap" style="margin-bottom:10px">From the authors' code release:</p>
-      <span class="code"><i>shift_params.py</i>max_intersection = 30*2</span>
-      <p class="cap">60 frames at 29.97 fps, about 2 s. The name suggests the most the video and audio windows may overlap.</p>
-    </div>
-  </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3 "Training": 4.2 s clips, shifts of 2.0 to 5.8 s, sampled from 10 s videos</span><span>Q3 / 12</span></div>
-  <aside class="notes">• Honest answer first: the paper gives no reason for the range.
-• The upper bound is the data: 4.2 plus 5.8 is 10, the length of the videos they sample from. A larger shift would run out of audio.
-• The lower bound is our guess: shifts must be clearly wrong. A few frames off can still look in sync, especially for slow or periodic motion, and then the label would be noisy.
-• If pressed: say it is our interpretation. The code has max_intersection = 30*2 frames, about 2 s, which fits.</aside>
-</section>
-
-<!-- ======================================================= Q4 -->
-<section class="slide" data-g="The network" data-q="Why fuse audio and video so early?">
-  <div class="kicker a">Q4 · the network</div>
-  <h2 class="a" style="--d:.05s">“Why fuse audio and video so early?”</h2>
-  <div class="qgrid">
-    <div class="left">
-      <p class="answer a" style="--d:.1s">Their hypothesis: sync lives in fine timing, a lip opening against a syllable onset. If each stream is summarised on its own first, that timing is gone before the two <span class="grad">meet</span>.</p>
-      <div class="card push a" style="--d:.25s"><h3>If they push: be honest</h3><p>The evidence is thin. There is one ablation, in source separation, and the effect is small. No late-fusion baseline for the sync task or for action recognition.</p></div>
-    </div>
-    <div class="card ev a pop" style="--d:.2s">
-      <h3>Evidence · separation on VoxCeleb</h3>
-      <table>
-        <thead><tr><th>Model</th><th>On/off ↓</th><th>SDR ↑</th><th>SIR ↑</th></tr></thead>
-        <tbody>
-          <tr class="me"><td>Early fusion (full)</td><td>11.4</td><td>7.0</td><td>11.5</td></tr>
-          <tr><td>Without early fusion</td><td>11.6</td><td>7.0</td><td>11.0</td></tr>
-        </tbody>
-      </table>
-      <p class="cap">"Without": audio stream of the multisensory net removed. The u-net still hears the mix, so audio is fused later anyway.</p>
-    </div>
-  </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3 "Fused audio-visual network design" · Sec. 6.2 · Table 2</span><span>Q4 / 12</span></div>
-  <aside class="notes">• The idea: to see that lips and syllables line up, you need both at fine time resolution in the same place. Summarise each first, and that detail is lost.
-• They also cite psychology: humans seem to fuse sight and sound early.
-• Evidence: only one ablation, in separation. Without the audio stream in the multisensory net, error goes from 11.4 to 11.6, SIR 11.5 to 11.0. Real but small.
-• There is no late-fusion comparison for the sync task itself. So: plausible, not proven.</aside>
-</section>
-
-<!-- ======================================================= Q5 -->
-<section class="slide" data-g="The network" data-q="What exactly goes into the network?">
-  <div class="kicker a">Q5 · the network</div>
-  <h2 class="a" style="--d:.05s">“What exactly goes into the network, and how are the two streams combined?”</h2>
-  <div class="qgrid">
-    <div class="left">
-      <p class="answer a" style="--d:.1s">Raw pixels and the raw waveform. Each stream is shortened in time until both have the same number of steps. Then the audio features are copied onto every image position and <span class="grad">concatenated</span>.</p>
-      <div class="card push a" style="--d:.25s"><h3>If they push</h3><p>Why raw waveform? It is not essential: a spectrogram version gets <b>81.1</b> vs 82.1 on UCF-101. Stereo does not help either: mono gives the same separation score, and 39 % of the tracks were mono anyway.</p></div>
-    </div>
-    <div class="card ev a pop" style="--d:.2s">
-      <h3>Pipeline</h3>
-      <div class="flow">
-        <div class="st v"><em>Video</em><span>125 frames, 29.97 Hz, 224 × 224 crops → 3D convolutions, time ÷ 4</span></div>
-        <div class="st au"><em>Audio</em><span>stereo, 21 kHz (≈ 88k samples per channel) → strided 1D convolutions, time ÷ 3072</span></div>
-        <div class="st f"><em>Fuse</em><span>both ≈ 7 steps per second · audio tiled over the 28 × 28 grid · 64 + 128 channels</span></div>
-        <div class="st f"><em>Trunk</em><span>3D convolutions with residual pairs (ResNet-18 style) → average pool → sigmoid: in sync?</span></div>
+<!-- ======================================================= B1 -->
+<section class="slide" data-t="Sync is hard for people too">
+  <div class="kicker a">Backup 1 · the pretext task</div>
+  <h2 class="a" style="--d:.05s">In sync or not? <span class="grad">Hard for people too</span></h2>
+  <div class="row2" style="grid-template-columns:780px 1fr;gap:60px">
+    <div class="a" style="--d:.1s">
+      <div class="vbars">
+        <div class="vbar"><b class="muted">50.0</b><i style="--h:215px"></i></div>
+        <div class="vbar me"><b>59.9</b><i style="--h:258px"></i></div>
+        <div class="vbar hum"><b>66.6</b><i style="--h:286px"></i></div>
       </div>
-      <p class="cap">÷ 3072, ≈ 7 steps/s, 28 × 28: our arithmetic from the strides in Fig. 2.</p>
+      <div class="vnames"><span>Chance</span><span>Network</span><span>People</span></div>
+      <p class="cap">Accuracy in %, held-out videos</p>
     </div>
-  </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3 · Fig. 2 · Sec. 5 · Sec. 6.2</span><span>Q5 / 12</span></div>
-  <aside class="notes">• Video: 125 frames, 4.2 s, random 224 crops. A few 3D convolutions see several frames at once, so they can pick up motion, and cut the time axis by 4.
-• Audio: the raw waveform, 21 kHz stereo, no spectrogram. Strided 1D convolutions keep every 4th value, again and again, about 3000 times shorter overall.
-• Both end at roughly 7 steps per second. At each step the audio vector is copied onto every position of the 28 by 28 video map and stacked as extra channels.
-• Then a 3D ResNet-18-like trunk, global average pooling, one sigmoid output.
-• Raw waveform vs spectrogram: about the same, 82.1 vs 81.1.</aside>
-</section>
-
-<!-- ======================================================= Q6 -->
-<section class="slide" data-g="The network" data-q="How can it find sound sources without labels?">
-  <div class="kicker a">Q6 · the network</div>
-  <h2 class="a" style="--d:.05s">“How can it find sound sources without any labels?”</h2>
-  <div class="qgrid">
-    <div class="left">
-      <p class="answer a" style="--d:.1s">Class activation map. The decision is the average of one score per place and moment. Places with a large score carry the sync evidence, and those turn out to be <span class="grad">mouths, hands and impacts</span>.</p>
-      <div class="card push a" style="--d:.25s"><h3>If they push</h3><p>Shown only qualitatively (Figs. 3 to 5), there is no localisation benchmark. And it follows <b>motion</b>, not objects: single-frame methods light up the instrument, this one the hands.</p></div>
-    </div>
-    <div class="card ev a pop" style="--d:.2s">
-      <h3>Why this works</h3>
-      <div class="eq">p(sync) = σ( mean<sub>x</sub> wᵀf(x) )<u>global average pool, then one linear layer</u></div>
-      <div class="eq">score(x) = wᵀf(x)<u>linear, so it can be taken per place x before averaging</u></div>
+    <div class="a" style="--d:.2s">
       <table>
+        <thead><tr><th></th><th>Network</th><th>People</th></tr></thead>
         <tbody>
-          <tr><td>Wall: nothing moves</td><td>score ≈ 0</td></tr>
-          <tr><td>Shirt: moves, unrelated to sound</td><td>small</td></tr>
-          <tr class="me"><td>Mouth: opens with each syllable</td><td>large</td></tr>
+          <tr><td>Clip length</td><td>4.2 s</td><td>15 s</td></tr>
+          <tr><td>Shift</td><td>2.0 – 5.8 s</td><td>5 s</td></tr>
+          <tr><td>Tested on</td><td>held-out</td><td>60 pairs</td></tr>
         </tbody>
       </table>
+      <h3 style="margin-top:40px">Best classes (Kinetics)</h3>
+      <div class="chips"><span class="chip">news anchoring</span><span class="chip">answering questions</span><span class="chip">testifying</span></div>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 4 · Eq. 2 · Figs. 3 to 5</span><span>Q6 / 12</span></div>
-  <aside class="notes">• The network averages its features over all places, then applies one linear layer. Because both steps are linear, you can swap them: score every place first, then average.
-• So the final answer is an average of local votes. The map of votes is the class activation map.
-• A wall cannot tell you anything about sync, a moving mouth can. So the mouth gets a large score.
-• Nobody labelled mouths, it falls out of the sync task. But it is only shown with examples, no benchmark.</aside>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3 "Task performance" · Fig. A1 · people: 30 Mechanical Turk workers, ± 2.4 %</span><span>B1</span></div>
+  <aside class="notes">Q: 59.9 % is barely above chance. Does the pretext task even work?
+• Yes, the task is hard by nature: in many internet videos the sound comes from something off screen. Then nobody can tell.
+• People get 66.6 %, and they had it easier: 15 s of video and always 5 s shifts.
+• Best on speech: news anchors, interviews, testimony.
+• What counts is transfer: 82.1 % on UCF-101, best self-supervised result in the comparison.</aside>
 </section>
 
-<!-- ======================================================= Q7 -->
-<section class="slide" data-g="Results" data-q="Why does pretraining help action recognition so much?">
-  <div class="kicker a">Q7 · results</div>
-  <h2 class="a" style="--d:.05s">“Why does the pretraining help action recognition so much?”</h2>
-  <div class="qgrid">
-    <div class="left">
-      <p class="answer a" style="--d:.1s">UCF-101 is small for a 3D CNN, so training from scratch overfits. The sync pretraining already gives the network <span class="grad">motion features</span>.</p>
-      <div class="card push a" style="--d:.25s"><h3>If they push</h3><p>It still trails I3D pretrained with ImageNet and Kinetics labels, <b>94.5</b>. Kinetics is labelled and closely related to UCF-101.</p></div>
+<!-- ======================================================= B2 -->
+<section class="slide" data-t="Shift vs. swap">
+  <div class="kicker a">Backup 2 · the pretext task</div>
+  <h2 class="a" style="--d:.05s">Shift, don't swap: <span class="grad">+3.4 points</span></h2>
+  <div class="row2" style="grid-template-columns:860px 1fr;gap:70px">
+    <div class="a" style="--d:.1s">
+      <div class="pair">
+        <h4>Swap <span>Look, Listen and Learn</span></h4>
+        <div class="strip"><span>video</span><i class="v">video A</i></div>
+        <div class="strip"><span>audio</span><i class="o">audio of video B</i></div>
+        <div class="verdict muted">→ visible in one frame</div>
+      </div>
+      <div class="pair">
+        <h4>Shift <span>this paper</span></h4>
+        <div class="strip"><span>video</span><i class="v">video A</i></div>
+        <div class="strip"><span>audio</span><i class="s">audio of video A, later</i></div>
+        <div class="verdict" style="color:var(--aud)">→ only motion tells</div>
+      </div>
     </div>
-    <div class="card ev cmp a pop" style="--d:.2s">
-      <h3>Evidence · UCF-101 accuracy %</h3>
-      <div class="r me"><span>Full (sync pretrained)</span><i style="--w:82.1%"></i><b>82.1</b></div>
-      <div class="r"><span>Without audio</span><i style="--w:77.6%"></i><b>77.6</b></div>
-      <div class="r"><span>From scratch</span><i style="--w:68.1%"></i><b>68.1</b></div>
+    <div class="a" style="--d:.2s">
+      <div class="vbars" style="height:380px">
+        <div class="vbar me"><b>82.1</b><i style="--h:328px"></i></div>
+        <div class="vbar"><b>78.7</b><i style="--h:315px"></i></div>
+      </div>
+      <div class="vnames"><span>Shift</span><span>Swap</span></div>
+      <p class="cap">UCF-101 accuracy % after pretraining. Same network, only the task changed.</p>
+    </div>
+  </div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 2 · Sec. 5 · Table 1</span><span>B2</span></div>
+  <aside class="notes">Q: Why shift the soundtrack instead of swapping in another video's?
+• A swap can be detected from a single frame: beach picture, piano sound. The network can cheat with scene recognition.
+• A shift keeps the scene and the kind of sound, only the timing is wrong. So the network has to compare motion with sound onsets.
+• They tested it: same network pretrained on the swap task (the Look, Listen and Learn task, Arandjelović & Zisserman): 78.7 instead of 82.1 on UCF-101.</aside>
+</section>
+
+<!-- ======================================================= B3 -->
+<section class="slide" data-t="Shift range 2.0 – 5.8 s">
+  <div class="kicker a">Backup 3 · the pretext task</div>
+  <h2 class="a" style="--d:.05s">Shifts of 2.0 to 5.8 s <span class="grad">fill the 10 s video</span></h2>
+  <div class="a" style="--d:.1s">
+    <svg viewBox="0 0 1420 400" style="width:100%;display:block" role="img" aria-label="A 10 s video with the 4.2 s video window and the audio window shifted by 2.0 s and by 5.8 s">
+      <g font-family="JetBrains Mono, monospace" font-size="17" fill="#8d97ad">
+        <rect x="20" y="40" width="1380" height="44" rx="8" fill="rgba(255,255,255,.07)"/>
+        <text x="20" y="28">one video, 10 s</text>
+        <g stroke="rgba(255,255,255,.18)"><line x1="158" y1="40" x2="158" y2="84"/><line x1="296" y1="40" x2="296" y2="84"/><line x1="434" y1="40" x2="434" y2="84"/><line x1="572" y1="40" x2="572" y2="84"/><line x1="710" y1="40" x2="710" y2="84"/><line x1="848" y1="40" x2="848" y2="84"/><line x1="986" y1="40" x2="986" y2="84"/><line x1="1124" y1="40" x2="1124" y2="84"/><line x1="1262" y1="40" x2="1262" y2="84"/></g>
+        <rect x="20" y="130" width="580" height="54" rx="10" fill="#38bdf8"/>
+        <text x="36" y="164" fill="#06101f" font-weight="700">video · 0 – 4.2 s</text>
+        <rect x="296" y="220" width="580" height="54" rx="10" fill="rgba(244,114,182,.55)"/>
+        <text x="312" y="254" fill="#fff" font-weight="700">audio, shift 2.0 s · 2.0 – 6.2 s</text>
+        <rect x="820" y="310" width="580" height="54" rx="10" fill="#f472b6"/>
+        <text x="836" y="344" fill="#06101f" font-weight="700">audio, shift 5.8 s · 5.8 – 10.0 s</text>
+        <line x1="1400" y1="92" x2="1400" y2="372" stroke="#4ade80" stroke-width="2" stroke-dasharray="5 6"/>
+        <text x="1392" y="392" text-anchor="end" fill="#4ade80">end of video</text>
+        <text x="20" y="108">0 s</text><text x="1388" y="108" text-anchor="end">10 s</text>
+      </g>
+    </svg>
+  </div>
+  <div class="a" style="--d:.2s;display:flex;align-items:center;gap:22px;margin-top:18px">
+    <span class="code"><i>shift_params.py</i>max_intersection = 30*2</span>
+    <span class="cap" style="margin:0">authors' code: 60 frames ≈ 2 s</span>
+  </div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3 "Training" · code: github.com/andrewowens/multisensory</span><span>B3</span></div>
+  <aside class="notes">Q: Why shifts between 2.0 and 5.8 s?
+• Honest answer first: the paper gives no reason.
+• The upper end is the data: 4.2 s clip plus 5.8 s shift is 10.0 s, the length of the videos they sample from.
+• The lower end, our reading: the shift must be clearly wrong. A few frames off can still look in sync, especially for slow or repetitive motion, and the label would be noisy.
+• The code fits: max_intersection = 30*2 frames, about 2 s. Say it is our interpretation if pressed.</aside>
+</section>
+
+<!-- ======================================================= B4 -->
+<section class="slide" data-t="Early fusion">
+  <div class="kicker a">Backup 4 · the network</div>
+  <h2 class="a" style="--d:.05s">Early fusion: a <span class="grad">small</span> measured gain</h2>
+  <div class="row2" style="grid-template-columns:900px 1fr;gap:60px">
+    <div class="a" style="--d:.1s">
+      <table>
+        <thead><tr><th>Separation, VoxCeleb</th><th>On/off error ↓</th><th>SDR ↑</th><th>SIR ↑</th></tr></thead>
+        <tbody>
+          <tr class="me"><td>Early fusion</td><td class="hi">11.4</td><td>7.0</td><td class="hi">11.5</td></tr>
+          <tr><td>No early fusion</td><td>11.6</td><td>7.0</td><td>11.0</td></tr>
+        </tbody>
+      </table>
+      <p class="cap">"No early fusion": audio stream of the sync network removed. The u-net still gets the mixed audio.</p>
+    </div>
+    <div class="card a" style="--d:.2s">
+      <h3>Tested</h3><p style="font-size:22px;margin:0 0 26px;color:#dbe2f0">Source separation only</p>
+      <h3>Not tested</h3><p style="font-size:22px;margin:0;color:#dbe2f0">Late fusion for the sync task or action recognition</p>
+    </div>
+  </div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3 "Fused audio-visual network design" · Sec. 6.2 · Table 2</span><span>B4</span></div>
+  <aside class="notes">Q: Why fuse audio and video so early?
+• Their hypothesis: sync lives in fine timing, a lip opening against a syllable onset. Summarise each stream first and that timing is gone. They also cite psychology: people fuse sight and sound early.
+• Evidence: one ablation, in separation. Without the audio stream in the sync network: error 11.4 → 11.6, SIR 11.5 → 11.0. Real but small.
+• No late-fusion comparison for the sync task itself. So: plausible, not proven.</aside>
+</section>
+
+<!-- ======================================================= B5 -->
+<section class="slide" data-t="The network">
+  <div class="kicker a">Backup 5 · the network</div>
+  <h2 class="a" style="--d:.05s">Raw pixels, raw waveform, <span class="grad">fused early</span></h2>
+  <div class="net a" style="--d:.1s">
+    <div class="col" style="grid-row:1;grid-column:1">
+      <div class="blk" style="--c:var(--vid)"><b>Video</b><span>125 frames · 29.97 Hz · 224 × 224</span></div>
+      <div class="blk" style="--c:var(--vid)"><b>3D convolutions</b><span>time ÷ 4</span></div>
+    </div>
+    <div class="col" style="grid-row:2;grid-column:1;margin-top:14px">
+      <div class="blk" style="--c:var(--aud)"><b>Audio</b><span>raw stereo waveform · 21 kHz</span></div>
+      <div class="blk" style="--c:var(--aud)"><b>Strided 1D convolutions</b><span>down to the video's time steps</span></div>
+    </div>
+    <div class="arrow" style="grid-row:1/3;grid-column:2">→</div>
+    <div class="col" style="grid-row:1/3;grid-column:3">
+      <div class="blk" style="--c:var(--fuse)"><b>Tile &amp; concatenate</b><span>audio copied onto every image position</span></div>
+      <div class="blk" style="--c:var(--fuse)"><b>3D ResNet-18-style trunk</b><span>residual conv pairs · average pool</span></div>
+    </div>
+    <div class="arrow" style="grid-row:1/3;grid-column:4">→</div>
+    <div class="col" style="grid-row:1/3;grid-column:5">
+      <div class="blk" style="--c:var(--ok)"><b>In sync?</b><span>fc + sigmoid</span></div>
+    </div>
+  </div>
+  <div class="row2 a" style="--d:.2s;margin-top:30px;grid-template-columns:1fr 1fr">
+    <div class="hb tight"><h3>Raw waveform vs. spectrogram · UCF-101 %</h3>
+      <div class="r me"><span>Raw waveform</span><i style="--w:82.1%"></i><b>82.1</b></div>
+      <div class="r"><span>Spectrogram</span><i style="--w:81.1%"></i><b>81.1</b></div>
+    </div>
+    <div class="hb tight"><h3>Stereo vs. mono · separation error ↓</h3>
+      <div class="r me"><span>Stereo</span><i style="--w:61.6%"></i><b>11.4</b></div>
+      <div class="r"><span>Mono</span><i style="--w:61.6%"></i><b>11.4</b></div>
+    </div>
+  </div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3 · Fig. 2 · Sec. 5 · Table 2 · 39 % of the audio tracks were mono</span><span>B5</span></div>
+  <aside class="notes">Q: What exactly goes into the network, and how are the streams combined?
+• Video: 125 frames, 4.2 s, 224 crops. A few 3D convolutions see several frames at once, so they catch motion, and shorten the time axis by 4.
+• Audio: the raw waveform, 21 kHz stereo, no spectrogram. Strided 1D convolutions keep every 4th value, again and again, until both streams have the same number of time steps (by our arithmetic from Fig. 2 about 7 per second).
+• At each step, the audio vector is copied onto every image position and stacked as extra channels. Then a 3D ResNet-18-like trunk, average pool, one sigmoid.
+• Raw waveform is not essential: spectrogram 81.1 vs 82.1. Stereo does not help: mono gives the same separation error, 39 % of the tracks were mono anyway.</aside>
+</section>
+
+<!-- ======================================================= B6 -->
+<section class="slide" data-t="Class activation maps">
+  <div class="kicker a">Backup 6 · what the network learns</div>
+  <h2 class="a" style="--d:.05s">Each place <span class="grad">votes</span>, the heat map shows the votes</h2>
+  <div class="cam">
+    <div class="a" style="--d:.1s"><img src="../cam_speech.jpg" alt="Class activation maps on videos of people talking: the heat sits on the mouth"></div>
+    <div class="a" style="--d:.2s">
+      <div class="eq">score(x) = wᵀ f(x)<small>one score per place and moment x</small></div>
+      <div class="eq">p(sync) = σ( mean<sub>x</sub> score(x) )<small>the network's answer is their average</small></div>
+      <div class="heat"></div>
+      <div class="heatl"><span>|score| ≈ 0</span><span>large |score|</span></div>
+      <p class="cap">No labels, no face detector. Shown qualitatively, no localisation benchmark.</p>
+    </div>
+  </div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 4 · Eq. 2 · Fig. 3 · image from our slide "What does the network learn?"</span><span>B6</span></div>
+  <aside class="notes">Q: How can it find sound sources without any labels?
+• The network averages its features over all places, then applies one linear layer. Both steps are linear, so you can swap them: score every place first, then average. The final answer is an average of local votes.
+• The map of votes is the class activation map. A wall says nothing about sync, score near 0. A moving mouth says a lot, large score.
+• Nobody labelled mouths, it falls out of the sync task.
+• If pressed: only qualitative, no benchmark. And it follows motion, not objects: single-frame methods light up the instrument, this the hands.</aside>
+</section>
+
+<!-- ======================================================= B7 -->
+<section class="slide" data-t="Full action recognition table">
+  <div class="kicker a">Backup 7 · action recognition</div>
+  <h2 class="a" style="--d:.05s" style="margin-bottom:24px">UCF-101, <span class="grad">all results</span></h2>
+  <div class="hb tight wide a" style="--d:.1s">
+      <div class="grp">This paper</div>
+      <div class="r me"><span>Full</span><i style="--w:82.1%"></i><b>82.1</b></div>
+      <div class="r "><span>Spectrogram input</span><i style="--w:81.1%"></i><b>81.1</b></div>
+      <div class="r "><span>Swap task instead of shift</span><i style="--w:78.7%"></i><b>78.7</b></div>
+      <div class="r "><span>Vision only (no audio)</span><i style="--w:77.6%"></i><b>77.6</b></div>
+      <div class="r "><span>From scratch</span><i style="--w:68.1%"></i><b>68.1</b></div>
+      <div class="grp">Others, no labels</div>
+      <div class="r "><span>I3D from scratch</span><i style="--w:68.1%"></i><b>68.1</b></div>
+      <div class="r "><span>O3N</span><i style="--w:60.3%"></i><b>60.3</b></div>
+      <div class="r "><span>Purushwalkam et al.</span><i style="--w:55.4%"></i><b>55.4</b></div>
+      <div class="r "><span>C3D</span><i style="--w:51.6%"></i><b>51.6</b></div>
+      <div class="r "><span>Shuffle and Learn</span><i style="--w:50.9%"></i><b>50.9</b></div>
+      <div class="r "><span>Wang et al.</span><i style="--w:41.5%"></i><b>41.5</b></div>
+      <div class="grp">Pretrained with labels</div>
       <div class="r sup"><span>I3D + ImageNet</span><i style="--w:84.2%"></i><b>84.2</b></div>
-      <div class="r"><span>I3D from scratch</span><i style="--w:68.1%"></i><b>68.1</b></div>
-      <p class="cap">+14 from pretraining, about what I3D gains from ImageNet. −4.5 without audio.</p>
+      <div class="r sup"><span>I3D + ImageNet + Kinetics</span><i style="--w:94.5%"></i><b>94.5</b></div>
     </div>
-  </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 5 · Table 1 (UCF-101 split 1)</span><span>Q7 / 12</span></div>
-  <aside class="notes">• UCF-101 has only about 13k short clips, little for a 3D CNN. From scratch both theirs and I3D land at 68.1.
-• Sync pretraining adds 14 points, similar to what ImageNet labels give I3D. So it is a real substitute for labelled pretraining.
-• Without the audio stream: 77.6, so sound adds 4.5 points on its own.
-• Fully supervised I3D with Kinetics is still far ahead, 94.5.</aside>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 5 · Table 1 (UCF-101 split 1) · accuracy % · O3N to Wang et al.: numbers from their papers</span><span>B7</span></div>
+  <aside class="notes">Q: Why does pretraining help so much? / What about the other baselines?
+• UCF-101 is small for a 3D CNN (about 13k clips), so from scratch both theirs and I3D land at 68.1.
+• Sync pretraining adds 14 points, about what ImageNet labels give I3D (68.1 → 84.2).
+• Vision only 77.6: sound adds 4.5 points. Swap task 78.7, spectrogram 81.1.
+• Far behind fully supervised I3D with Kinetics, 94.5: Kinetics is labelled and close to UCF-101.</aside>
 </section>
 
-<!-- ======================================================= Q8 -->
-<section class="slide" data-g="Results" data-q="How does it know which voice is on screen?">
-  <div class="kicker a">Q8 · results</div>
-  <h2 class="a" style="--d:.05s">“How does the separation model know which voice is on screen?”</h2>
-  <div class="qgrid">
-    <div class="left">
-      <p class="answer a" style="--d:.1s">Only the on-screen voice fits the <span class="grad">lip motion</span> it sees. A still frame is not enough: it shows who could be speaking, not when.</p>
-      <div class="card push a" style="--d:.25s"><h3>If they push</h3><p>That is also why action features do worse here: I3D trained on Kinetics knows <b>what</b> happens, not <b>exactly when</b> a sound starts.</p></div>
+<!-- ======================================================= B8 -->
+<section class="slide" data-t="Separation needs motion">
+  <div class="kicker a">Backup 8 · source separation</div>
+  <h2 class="a" style="--d:.05s">Separation needs <span class="grad">motion</span> and the sync pretraining</h2>
+  <div class="row2" style="grid-template-columns:1fr 1fr;gap:56px">
+    <div class="hb a" style="--d:.1s">
+      <h3>On/off error, all mixtures ↓</h3>
+      <div class="r me"><span>Video, sync features</span><i style="--w:57%"></i><b>11.4</b></div>
+      <div class="r"><span>I3D Kinetics features</span><i style="--w:61.5%"></i><b>12.3</b></div>
+      <div class="r"><span>From scratch</span><i style="--w:64.5%"></i><b>12.9</b></div>
+      <div class="r"><span>One still frame</span><i style="--w:74%"></i><b>14.8</b></div>
     </div>
-    <div class="card ev cmp a pop" style="--d:.2s">
-      <h3>Evidence · on/off error, lower is better</h3>
-      <div class="r me"><span>Video, sync features</span><i style="--w:61.6%"></i><b>11.4</b></div>
-      <div class="r"><span>I3D Kinetics features</span><i style="--w:66.5%"></i><b>12.3</b></div>
-      <div class="r"><span>One still frame</span><i style="--w:80%"></i><b>14.8</b></div>
-      <h3 style="margin-top:26px">Two voices of the same sex · SDR, higher is better</h3>
-      <div class="r me"><span>Video</span><i style="--w:57%"></i><b>5.7</b></div>
-      <div class="r"><span>One still frame</span><i style="--w:31%"></i><b>3.1</b></div>
+    <div class="hb a" style="--d:.2s">
+      <h3>On/off error, two voices of the same sex ↓</h3>
+      <div class="r me"><span>Video, sync features</span><i style="--w:59.5%"></i><b>11.9</b></div>
+      <div class="r"><span>One still frame</span><i style="--w:81%"></i><b>16.2</b></div>
+      <p class="cap">ℓ1 distance to the true log-spectrograms.</p>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 6.2 "Ablations" · Table 2 (full on/off model)</span><span>Q8 / 12</span></div>
-  <aside class="notes">• The model sees the video and the mix. Only one of the two voices lines up with the lips on screen.
-• Replace the video by one frozen frame: error rises from 11.4 to 14.8. The drop is biggest for two voices of the same sex, SDR 5.7 to 3.1, where pitch does not help and only lips do.
-• Swapping in I3D action features: 12.3. Knowing the action is not the same as knowing the timing.</aside>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 6.2 "Ablations" · Table 2 (full on/off model)</span><span>B8</span></div>
+  <aside class="notes">Q: How does the separation model know which voice is on screen? / Does the sync pretraining matter here?
+• Only the on-screen voice fits the lip motion. One frozen frame shows who could speak, not when: error 11.4 → 14.8, and 11.9 → 16.2 for two voices of the same sex, where pitch does not help.
+• I3D action features: 12.3. Knowing the action is not knowing the timing.
+• From scratch: 12.9, so the sync pretraining matters here too.
+• How it is built (if asked): the sync network's features feed a u-net on the spectrogram of the mix; loss is the distance to the two true sounds. Speech clips of 2.1 s from VoxCeleb.</aside>
 </section>
 
-<!-- ======================================================= Q9 -->
-<section class="slide" data-g="Results" data-q="Is it better than audio-only separation?">
-  <div class="kicker a">Q9 · results</div>
-  <h2 class="a" style="--d:.05s">“Is it actually better than audio-only separation?”</h2>
-  <div class="qgrid">
-    <div class="left">
-      <p class="answer a" style="--d:.1s">A little overall, clearly in the hard case of two voices of the same sex. And it says <span class="grad">which voice is on screen</span>, which audio-only methods cannot.</p>
-      <div class="card push a" style="--d:.25s"><h3>If they push</h3><p>Transferred to GRID (lab recordings, no retraining), the audio-only methods win the blind metrics. The authors blame the domain shift.</p></div>
-    </div>
-    <div class="card ev a pop" style="--d:.2s">
-      <h3>Evidence · VoxCeleb mixtures, dB</h3>
-      <table>
-        <thead><tr><th>Method</th><th>SDR</th><th>SIR</th><th>SAR</th><th>same sex</th></tr></thead>
-        <tbody>
-          <tr class="me"><td>Audio-visual + PIT</td><td>7.6</td><td>12.1</td><td>10.2</td><td>6.5</td></tr>
-          <tr><td>u-net PIT, audio only</td><td>7.3</td><td>11.4</td><td>10.3</td><td>5.9</td></tr>
-          <tr><td>Deep Sep., audio only</td><td>1.3</td><td>3.0</td><td>8.7</td><td>0.8</td></tr>
-        </tbody>
-      </table>
-      <p class="cap">SDR overall quality, SIR how well the other voice is removed, SAR artifacts. "Same sex" is SDR on same-sex mixtures.</p>
-    </div>
+<!-- ======================================================= B9 -->
+<section class="slide" data-t="Audio-visual vs. audio-only">
+  <div class="kicker a">Backup 9 · source separation</div>
+  <h2 class="a" style="--d:.05s">Audio-visual vs. audio-only: <span class="grad">ahead on VoxCeleb</span></h2>
+  <div class="a" style="--d:.1s">
+    <table>
+      <thead><tr><th>Method, SDR etc. in dB ↑</th><th>SDR</th><th>SIR</th><th>SAR</th><th>SDR same sex</th><th>SDR on GRID</th></tr></thead>
+      <tbody>
+        <tr class="me"><td>Audio-visual (on/off + PIT)</td><td class="hi">7.6</td><td class="hi">12.1</td><td>10.2</td><td class="hi">6.5</td><td>7.8</td></tr>
+        <tr><td>u-net PIT, audio only</td><td>7.3</td><td>11.4</td><td class="hi">10.3</td><td>5.9</td><td class="hi">8.1</td></tr>
+        <tr><td>Deep Separation, audio only</td><td>1.3</td><td>3.0</td><td>8.7</td><td>0.8</td><td>2.2</td></tr>
+      </tbody>
+    </table>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 6.2 "Audio-only separation" · Table 2</span><span>Q9 / 12</span></div>
-  <aside class="notes">• To compare with audio-only methods they add a permutation-invariant loss, so on and off do not matter.
-• SDR 7.6 vs 7.3, SIR 12.1 vs 11.4. Only SAR, artifacts, is slightly better for audio-only, 10.3 vs 10.2.
-• Same-sex mixtures: 6.5 vs 5.9. That is where seeing the lips helps most.
-• Weak spot: on GRID, lab videos, audio-only methods do better on these metrics.</aside>
+  <div class="chips a" style="--d:.2s;margin-top:34px"><span class="chip">SDR: overall quality</span><span class="chip">SIR: other voice removed</span><span class="chip">SAR: few artifacts</span><span class="chip">GRID: lab recordings, no retraining</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 6.2 "Audio-only separation" · Table 2</span><span>B9</span></div>
+  <aside class="notes">Q: Is it better than audio-only separation?
+• A little overall (SDR 7.6 vs 7.3, SIR 12.1 vs 11.4), clearly with two voices of the same sex (6.5 vs 5.9). SAR, the artifacts, is slightly better audio-only (10.3 vs 10.2).
+• And it says which voice is on screen, which audio-only methods cannot.
+• Weak spot: transferred to GRID (lab videos, no retraining) the audio-only u-net wins, 8.1 vs 7.8. The authors blame the domain shift.</aside>
 </section>
 
-<!-- ======================================================= Q10 -->
-<section class="slide" data-g="Critique and us" data-q="What are the main limitations?">
-  <div class="kicker a">Q10 · critique</div>
-  <h2 class="a" style="--d:.05s">“What are the main limitations?”</h2>
-  <div class="qgrid">
-    <div class="left">
-      <p class="answer a" style="--d:.1s">The ideas hold up. But several claims rest on <span class="grad">examples or synthetic data</span>, and the price is a long, expensive training run.</p>
-      <div class="card push a" style="--d:.25s"><h3>If asked what we would do next</h3><p>Measure separation on real overlapping speech, add a localisation benchmark, and test early vs late fusion on the sync task itself.</p></div>
-    </div>
-    <div class="lims a pop" style="--d:.2s">
-      <div class="card"><b>Synthetic mixtures</b><p>Separation is scored only on mixes they made. Real mixes are shown, not measured.</p></div>
-      <div class="card"><b>Localisation</b><p>Heat maps only, no benchmark.</p></div>
-      <div class="card"><b>Mostly speech</b><p>Separation is trained and tested on talking faces (VoxCeleb, GRID).</p></div>
-      <div class="card"><b>Compute</b><p>About 17 days on 3 GPUs for the sync pretraining.</p></div>
-      <div class="card"><b>Gap to labels</b><p>82.1 vs 94.5 for supervised I3D on UCF-101.</p></div>
-      <div class="card"><b>Domain shift</b><p>On GRID, audio-only methods win the blind metrics.</p></div>
-    </div>
+<!-- ======================================================= B10 -->
+<section class="slide" data-t="Limitations and outlook">
+  <div class="kicker a">Backup 10 · critique</div>
+  <h2 class="a" style="--d:.05s">Limitations and <span class="grad">outlook</span></h2>
+  <div class="lims a" style="--d:.1s">
+    <div class="card"><b>Synthetic mixtures</b><span>Separation scored on mixes made by the authors; real ones only shown</span></div>
+    <div class="card"><b>Localisation</b><span>Heat maps only, no benchmark</span></div>
+    <div class="card"><b>Mostly speech</b><span>Separation trained and tested on talking faces</span></div>
+    <div class="card"><b>Compute</b><span>≈ 17 days on 3 GPUs for the sync pretraining</span></div>
+    <div class="card"><b>Gap to labels</b><span>82.1 vs 94.5 % on UCF-101</span></div>
+    <div class="card next"><b>Next, per the authors</b><span>Other learning signals, e.g. ambient sound; more audio-visual tasks</span></div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Secs. 4, 5, 6 · A1 (optimization)</span><span>Q10 / 12</span></div>
-  <aside class="notes">• The paper has no limitations section, these are from the text.
-• Separation is only measured on synthetic mixes; the translator and TV debate examples have no ground truth.
-• Localisation: pictures, no numbers.
-• Mostly speech for separation.
-• 17 days on 3 GPUs.
-• Still behind supervised pretraining, and audio-only wins on the lab dataset GRID.</aside>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Secs. 4 to 7 · A1</span><span>B10</span></div>
+  <aside class="notes">Q: What are the main limitations? / What comes next?
+• The paper has no limitations section, these are from the text.
+• Separation is measured only on synthetic mixes; the translator and TV debate examples have no ground truth.
+• Localisation: pictures, no numbers. Mostly speech. 17 days on 3 GPUs. Behind supervised pretraining.
+• Outlook from the discussion: other learning signals besides the shift, such as ambient sound, and more audio-visual tasks.
+• What we would test next: separation on real overlapping speech, a localisation benchmark, early vs late fusion on the sync task.</aside>
 </section>
 
-<!-- ======================================================= Q11 -->
-<section class="slide" data-g="Critique and us" data-q="How does it compare to Looking to Listen and others?">
-  <div class="kicker a">Q11 · critique</div>
-  <h2 class="a" style="--d:.05s">“How does it compare to Looking to Listen and other concurrent work?”</h2>
-  <div class="qgrid">
-    <div class="left">
-      <p class="answer a" style="--d:.1s">The concurrent methods separate a chosen speaker with <b>face detection and tracking</b> (Ephrat et al., Afouras et al.) or assume known speakers (Gabbay et al.). Owens &amp; Efros use the <span class="grad">raw frames</span>, no face detector.</p>
-      <div class="card push a" style="--d:.25s"><h3>If they push</h3><p>There are no numbers against Ephrat or Afouras in the paper. Zhao et al. and Gao et al. separate instruments by appearance; this paper separates speakers by fine motion.</p></div>
-    </div>
-    <div class="card ev cmp a pop" style="--d:.2s">
-      <h3>Evidence · 200 ms clips, on-screen SDR</h3>
-      <div class="r me"><span>This paper, raw video</span><i style="--w:76%"></i><b>7.6</b></div>
-      <div class="r"><span>Hou et al., mouth crop</span><i style="--w:45%"></i><b>4.5</b></div>
-      <div class="r"><span>Gabbay et al., mouth crop</span><i style="--w:35%"></i><b>3.5</b></div>
-      <p class="cap">The baselines take only 5 frames, so all were tested on 200 ms clips. They got mouth crops from a lip detector; the paper's model did not.</p>
-    </div>
+<!-- ======================================================= B11 -->
+<section class="slide" data-t="Concurrent work">
+  <div class="kicker a">Backup 11 · related work</div>
+  <h2 class="a" style="--d:.05s">Concurrent work needs <span class="grad">faces or identities</span></h2>
+  <div class="a" style="--d:.1s">
+    <table>
+      <thead><tr><th>Method</th><th style="text-align:left">Needs</th><th>On-screen SDR, 200 ms</th></tr></thead>
+      <tbody>
+        <tr class="me"><td>Owens &amp; Efros</td><td class="txt" style="color:#fff">raw frames only</td><td class="hi">7.6</td></tr>
+        <tr><td>Hou et al.</td><td class="txt">mouth crop · built for a known speaker</td><td>4.5</td></tr>
+        <tr><td>Gabbay et al.</td><td class="txt">mouth crop · speaker identities</td><td>3.5</td></tr>
+        <tr><td>Ephrat et al. (Looking to Listen)</td><td class="txt">face detection and tracking</td><td class="muted">not compared</td></tr>
+        <tr><td>Afouras et al.</td><td class="txt">face detection and tracking</td><td class="muted">not compared</td></tr>
+      </tbody>
+    </table>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 2 "Concurrent work" · Sec. 6.2 · Table 3</span><span>Q11 / 12</span></div>
-  <aside class="notes">• Looking to Listen (Ephrat et al.) and Afouras et al. came out at the same time. They pick a speaker with face detection and tracking. Gabbay et al. know the speaker identities.
-• This paper uses neither: raw frames in, no detector.
-• Direct numbers only against Hou et al. and Gabbay et al., on 200 ms clips because their models take 5 frames: 7.6 vs 4.5 and 3.5 on-screen SDR, even though the baselines got mouth crops.
-• No head-to-head with Ephrat or Afouras.</aside>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 2 "Concurrent work" · Sec. 6.2 · Table 3 (audio at 2 kHz)</span><span>B11</span></div>
+  <aside class="notes">Q: How does it compare to Looking to Listen and other concurrent work?
+• Ephrat et al. (Looking to Listen) and Afouras et al. separate a user-chosen speaker using face detection and tracking. Gabbay et al. use speaker identities. Owens & Efros use raw frames.
+• Numbers only against Hou et al. and Gabbay et al., on 200 ms clips because those models take 5 frames: 7.6 vs 4.5 and 3.5 on-screen SDR, even though the baselines got mouth crops from a lip detector.
+• No head-to-head with Ephrat or Afouras in the paper.
+• Zhao et al. and Gao et al. separate instruments by appearance, this paper separates speakers by fine motion.</aside>
 </section>
 
-<!-- ======================================================= Q12 -->
-<section class="slide" data-g="Critique and us" data-q="Would you use this for Reachy Mini Meetings?">
-  <div class="kicker a">Q12 · our project</div>
-  <h2 class="a" style="--d:.05s">“Would you use this for Reachy Mini Meetings?”</h2>
-  <div class="qgrid">
-    <div class="left">
-      <p class="answer a" style="--d:.1s">The idea, yes. This exact model, probably not as it is. We have <span class="grad">not tested it</span>.</p>
-      <div class="card push a" style="--d:.25s"><h3>What we take from it</h3><p>Today we decide who is speaking by weighing mouth motion, voice and mic direction by hand. The paper shows that link can be <b>learned</b>, and that sync between lips and voice is a free training signal.</p></div>
-    </div>
-    <div class="two a pop" style="--d:.2s">
-      <div class="card fit"><h3>What fits</h3><ul>
-        <li><b>Who is speaking:</b> the sync features peak on moving mouths.</li>
-        <li><b>Speech bubbles:</b> on/off separation keeps the visible speaker's voice, the input for translating that person.</li>
-        <li>Raw video, no face detector needed.</li>
-      </ul></div>
-      <div class="card nofit"><h3>What does not</h3><ul>
-        <li>A 2018 3D CNN over 4.2 s windows: heavy and delayed for a live call.</li>
-        <li>Trained on internet video, not on a meeting room seen from the robot.</li>
-        <li>Separation measured on synthetic mixes only.</li>
-      </ul></div>
-    </div>
+<!-- ======================================================= B12 -->
+<section class="slide" data-t="For Reachy Mini Meetings">
+  <div class="kicker a">Backup 12 · our project</div>
+  <h2 class="a" style="--d:.05s">For Reachy Mini Meetings: <span class="grad">the idea transfers</span></h2>
+  <div class="two a" style="--d:.1s">
+    <div class="card fit"><h3>What fits</h3><ul>
+      <li><b>Who is speaking:</b> sync features peak on moving mouths</li>
+      <li><b>Speech bubbles:</b> keep the visible speaker's voice, then translate it</li>
+      <li>Raw video, no face detector</li>
+    </ul></div>
+    <div class="card open"><h3>Open for us</h3><ul>
+      <li>3D CNN over 4.2 s windows vs. a live call</li>
+      <li>Internet video vs. a meeting room seen by the robot</li>
+      <li>Not tested by us</li>
+    </ul></div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 4 · Sec. 6 · our takeaway on the last slide</span><span>Q12 / 12</span></div>
-  <aside class="notes">• Idea yes: our robot has to know who is speaking, and this paper learns exactly the link between lips and voice.
-• Separation fits our speech bubbles: isolate the visible speaker, then translate.
-• But as is: it looks at 4.2 s windows with a heavy 3D CNN, which is too slow and too late for a live meeting, and it was trained on internet video.
-• Say clearly: we have not tried it. Today we combine mouth motion, voice and mic direction by hand.</aside>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Secs. 4 and 6 · our takeaway on the last slide</span><span>B12</span></div>
+  <aside class="notes">Q: Would you use this for Reachy Mini Meetings?
+• The idea yes: Reachy has to know who is speaking, and the paper learns exactly the link between lips and voice. Separation fits our speech bubbles: isolate the visible speaker, then translate.
+• This exact model, probably not as is: a heavy 3D CNN over 4.2 s windows is slow and late for a live meeting, and it was trained on internet video.
+• Say clearly: we have not tried it. Today we weigh mouth motion, voice and mic direction by hand.</aside>
 </section>
 
 </div></div>
 
 <div id="progress"></div>
-<div id="nav"><button id="nav-prev">←</button><button id="nav-home">overview (O)</button><button id="nav-presenter">presenter (P)</button><button id="nav-notes">notes (N)</button><button id="nav-full">full (F)</button><button id="nav-next">→</button></div>
+<div id="nav"><button id="nav-prev">←</button><button id="nav-home">index (O)</button><button id="nav-presenter">presenter (P)</button><button id="nav-notes">notes (N)</button><button id="nav-full">full (F)</button><button id="nav-next">→</button></div>
 <div id="notes"><div class="meta"><span id="notes-slide"></span><span></span></div><div id="notes-text"></div><div class="meta" style="margin:10px 0 0"><span id="notes-next"></span></div></div>
 
 <script>
@@ -468,13 +524,11 @@ document.documentElement.classList.toggle("print", print);
 document.documentElement.classList.toggle("presenter", presenter);
 const slides = $$(".slide"), deck = $("#deck");
 let cur = 0, deckScale = 1;
-const sync = "BroadcastChannel" in window ? new BroadcastChannel("paper-questions") : null;
+const sync = "BroadcastChannel" in window ? new BroadcastChannel("paper-backup") : null;
 const tell = (msg) => sync?.postMessage(msg);
 
-// overview: the questions, grouped, built from the slides themselves
-const groups = {};
-slides.slice(1).forEach((s, k) => { (groups[s.dataset.g] ??= []).push([k + 1, s.dataset.q]); });
-$("#groups").innerHTML = Object.entries(groups).map(([g, qs]) => `<div class="group"><h3>${g}</h3>${qs.map(([i, q]) => `<button class="qbtn" data-go="${i}"><em>Q${i}</em><span>${q}</span></button>`).join("")}</div>`).join("");
+// index tiles, built from the slides' titles
+$("#tiles").innerHTML = slides.slice(1).map((s, k) => `<button class="tile" data-go="${k + 1}"><em>B${k + 1}</em>${s.dataset.t}</button>`).join("");
 $$("[data-go]").forEach((b) => b.onclick = () => go(Number(b.dataset.go)));
 
 function fit() {
@@ -492,12 +546,12 @@ function go(i, remote = false) {
   cur = i;
   $("#progress").style.width = `${(i + 1) / slides.length * 100}%`;
   history.replaceState(null, "", `${location.search}#${i + 1}`);
-  $("#notes-slide").textContent = i ? `question ${i} / ${slides.length - 1}` : "overview";
+  $("#notes-slide").textContent = i ? `backup ${i} / ${slides.length - 1}` : "index";
   $("#notes-text").textContent = $("aside.notes", s)?.textContent.trim() ?? "";
-  $("#notes-next").textContent = slides[i + 1] ? `next → ${$("h2", slides[i + 1])?.textContent ?? ""}` : "last question";
+  $("#notes-next").textContent = slides[i + 1] ? `next → B${i + 1} ${slides[i + 1].dataset.t}` : "last backup slide";
   if (!remote) tell({ i });
 }
-function openPresenter() { window.open(`${location.pathname}?presenter#${cur + 1}`, "questions-presenter", "width=1200,height=850"); }
+function openPresenter() { window.open(`${location.pathname}?presenter#${cur + 1}`, "backup-presenter", "width=1200,height=850"); }
 function toggleFull() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
 
 addEventListener("keydown", (e) => {
