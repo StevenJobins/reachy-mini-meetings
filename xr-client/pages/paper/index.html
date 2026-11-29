@@ -248,7 +248,7 @@ It's a hard task. The network gets it right 59.9 percent of the time, people 66.
 </section>
 
 <!-- ======================================================= 3 THE NETWORK -->
-<section class="slide" id="s3" data-t="120">
+<section class="slide" id="s3" data-t="95">
   <h2 class="a">The network: <span class="grad">picture and sound, fused early</span></h2>
   <svg class="net a" style="--d:.1s" viewBox="0 0 1420 640" role="img" aria-label="Video frames go through 3D convolutions, the waveform through 1D convolutions; the two are fused and more 3D convolutions decide whether picture and sound are in sync">
     <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#8d97ad"/></marker></defs>
@@ -295,9 +295,7 @@ Each side first goes through a few convolution layers on its own. A convolution 
 
 [next key]
 
-Then they're combined, already after these few layers. For each time step, the sound features are copied to every position in the image and added to the video features. From here on it's one network that has picture and sound at the same time. It's called multisensory because it works a bit like us: we also take in the world with several senses at once, and here the network sees and hears at the same time.
-
-The other option would be to run picture and sound through two complete networks and only combine their final results at the end. The authors fuse early instead, because the network has to compare really small things, like a slight lip movement and the exact moment a syllable starts. After a whole separate network, those details would already be summarized away. They also mention that we humans seem to combine what we see and hear quite early too.
+Then they're combined, already after these few layers. For each time step, the sound features are copied to every position in the image and added to the video features. From here on it's one network that has picture and sound at the same time. It's called multisensory because it works a bit like us: we also take in the world with several senses at once, and here the network sees and hears at the same time. They fuse this early so the network can still compare small details, like a slight lip movement and the exact moment a syllable starts.
 
 [next key]
 

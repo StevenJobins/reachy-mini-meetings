@@ -109,6 +109,17 @@
   .blk span { display: block; font: 500 16px/1.4 var(--mono); color: #cfd6e6; margin-top: 6px; }
   .arrow { text-align: center; font: 600 34px var(--head); color: var(--muted); }
 
+  /* B4: early vs. late fusion */
+  .fz { display: grid; grid-template-columns: 150px auto 1fr; gap: 14px; align-items: center; margin-bottom: 22px; }
+  .fzl { font: 700 28px/1.1 var(--head); }
+  .fzl span { font: 500 15px var(--mono); color: var(--muted); }
+  .fzf { display: flex; flex-direction: column; gap: 10px; }
+  .lane, .fzm { display: flex; align-items: center; gap: 10px; }
+  .fz i { font-style: normal; font: 600 26px var(--head); color: var(--muted); }
+  .fz .blk { padding: 12px 16px; white-space: nowrap; }
+  .fz .blk b { font-size: 19px; }
+  .fz .blk.wide { min-width: 220px; text-align: center; }
+
   /* B6 */
   .cam { display: grid; grid-template-columns: 820px 1fr; gap: 40px; align-items: start; }
   .cam img { width: 100%; display: block; border-radius: 14px; }
@@ -273,30 +284,41 @@ Every slide's notes start with the question it answers.</aside>
 </section>
 
 <!-- ======================================================= B4 -->
-<section class="slide" data-t="Early fusion">
+<section class="slide" data-t="Early vs. late fusion">
   <div class="kicker a">Backup 4 · the network</div>
-  <h2 class="a" style="--d:.05s">Early fusion: a <span class="grad">small</span> measured gain</h2>
-  <div class="row2" style="grid-template-columns:900px 1fr;gap:60px">
-    <div class="a" style="--d:.1s">
-      <table>
-        <thead><tr><th>Separation, VoxCeleb</th><th>On/off error ↓</th><th>SDR ↑</th><th>SIR ↑</th></tr></thead>
-        <tbody>
-          <tr class="me"><td>Early fusion</td><td class="hi">11.4</td><td>7.0</td><td class="hi">11.5</td></tr>
-          <tr><td>No early fusion</td><td>11.6</td><td>7.0</td><td>11.0</td></tr>
-        </tbody>
-      </table>
-      <p class="cap">"No early fusion": audio stream of the sync network removed. The u-net still gets the mixed audio.</p>
+  <h2 class="a" style="--d:.05s">Early vs. late fusion: <span class="grad">where picture and sound meet</span></h2>
+  <div class="fz a" style="--d:.1s">
+    <div class="fzl">Late<br><span>not used</span></div>
+    <div class="fzf">
+      <div class="lane"><div class="blk" style="--c:var(--vid)"><b>Video</b></div><i>→</i><div class="blk wide" style="--c:var(--vid)"><b>whole network</b></div><i>→</i><div class="blk" style="--c:var(--vid)"><b>summary</b></div></div>
+      <div class="lane"><div class="blk" style="--c:var(--aud)"><b>Sound</b></div><i>→</i><div class="blk wide" style="--c:var(--aud)"><b>whole network</b></div><i>→</i><div class="blk" style="--c:var(--aud)"><b>summary</b></div></div>
     </div>
-    <div class="card a" style="--d:.2s">
-      <h3>Tested</h3><p style="font-size:22px;margin:0 0 26px;color:#dbe2f0">Source separation only</p>
-      <h3>Not tested</h3><p style="font-size:22px;margin:0;color:#dbe2f0">Late fusion for the sync task or action recognition</p>
-    </div>
+    <div class="fzm"><i>→</i><div class="blk" style="--c:var(--fuse)"><b>combine</b></div><i>→</i><div class="blk" style="--c:var(--ok)"><b>in sync?</b></div></div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3 "Fused audio-visual network design" · Sec. 6.2 · Table 2</span><span>B4</span></div>
-  <aside class="notes">Q: Why fuse audio and video so early?
-• Their hypothesis: sync lives in fine timing, a lip opening against a syllable onset. Summarise each stream first and that timing is gone. They also cite psychology: people fuse sight and sound early.
-• Evidence: one ablation, in separation. Without the audio stream in the sync network: error 11.4 → 11.6, SIR 11.5 → 11.0. Real but small.
-• No late-fusion comparison for the sync task itself. So: plausible, not proven.</aside>
+  <div class="fz a" style="--d:.2s">
+    <div class="fzl" style="color:var(--fuse)">Early<br><span>this paper</span></div>
+    <div class="fzf">
+      <div class="lane"><div class="blk" style="--c:var(--vid)"><b>Video</b></div><i>→</i><div class="blk" style="--c:var(--vid)"><b>a few layers</b></div></div>
+      <div class="lane"><div class="blk" style="--c:var(--aud)"><b>Sound</b></div><i>→</i><div class="blk" style="--c:var(--aud)"><b>a few layers</b></div></div>
+    </div>
+    <div class="fzm"><i>→</i><div class="blk" style="--c:var(--fuse)"><b>fuse</b></div><i>→</i><div class="blk wide" style="--c:var(--fuse)"><b>most of the network, on both</b></div><i>→</i><div class="blk" style="--c:var(--ok)"><b>in sync?</b></div></div>
+  </div>
+  <div class="row2 a" style="--d:.3s;grid-template-columns:900px 1fr;gap:40px;margin-top:26px">
+    <table>
+      <thead><tr><th>Separation, VoxCeleb</th><th>On/off error ↓</th><th>SDR ↑</th><th>SIR ↑</th></tr></thead>
+      <tbody>
+        <tr class="me"><td>Early fusion</td><td class="hi">11.4</td><td>7.0</td><td class="hi">11.5</td></tr>
+        <tr><td>No early fusion</td><td>11.6</td><td>7.0</td><td>11.0</td></tr>
+      </tbody>
+    </table>
+    <div class="chips" style="align-content:start"><span class="chip">lip movement vs. syllable onset</span><span class="chip">people fuse early too</span></div>
+  </div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 1 · Sec. 3 "Fused audio-visual network design" · Fig. 2 · Table 2</span><span>B4</span></div>
+  <aside class="notes">Q: Why do they fuse so early? / Are there no convolutions before the fusion?
+• There are: each side first gets a few convolution layers on its own, until both have the same number of time steps. Then they are fused, and most of the network works on picture and sound together.
+• The other option would be late fusion: run picture and sound through two complete networks and only combine their final results. After a whole separate network, small details like a slight lip movement and the exact moment a syllable starts would already be summarized away.
+• The authors also mention that people seem to combine what they see and hear quite early in processing.
+• Evidence is small: only in separation. Without early fusion (audio stream of the sync network removed): error 11.4 → 11.6, SIR 11.5 → 11.0. There is no late-fusion test for the sync task itself.</aside>
 </section>
 
 <!-- ======================================================= B5 -->
