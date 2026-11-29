@@ -393,8 +393,8 @@ Every slide's notes start with the question it answers.</aside>
 </section>
 
 <!-- ======================================================= B8 -->
-<section class="slide" data-t="Separation needs motion">
-  <div class="kicker a">Backup 8 · source separation</div>
+<section class="slide" data-t="Why it works: motion">
+  <div class="kicker a">Backup 8 · why it works</div>
   <h2 class="a" style="--d:.05s">Separation needs <span class="grad">motion</span> and the sync pretraining</h2>
   <div class="row2" style="grid-template-columns:1fr 1fr;gap:56px">
     <div class="hb a" style="--d:.1s">
@@ -412,7 +412,9 @@ Every slide's notes start with the question it answers.</aside>
     </div>
   </div>
   <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 6.2 "Ablations" · Table 2 (full on/off model)</span><span>B8</span></div>
-  <aside class="notes">Q: How does the separation model know which voice is on screen? / Does the sync pretraining matter here?
+  <aside class="notes">Q: Why does it work? / How does the separation model know which voice is on screen? / Does the sync pretraining matter here?
+• The authors explain it with motion. Same separation model, different video features; lower error is better.
+• Sync features: 11.4. I3D features, trained with labels to recognise actions: 12.3, even though I3D is much better at action recognition. Their explanation: an action can often be recognised from a single frame, sync can only be checked with motion.
 • Only the on-screen voice fits the lip motion. One frozen frame shows who could speak, not when: error 11.4 → 14.8, and 11.9 → 16.2 for two voices of the same sex, where pitch does not help.
 • I3D action features: 12.3. Knowing the action is not knowing the timing.
 • From scratch: 12.9, so the sync pretraining matters here too.
