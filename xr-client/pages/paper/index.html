@@ -200,7 +200,7 @@
   <div class="footer"><span>Paper presentation · Mixed Reality HS 2026 · Team 1</span><span></span></div>
   <aside class="notes">Hi, this is our paper presentation.
 
-The paper starts from one simple question: does this sound belong to this video? The goal is to learn from picture and sound together, without anyone labeling the data.</aside>
+The paper is about a simple question: does this sound belong to this video? The idea is to learn from picture and sound together, without anyone labeling data.</aside>
 </section>
 
 
@@ -218,13 +218,13 @@ The paper starts from one simple question: does this sound belong to this video?
     </div>
   </div>
   <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3</span><span></span></div>
-  <aside class="notes">Here you see a video of a bouncing ball, with its soundtrack below. Every time the ball lands, you hear a thud, so picture and sound are in sync.
+  <aside class="notes">This is a video of a bouncing ball, and below it is the sound. Every time the ball hits the ground there's a thud, so picture and sound match.
 
 [next key]
 
-Now look again. The thuds no longer come when the ball lands, because the sound is taken from 2.8 seconds later in the same video. You notice that right away.
+Now watch again. The thuds don't line up with the ball anymore. The sound is from 2.8 seconds later in the same video, and you notice it straight away.
 
-The authors train a neural network to make exactly this decision. It gets 4.2 seconds of video, either with its own sound or with sound shifted by two to almost six seconds, and it has to say whether picture and sound belong together.
+That's exactly what the authors train a neural network to do. It gets a 4.2 second clip, either with its own sound or with sound shifted by two to almost six seconds, and it has to tell whether they belong together.
 
 [next key]
 
@@ -232,7 +232,7 @@ And because they did the shifting themselves, they already know which clips are 
 
 [next key]
 
-The task is hard. The network is right 59.9 percent of the time, people 66.6 percent, and guessing gives 50 percent. In many videos the sound comes from something outside the picture.</aside>
+It's a hard task. The network gets it right 59.9 percent of the time, people 66.6 percent, and guessing would give you 50. A lot of the time the sound comes from something you can't see in the picture.</aside>
 </section>
 
 <!-- ======================================================= 3 THE NETWORK -->
@@ -275,23 +275,23 @@ The task is hard. The network is right 59.9 percent of the time, people 66.6 per
     </g>
   </svg>
   <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3, Fig. 2</span><span></span></div>
-  <aside class="notes">How does the network look inside? It has two inputs: the video frames and the raw sound wave.
+  <aside class="notes">Now to the network itself. It gets two things: the video frames and the raw sound wave.
 
 [next key]
 
-Both are processed with convolutions. A convolution is a small filter that slides over the input and reacts to a pattern, like an edge in an image or a short sound. For the video they use 3D convolutions: the filter also covers several frames in a row, so it can react to motion. For the sound they use 1D convolutions that slide along the wave. Both branches get shorter in time, until they have the same number of time steps.
+Both go through convolutions. A convolution is a small filter that moves over the input and responds to a certain pattern, for example an edge in an image or a short sound. For the video they use 3D convolutions, so the filter looks at a few frames at once and can pick up motion. For the sound it's a 1D convolution that moves along the wave. On both sides the time axis gets shorter, until both have the same number of time steps.
 
 [next key]
 
-Then the two are fused. At every time step, the sound features are copied to every position in the image and stacked onto the video features. That is what multisensory means here: from this point on, one network sees picture and sound together. The authors fuse early on purpose, so the network can still compare small details, like a lip movement and the start of a syllable.
+Then they're combined. For each time step, the sound features are copied to every position in the image and added to the video features. From here on it's one network that has picture and sound at the same time, and that's why the paper calls the features multisensory. They do this early, because to see whether lips and speech match, the network needs the fine details from both.
 
 [next key]
 
-After that come more 3D convolutions, and at the end one number: how likely it is that picture and sound are in sync.</aside>
+After that come more 3D convolutions, and at the very end one number: how likely it is that picture and sound are in sync.</aside>
 </section>
 
 <!-- ======================================================= 4 THREE APPLICATIONS -->
-<section class="slide" id="s4" data-t="90">
+<section class="slide" id="s4" data-t="95">
   <h2 class="a">Three <span class="grad">applications</span></h2>
   <div class="apps">
     <div class="app a" style="--d:.1s">
@@ -328,27 +328,27 @@ After that come more 3D convolutions, and at the end one number: how likely it i
     </div>
   </div>
   <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 4 to 6 · Figs. 1c and 3 · Table 1</span><span></span></div>
-  <aside class="notes">The authors then use what the network learned for three applications.
+  <aside class="notes">They then use what the network learned for three things.
 
-The first one is finding where a sound comes from. These are class activation maps: red marks the places where the network finds its evidence for "in sync". For people talking, the heat sits on the mouth. Nobody told the network what a mouth is.
-
-[next key]
-
-The second one is action recognition on UCF-101, a dataset of short videos with 101 human actions. With the sync pretraining, the network reaches 82.1 percent. Without the audio it gets 77.6, and trained from scratch only 68.1. A standard network pretrained with the labeled image dataset ImageNet is still a bit better, with 84.2.
+The first is finding where a sound comes from. These are class activation maps, and red shows where the network finds its evidence for "in sync". With people talking, it's almost always the mouth. Nobody ever told the network what a mouth is.
 
 [next key]
 
-The third one is source separation: splitting a soundtrack into the sound of what you see and everything else. For training, they add the sound of another video, and the network has to give both sounds back. Here two people talk at the same time. Below is the sound the network keeps.
+The second is action recognition on UCF-101, a dataset of short videos with 101 human actions. With the sync pretraining the network gets 82.1 percent. Without the audio it's 77.6, and trained from scratch only 68.1. A standard network pretrained on the labeled image dataset ImageNet is still a little better, at 84.2.
 
 [next key]
 
-If we paint the left person grey, only the right voice remains.
+The third is separating sounds, so splitting the soundtrack into the sound of what you see and everything else. For training they add the sound of another video, and the network has to give both sounds back. In this example two people talk at the same time, and below is the sound the network keeps.
 
 [next key]
 
-If we hide the right person, only the left voice remains.
+If we paint the left person grey, you only hear the person on the right.
 
-To sum up: the network only learned to check whether picture and sound are in sync, without any labels. Along the way it learned how motion and sound belong together, and that helps with all three applications.
+[next key]
+
+And if we hide the right person, you only hear the person on the left.
+
+So in the end, the network was only trained to tell whether picture and sound are in sync, without any labels. But to do that it had to learn how movement and sound go together, and that's useful for all three of these tasks.
 
 Thank you.</aside>
 </section>
