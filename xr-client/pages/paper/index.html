@@ -76,6 +76,16 @@
   #s1 .who { margin-top: 56px; display: flex; gap: 12px; flex-wrap: wrap; }
   #s1 .who .chip { font-size: 17px; padding: 11px 18px; }
 
+  /* ---------- goal: why, goal, what for ---------- */
+  #goal .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 34px; }
+  #goal .card { height: 440px; padding: 36px 34px; display: flex; flex-direction: column; gap: 22px; }
+  #goal .lbl { font: 600 15px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+  #goal .card:nth-child(1) .lbl { color: var(--vid); } #goal .card:nth-child(2) .lbl { color: var(--fuse); } #goal .card:nth-child(3) .lbl { color: var(--aud); }
+  #goal .say { font: 600 36px/1.2 var(--head); color: #fff; letter-spacing: -.01em; }
+  #goal ul { list-style: none; margin: auto 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  #goal li { font-size: 23px; line-height: 1.35; color: #cfd6e6; padding-left: 26px; position: relative; }
+  #goal li::before { content: ""; position: absolute; left: 0; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+
   /* ---------- 2 the idea ---------- */
   #s2 .grid { display: grid; grid-template-columns: 1000px 1fr; gap: 30px; }
   #s2 .scope { height: 600px; }
@@ -188,9 +198,45 @@
     <div class="who a" style="--d:.3s"><span class="chip">Dominic Ill</span><span class="chip">Kevin Stöckli</span><span class="chip">Simon Thut</span></div>
   </div>
   <div class="footer"><span>Paper presentation · Mixed Reality HS 2026 · Team 1</span><span></span></div>
-  <aside class="notes">Hi, we are Dominic, Kevin and Simon. We present the paper by Andrew Owens and Alexei Efros from UC Berkeley, published at ECCV 2018.
+  <aside class="notes">Hi, this is our paper presentation.
 
-The whole paper starts from the question on this slide: does this sound belong to this video?</aside>
+The paper starts from one simple question: does this sound belong to this video?</aside>
+</section>
+
+<!-- ======================================================= GOAL: WHY, WHAT, WHAT FOR -->
+<section class="slide" id="goal" data-t="60">
+  <h2 class="a">The goal: learn from <span class="grad">sight and sound</span></h2>
+  <div class="cols">
+    <div class="card a" style="--d:.1s">
+      <div class="lbl">Why</div>
+      <div class="say">Sight and sound often come from the same event</div>
+      <ul><li>a ball hits the floor: a thud</li><li>lips open: speech starts</li></ul>
+    </div>
+    <div class="card" data-at="1">
+      <div class="lbl">Goal</div>
+      <div class="say">Learn from picture and sound together</div>
+      <ul><li><b>multisensory:</b> picture and sound in one network</li><li><b>self-supervised:</b> no human labels</li></ul>
+    </div>
+    <div class="card" data-at="2">
+      <div class="lbl">Then</div>
+      <div class="say">Use it for three tasks</div>
+      <ul><li>where does the sound come from?</li><li>which action is this?</li><li>which sound belongs to the picture?</li></ul>
+    </div>
+  </div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Abstract and Sec. 1</span><span><i class="dots"></i>1 / 6</span></div>
+  <aside class="notes">When something happens in a video, we often see it and hear it at the same time. A ball hits the floor and we hear a thud. Lips open and speech starts.
+
+[next key]
+
+Most computer vision models only use the picture and ignore the sound. The goal of this paper is to learn multisensory features. Features are what a network computes internally to describe its input. Multisensory means these features come from picture and sound together, in one network, instead of one model per sense.
+
+The training is self-supervised. That means there are no human labels; the training signal comes from the video itself.
+
+This is also what the title means: audio-visual scene analysis is understanding a scene from what you see and what you hear together.
+
+[next key]
+
+Afterwards, the authors use what the network learned for three tasks: finding where in the video a sound comes from, recognising actions, and separating sounds. We will show all three.</aside>
 </section>
 
 <!-- ======================================================= 2 THE IDEA -->
@@ -206,7 +252,7 @@ The whole paper starts from the question on this slide: does this sound belong t
       </div>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3</span><span><i class="dots"></i>1 / 5</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3</span><span><i class="dots"></i>2 / 6</span></div>
   <aside class="notes">Here you see a video of a bouncing ball, with its soundtrack below. Every time the ball lands, you hear a thud, so picture and sound are in sync.
 
 [next key]
@@ -242,7 +288,7 @@ The task is hard. The network is right 59.9 percent of the time, people 66.6 per
       </div>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · poster "What does the network learn?" · class activation maps, Figs. 3 and 5</span><span><i class="dots"></i>2 / 5</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · poster "What does the network learn?" · class activation maps, Figs. 3 and 5</span><span><i class="dots"></i>3 / 6</span></div>
   <aside class="notes">The network only ever answered this one question: in sync or not. So what did it learn to look at?
 
 The authors show this with class activation maps. Red marks the places in the video where the network finds its evidence for "in sync".
@@ -280,7 +326,7 @@ Nobody told the network what a mouth or an axe is. It had no labels and no face 
       <li class="sup" data-at="2">Trails pretraining with labels</li>
     </ul>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: action recognition" · Table 1 (UCF-101 split 1)</span><span><i class="dots"></i>3 / 5</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: action recognition" · Table 1 (UCF-101 split 1)</span><span><i class="dots"></i>4 / 6</span></div>
   <aside class="notes">The first application is action recognition. They take the network trained on sync and train it further on UCF-101, a dataset of short videos with 101 human actions.
 
 It reaches 82.1 percent. The same network trained from scratch only gets 68.1, so the pretraining adds 14 points. Without the audio it gets 77.6, so the sound helps as well.
@@ -340,7 +386,7 @@ But it does not beat I3D when I3D is pretrained with labels. With the labeled im
       </div>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: source separation" · Sec. 6, Fig. 1c</span><span><i class="dots"></i>4 / 5</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: source separation" · Sec. 6, Fig. 1c</span><span><i class="dots"></i>5 / 6</span></div>
   <aside class="notes">The second application is source separation. That means splitting a soundtrack into the sound of what you see and everything else.
 
 For training, they take a video and add the sound of another, random video.
@@ -373,7 +419,7 @@ How can the network know which voice belongs to which person? That is the last s
     <div class="hbar sup" data-at="1"><div><h3>Action-recognition features</h3><p>I3D: better at actions, worse here</p></div><div class="trk"><i style="--w:665px"></i><b>12.3</b></div></div>
     <div class="hbar" data-at="2"><div><h3>One frozen frame</h3><p>no motion, no lips</p></div><div class="trk"><i style="--w:800px"></i><b>14.8</b></div></div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 6.2, Table 2 (on/off-screen error, all speech mixtures)</span><span><i class="dots"></i>5 / 5</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 6.2, Table 2 (on/off-screen error, all speech mixtures)</span><span><i class="dots"></i>6 / 6</span></div>
   <aside class="notes">The authors explain it with motion. Here you see the same separation model with different video features. The bar shows the error, so shorter is better.
 
 With the features from the sync network, the error is 11.4.
