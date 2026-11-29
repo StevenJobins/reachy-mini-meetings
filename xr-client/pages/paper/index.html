@@ -114,12 +114,15 @@
   /* ---------- 4 three applications ---------- */
   #s4 .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 6px; }
   #s4 h3 { margin-bottom: 16px; font-size: 27px; }
-  #s4 .speech { width: 100%; display: block; border-radius: 12px; }
-  #s4 .vbars { height: 330px; gap: 14px; }
+  /* the right half of cam_speech.jpg (2 of its 4 columns, 688 of 1384 px): 6 faces, large enough for the back row */
+  #s4 .faces { aspect-ratio: 688 / 706; overflow: hidden; border-radius: 12px; }
+  #s4 .speech { width: 201.16%; margin-left: -101.16%; display: block; }
+  #s4 .vbars { height: 400px; gap: 14px; }
   #s4 .vnames { gap: 14px; }
   #s4 .vnames span { font-size: 15px; }
-  #s4 .sep .frames { height: 255px; }
-  #s4 .sep .specs { height: 175px; }
+  #s4 .sep .frames { height: 275px; }
+  #s4 .sep .specs { height: 190px; }
+  #s4 .take { position: absolute; left: 90px; right: 90px; bottom: 62px; padding: 18px 24px; text-align: center; font: 600 27px/1.25 var(--head); color: #fff; }
 
   /* ---------- (old) 3 what does the network learn ---------- */
   .lead { font-size: 24px; line-height: 1.4; color: #cfd6e6; margin: -10px 0 26px; }
@@ -303,22 +306,22 @@ After the fusion come more 3D convolutions, now working on picture and sound tog
 </section>
 
 <!-- ======================================================= 4 THREE APPLICATIONS -->
-<section class="slide" id="s4" data-t="95">
+<section class="slide" id="s4" data-t="80">
   <h2 class="a">Three <span class="grad">applications</span></h2>
   <div class="apps">
     <div class="app a" style="--d:.1s">
       <h3>Where is the sound?</h3>
-      <img class="speech" src="cam_speech.jpg" alt="Class activation maps on videos of people talking: the heat sits on the mouth">
-      <p class="cap">red: where the network finds its evidence for "in sync"</p>
+      <div class="faces"><img class="speech" src="cam_speech.jpg" alt="Class activation maps on videos of people talking: the heat sits on the mouth"></div>
+      <p class="cap">red: the evidence for "in sync"</p>
     </div>
     <div class="app" data-at="1">
       <h3>Which action?</h3>
       <div class="axis">UCF-101, accuracy in %</div>
       <div class="vbars">
-        <div class="vbar me"><b>82.1</b><i style="--h:262px;--d:.1s"></i></div>
-        <div class="vbar ours"><b>77.6</b><i style="--h:248px;--d:.1s"></i></div>
-        <div class="vbar ours"><b>68.1</b><i style="--h:218px;--d:.1s"></i></div>
-        <div class="vbar sup"><b>84.2</b><i style="--h:269px;--d:.1s"></i></div>
+        <div class="vbar me"><b>82.1</b><i style="--h:318px;--d:.1s"></i></div>
+        <div class="vbar ours"><b>77.6</b><i style="--h:300px;--d:.1s"></i></div>
+        <div class="vbar ours"><b>68.1</b><i style="--h:264px;--d:.1s"></i></div>
+        <div class="vbar sup"><b>84.2</b><i style="--h:326px;--d:.1s"></i></div>
       </div>
       <div class="vnames"><span>Sync pre&shy;trained</span><span>No audio</span><span>From scratch</span><span>I3D + ImageNet labels</span></div>
     </div>
@@ -339,28 +342,31 @@ After the fusion come more 3D convolutions, now working on picture and sound tog
       </div>
     </div>
   </div>
+  <div class="card take" data-at="5"><span class="grad">Only ever asked: in sync or not?</span> To answer, it learned how movement and sound go together.</div>
   <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 4 to 6 · Figs. 1c and 3 · Table 1</span><span></span></div>
-  <aside class="notes">They then use what the network learned for three things.
+  <aside class="notes">So what can you do with a network that only learned "in sync or not"? The authors show three things.
 
-The first is finding where a sound comes from. These are class activation maps, and red shows where the network finds its evidence for "in sync". With people talking, it's almost always the mouth. Nobody ever told the network what a mouth is.
-
-[next key]
-
-The second is action recognition on UCF-101, a dataset of short videos with 101 human actions. With the sync pretraining the network gets 82.1 percent. Without the audio it's 77.6, and trained from scratch only 68.1. A standard network pretrained on the labeled image dataset ImageNet is still a little better, at 84.2.
+The first is finding where a sound comes from. Red is where the network finds its evidence for "in sync". With people talking, it's the mouth, and nobody ever told it what a mouth is.
 
 [next key]
 
-The third is separating sounds, so splitting the soundtrack into the sound of what you see and everything else. For training they add the sound of another video, and the network has to give both sounds back. In this example two people talk at the same time, and below is the sound the network keeps.
+The second is action recognition on UCF-101. With the sync pretraining the network gets 82 percent, 78 if you take the sound away, and 68 trained from scratch. So the free labels are worth 14 points. A network pretrained with ImageNet labels is at 84, only two points ahead.
 
 [next key]
 
-If we paint the left person grey, you only hear the person on the right.
+The third is separating voices. Two people talk at the same time, and below is the sound the network keeps.
 
 [next key]
 
-And if we hide the right person, you only hear the person on the left.
+Paint the left person grey, and only the right voice is left.
 
-So in the end, the network was only trained to tell whether picture and sound are in sync, without any labels. But to do that it had to learn how movement and sound go together, and that's useful for all three of these tasks.</aside>
+[next key]
+
+Hide the right person, and you get the left voice.
+
+[next key]
+
+So the network was only ever asked whether picture and sound are in sync, with no labels. But to answer that, it had to learn how movement and sound go together, and that's what makes all three work.</aside>
 </section>
 
 <!-- ======================================================= 5 THANK YOU -->
@@ -644,7 +650,7 @@ function setMask(m) {
   $$("#s4 [data-m]").forEach((e) => e.classList.toggle("show", e.dataset.m === m));
   $("#sep-out").textContent = MASKS[m];
 }
-steps.s4 = { n: 5, set: (k) => setMask(Object.keys(MASKS)[Math.max(0, k - 2)]) };   // states 0 and 1: heat maps, action bars; 2 to 4: the masks
+steps.s4 = { n: 5, set: (k) => setMask(Object.keys(MASKS)[Math.max(0, k - 2)]) };   // states 0 and 1: heat maps, action bars; 2 to 4: the masks; 5 (data-at): the takeaway
 $("#s4 .sep").onclick = () => setStep(step >= 4 ? 2 : Math.max(2, step + 1));
 
 /* ---------------- slide 3: the network diagram, drawn from a few numbers ---------------- */
