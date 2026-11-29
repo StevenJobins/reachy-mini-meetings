@@ -248,7 +248,7 @@ It's a hard task. The network gets it right 59.9 percent of the time, people 66.
 </section>
 
 <!-- ======================================================= 3 THE NETWORK -->
-<section class="slide" id="s3" data-t="75">
+<section class="slide" id="s3" data-t="110">
   <h2 class="a">The network: <span class="grad">picture and sound, fused early</span></h2>
   <svg class="net a" style="--d:.1s" viewBox="0 0 1420 640" role="img" aria-label="Video frames go through 3D convolutions, the waveform through 1D convolutions; the two are fused and more 3D convolutions decide whether picture and sound are in sync">
     <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#8d97ad"/></marker></defs>
@@ -295,7 +295,7 @@ Both go through convolutions. A convolution is a small filter that moves over th
 
 [next key]
 
-Then they're combined. For each time step, the sound features are copied to every position in the image and added to the video features. From here on it's one network that has picture and sound at the same time. It's called multisensory because it works a bit like us: we also take in the world with several senses at once, and here the network sees and hears at the same time. They do this early, because to see whether lips and speech match, the network needs the fine details from both.
+Then they're combined. For each time step, the sound features are copied to every position in the image and added to the video features. From here on it's one network that has picture and sound at the same time. It's called multisensory because it works a bit like us: we also take in the world with several senses at once, and here the network sees and hears at the same time. The reason they fuse so early is that the network has to compare really small things, like a slight lip movement and the exact moment a syllable starts. If picture and sound were each compressed on their own first, those details would be gone by the time they meet. The authors also mention that we humans seem to combine what we see and hear quite early too. And in their separation experiments, a version without early fusion does a bit worse.
 
 [next key]
 
