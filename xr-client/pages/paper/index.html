@@ -208,11 +208,7 @@
 • NEXT KEY: and now? You notice at once that something is off. The sound is from 2.8 s later in the same video.
 • That is the whole training task: 4.2 s of video, with its own sound or with shifted sound, and the network says which.
 • The label costs nothing: about 750,000 videos, no annotation. Most videos have sound, and recognition models mostly ignore it.
-• It is a hard task: the network gets 59.9 %, people 66.6 %, chance is 50 %.
-
-If asked
-• Why shift, and not swap in another video's sound? A swap shows in a single frame: beach picture, piano sound. A shift keeps the scene, so only motion can tell.
-• Shifts are 2.0 to 5.8 s. In the code the two windows may share at most 60 frames, that is 2 s.</aside>
+• It is a hard task: the network gets 59.9 %, people 66.6 %, chance is 50 %.</aside>
 </section>
 
 <!-- ======================================================= 3 WHAT DOES THE NETWORK LEARN -->
@@ -269,11 +265,7 @@ If asked
   <aside class="notes">• First application: take the network pretrained on sync and fine-tune it to recognise actions, on UCF-101.
 • 82.1 %. Without the pretraining 68.1, so sync is worth 14 points. Without the audio 77.6, so sound helps too.
 • It beats the other self-supervised features: O3N 60.3.
-• It still trails supervised pretraining: 84.2 with ImageNet labels, 94.5 with ImageNet and Kinetics labels.
-
-If asked
-• Swapped instead of shifted sound for the pretraining: 78.7. The shift is worth 3.4 points.
-• A spectrogram instead of the raw waveform: 81.1, about the same.</aside>
+• It still trails supervised pretraining: 84.2 with ImageNet labels, 94.5 with ImageNet and Kinetics labels.</aside>
 </section>
 
 <!-- ======================================================= 5 APPLICATION: SOURCE SEPARATION -->
@@ -347,15 +339,7 @@ If asked
 • The same separation model with three kinds of video features. With the sync features the error is 11.4.
 • With features from I3D, trained with labels to recognise actions and much better at that (94.5 vs 82.1 %): 12.3, worse. Their explanation: an action can often be recognised from single frames, sync cannot, so the sync features had to learn motion.
 • With one frozen frame instead of the video: 14.8. The drop is largest when both speakers are of the same sex (16.2 vs 11.9), where only the lips tell them apart.
-• Takeaway: sync is a free label, and learning it ties motion to sound. For our project: Reachy has to decide who is speaking. We weigh mouth, voice and mic direction by hand, this paper learns that link.
-
-Questions we may get
-• How is the separation network built? The sync network's features feed a u-net that works on the spectrogram of the mix. Loss: distance of both outputs to the two true sounds. In the code the mix is literally samples0 + samples1. Speech clips of 2.1 s (VoxCeleb).
-• Does the sync pretraining matter here? Yes: the same model trained from scratch has an error of 12.9.
-• Limits? Separation is trained and measured on synthetic mixes only. An audio-only u-net is almost as good, SDR 7.3 vs 7.6. Training the features took about 17 days on 3 GPUs.
-• What do the authors see next? Other learning signals besides the shift, such as ambient sound, and more audio-visual tasks.
-• Why is the sync task only solved at 59.9 %? The sound source is often off screen. People: 66.6 %.
-• What is the sync network? A 3D CNN on the frames and a 1D CNN on the raw waveform, fused early, then a 3D ResNet-18.</aside>
+• Takeaway: sync is a free label, and learning it ties motion to sound. For our project: Reachy has to decide who is speaking. We weigh mouth, voice and mic direction by hand, this paper learns that link.</aside>
 </section>
 
 </div></div>
