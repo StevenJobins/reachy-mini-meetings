@@ -215,7 +215,7 @@ The paper is about a simple question: does this sound belong to this video? The 
 
 
 <!-- ======================================================= 2 THE IDEA -->
-<section class="slide" id="s2" data-t="70">
+<section class="slide" id="s2" data-t="120">
   <h2 class="a">Free labels: <span class="grad">shift the soundtrack</span></h2>
   <div class="grid">
     <div class="scope a" style="--d:.1s" id="demo"><canvas></canvas><div class="read"></div></div>
@@ -235,6 +235,8 @@ The paper is about a simple question: does this sound belong to this video? The 
 Now watch again. The thuds don't line up with the ball anymore. The sound is from 2.8 seconds later in the same video, and you notice it straight away.
 
 That's exactly what the authors train a neural network to do. It gets a 4.2 second clip, either with its own sound or with sound shifted by two to almost six seconds, and it has to tell whether they belong together.
+
+There's an earlier paper, Look, Listen and Learn, that does something similar. There the network gets one image and a sound, and it has to say whether they come from the same video or from two different ones. The problem is that you can often answer that from a single image: if you see a beach and hear a piano, it's obviously wrong. Here the sound always comes from the same video, only shifted in time. So the network can't just look at what's in the scene, it has to look at the timing of the movement. And that pays off: trained the Look, Listen and Learn way, the same network does about three points worse at action recognition.
 
 [next key]
 
