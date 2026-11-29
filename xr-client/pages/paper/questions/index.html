@@ -354,7 +354,7 @@ Every slide's notes start with the question it answers.</aside>
       <p class="cap">No labels, no face detector. Shown qualitatively, no localisation benchmark.</p>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 4 · Eq. 2 · Fig. 3 · image from our slide "What does the network learn?"</span><span>B6</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 4 · Eq. 2 · Fig. 3 · image from our talk</span><span>B6</span></div>
   <aside class="notes">Q: How can it find sound sources without any labels?
 • The network averages its features over all places, then applies one linear layer. Both steps are linear, so you can swap them: score every place first, then average. The final answer is an average of local votes.
 • The map of votes is the class activation map. A wall says nothing about sync, score near 0. A moving mouth says a lot, large score.
