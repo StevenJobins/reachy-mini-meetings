@@ -248,7 +248,7 @@ It's a hard task. The network gets it right 59.9 percent of the time, people 66.
 </section>
 
 <!-- ======================================================= 3 THE NETWORK -->
-<section class="slide" id="s3" data-t="110">
+<section class="slide" id="s3" data-t="120">
   <h2 class="a">The network: <span class="grad">picture and sound, fused early</span></h2>
   <svg class="net a" style="--d:.1s" viewBox="0 0 1420 640" role="img" aria-label="Video frames go through 3D convolutions, the waveform through 1D convolutions; the two are fused and more 3D convolutions decide whether picture and sound are in sync">
     <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#8d97ad"/></marker></defs>
@@ -263,8 +263,8 @@ It's a hard task. The network gets it right 59.9 percent of the time, people 66.
     <g data-at="1">
       <g class="k3"><rect x="62" y="96" width="70" height="70" rx="6" fill="rgba(167,139,250,.28)" stroke="#a78bfa" stroke-width="2.5"/><rect x="80" y="108" width="70" height="70" rx="6" fill="rgba(167,139,250,.22)" stroke="#a78bfa" stroke-width="2.5"/><rect x="98" y="120" width="70" height="70" rx="6" fill="rgba(167,139,250,.16)" stroke="#a78bfa" stroke-width="2.5"/></g>
       <rect class="k1" x="34" y="470" width="44" height="120" rx="6" fill="rgba(167,139,250,.25)" stroke="#a78bfa" stroke-width="2.5"/>
-      <text class="t v" x="30" y="318">3D convolution</text><text class="s" x="30" y="344">filter covers several frames: motion</text>
-      <text class="t a2" x="30" y="624">1D convolution on the raw wave</text>
+      <text class="t v" x="30" y="318">a few 3D convolutions</text><text class="s" x="30" y="344">filter covers several frames: motion</text>
+      <text class="t a2" x="30" y="624">a few 1D convolutions on the raw wave</text>
       <line x1="370" y1="170" x2="452" y2="170" class="arr"/><line x1="370" y1="530" x2="452" y2="530" class="arr"/>
       <g id="vfeat"></g><g id="afeat"></g>
       <text class="s" x="470" y="300">fewer time steps</text><text class="s" x="470" y="600">same number of time steps</text>
@@ -273,14 +273,14 @@ It's a hard task. The network gets it right 59.9 percent of the time, people 66.
     <g data-at="2">
       <path d="M680 170 C 730 170, 730 300, 772 330" class="arr" fill="none"/><path d="M680 530 C 730 530, 730 400, 772 372" class="arr" fill="none"/>
       <g id="fused"></g>
-      <text class="t" x="780" y="250">fused</text>
+      <text class="t" x="780" y="250">fused early</text>
       <text class="s" x="780" y="490">sound copied onto every</text><text class="s" x="780" y="514">image position</text>
     </g>
     <!-- the rest and the answer -->
     <g data-at="3">
       <line x1="1000" y1="350" x2="1050" y2="350" class="arr"/>
       <g id="trunk"></g>
-      <text class="s" x="1060" y="460">more 3D convolutions</text>
+      <text class="s" x="1060" y="460">most of the network:</text><text class="s" x="1060" y="484">3D convolutions on both</text>
       <line x1="1250" y1="350" x2="1290" y2="350" class="arr"/>
       <rect x="1296" y="300" width="114" height="100" rx="16" fill="rgba(74,222,128,.12)" stroke="#4ade80" stroke-width="2.5"/>
       <text x="1353" y="345" text-anchor="middle" class="t" fill="#4ade80">in</text><text x="1353" y="373" text-anchor="middle" class="t" fill="#4ade80">sync?</text>
@@ -291,15 +291,17 @@ It's a hard task. The network gets it right 59.9 percent of the time, people 66.
 
 [next key]
 
-Both go through convolutions. A convolution is a small filter that moves over the input and responds to a certain pattern, for example an edge in an image or a short sound. For the video they use 3D convolutions, so the filter looks at a few frames at once and can pick up motion. For the sound it's a 1D convolution that moves along the wave. On both sides the time axis gets shorter, until both have the same number of time steps.
+Each side first goes through a few convolution layers on its own. A convolution is a small filter that moves over the input and responds to a certain pattern, for example an edge in an image or a short sound. For the video they use 3D convolutions, so the filter looks at a few frames at once and can pick up motion. For the sound it's a 1D convolution that moves along the wave. On both sides the time axis gets shorter, until both have the same number of time steps.
 
 [next key]
 
-Then they're combined. For each time step, the sound features are copied to every position in the image and added to the video features. From here on it's one network that has picture and sound at the same time. It's called multisensory because it works a bit like us: we also take in the world with several senses at once, and here the network sees and hears at the same time. The reason they fuse so early is that the network has to compare really small things, like a slight lip movement and the exact moment a syllable starts. If picture and sound were each compressed on their own first, those details would be gone by the time they meet. The authors also mention that we humans seem to combine what we see and hear quite early too. And in their separation experiments, a version without early fusion does a bit worse.
+Then they're combined, already after these few layers. For each time step, the sound features are copied to every position in the image and added to the video features. From here on it's one network that has picture and sound at the same time. It's called multisensory because it works a bit like us: we also take in the world with several senses at once, and here the network sees and hears at the same time.
+
+The other option would be to run picture and sound through two complete networks and only combine their final results at the end. The authors fuse early instead, because the network has to compare really small things, like a slight lip movement and the exact moment a syllable starts. After a whole separate network, those details would already be summarized away. They also mention that we humans seem to combine what we see and hear quite early too.
 
 [next key]
 
-After that come more 3D convolutions, and at the end the network outputs one number, the probability that picture and sound are in sync.</aside>
+After the fusion comes most of the network, more 3D convolutions on picture and sound together, and at the end it outputs one number, the probability that picture and sound are in sync.</aside>
 </section>
 
 <!-- ======================================================= 4 THREE APPLICATIONS -->
