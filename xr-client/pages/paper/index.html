@@ -77,14 +77,42 @@
   #s1 .who .chip { font-size: 17px; padding: 11px 18px; }
 
   /* ---------- goal: why, goal, what for ---------- */
-  #goal .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 34px; }
-  #goal .card { height: 440px; padding: 36px 34px; display: flex; flex-direction: column; gap: 22px; }
-  #goal .lbl { font: 600 15px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
-  #goal .card:nth-child(1) .lbl { color: var(--vid); } #goal .card:nth-child(2) .lbl { color: var(--fuse); } #goal .card:nth-child(3) .lbl { color: var(--aud); }
-  #goal .say { font: 600 36px/1.2 var(--head); color: #fff; letter-spacing: -.01em; }
-  #goal ul { list-style: none; margin: auto 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-  #goal li { font-size: 23px; line-height: 1.35; color: #cfd6e6; padding-left: 26px; position: relative; }
-  #goal li::before { content: ""; position: absolute; left: 0; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+  #s1 .cols { position: absolute; left: 90px; right: 90px; top: 290px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  #s1 .mid { transition: transform .6s ease; transform-origin: left top; }
+  #s1 .mid > *:not(h1) { transition: opacity .4s ease; }
+  #s1.goal .mid { transform: translateY(-150px) scale(.62); }   /* the goal cards are in: the question moves to the top */
+  #s1.goal .mid > *:not(h1) { opacity: 0 !important; animation: none !important; }
+  #s1 .card { height: 470px; padding: 30px 30px; display: flex; flex-direction: column; gap: 18px; }
+  #s1 .lbl { font: 600 15px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+  #s1 .card:nth-child(1) .lbl { color: var(--vid); } #s1 .card:nth-child(2) .lbl { color: var(--fuse); } #s1 .card:nth-child(3) .lbl { color: var(--aud); }
+  #s1 svg { width: 100%; height: auto; display: block; }
+  #s1 .cap2 { margin-top: auto; font: 600 24px/1.25 var(--head); color: #fff; }
+  /* why: the ball lands when the sound spikes, the mouth opens when the speech starts */
+  #s1 .ball, #s1 .thud, #s1 .mouth, #s1 .talk { transform-box: fill-box; }
+  #s1 .ball { transform-origin: center bottom; }
+  #s1 .thud, #s1 .talk { transform-origin: center; }
+  #s1 .mouth { transform-origin: center; }
+  #s1.goal .ball { animation: bounce 1.3s infinite; }
+  #s1.goal .thud { animation: spike 1.3s infinite; }
+  #s1.goal .mouth { animation: speak 1.1s infinite; }
+  #s1.goal .talk { animation: spike 1.1s infinite; }
+  @keyframes bounce { 0% { transform: translateY(0) scaleY(.82); animation-timing-function: ease-out; } 8% { transform: translateY(-6px) scaleY(1); animation-timing-function: ease-out; } 50% { transform: translateY(-62px); animation-timing-function: ease-in; } 100% { transform: translateY(0) scaleY(.82); } }
+  @keyframes spike { 0%, 3% { opacity: 1; transform: scaleY(1); } 30%, 100% { opacity: .2; transform: scaleY(.18); } }
+  @keyframes speak { 0%, 3% { transform: scaleY(1.25); } 30%, 100% { transform: scaleY(.15); } }
+  /* goal: picture and sound flow into one network */
+  #s1 .flow { stroke-dasharray: 7 9; }
+  #s1.goal .flow { animation: flow .9s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -16; } }
+  /* then: the three tasks */
+  #s1 .uses { display: flex; flex-direction: column; gap: 16px; margin-top: 4px; }
+  #s1 .use { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; }
+  #s1 .use img, #s1 .minibars { width: 150px; height: 84px; border-radius: 10px; border: 1px solid var(--line); }
+  #s1 .use img { object-fit: cover; object-position: left top; display: block; }
+  #s1 .minibars { display: flex; align-items: flex-end; gap: 10px; padding: 10px 14px; background: rgba(255,255,255,.04); }
+  #s1 .minibars i { flex: 1; height: var(--h); border-radius: 4px 4px 0 0; background: rgba(167,139,250,.6); }
+  #s1 .minibars i:first-child { background: linear-gradient(180deg, var(--aud), var(--vid)); }
+  #s1 .use span { font: 600 23px/1.25 var(--head); color: #fff; }
+  @media (prefers-reduced-motion: reduce) { #s1.goal .ball, #s1.goal .thud, #s1.goal .mouth, #s1.goal .talk, #s1.goal .flow { animation: none; } }
 
   /* ---------- 2 the idea ---------- */
   #s2 .grid { display: grid; grid-template-columns: 1000px 1fr; gap: 30px; }
@@ -156,19 +184,6 @@
   .sep img.show { opacity: 1; }
   .sep .tag { position: absolute; left: 10px; top: 8px; font: 600 13.5px var(--mono); color: var(--ok); background: rgba(3,5,12,.75); padding: 5px 9px; border-radius: 7px; z-index: 1; }
 
-  /* ---------- 6 why it works ---------- */
-  .hbars { display: flex; flex-direction: column; gap: 44px; margin-top: 30px; }
-  .hbar { display: grid; grid-template-columns: 470px 1fr; align-items: center; gap: 30px; }
-  .hbar h3 { margin: 0 0 6px; font-size: 30px; }
-  .hbar p { margin: 0; font-size: 21px; color: var(--muted); white-space: nowrap; }
-  .hbar .trk { display: flex; align-items: center; gap: 18px; }
-  .hbar i { display: block; height: 78px; width: 0; border-radius: 0 12px 12px 0; background: rgba(148,163,184,.45); }
-  .slide.active .hbar:not(.hide) i { animation: growh .9s ease .2s forwards; }
-  @keyframes growh { to { width: var(--w); } }
-  .hbar b { font: 700 38px var(--mono); color: #cfd6e6; }
-  .hbar.me b { color: #fff; }
-  .hbar.me i { background: linear-gradient(90deg, var(--vid), var(--fuse) 55%, var(--aud)); }
-  .hbar.sup i { background: repeating-linear-gradient(45deg, rgba(148,163,184,.36) 0 8px, rgba(148,163,184,.17) 8px 16px); }
 
   /* ---------- print / PDF: all slides one per page (?print) ---------- */
   @page { size: 1600px 900px; margin: 0; }
@@ -177,9 +192,10 @@
   html.print #deck { position: static; transform: none !important; width: 1600px; height: auto; }
   html.print .slide { position: relative; width: 1600px; height: 900px; opacity: 1; visibility: visible; transform: none; transition: none; break-after: page; }
   html.print .a { opacity: 1; animation: none !important; }
+  html.print #s1 .cols { display: none; }   /* the PDF shows the title page as it first appears */
+  html.print #s1 [data-at] { opacity: 0 !important; }
   html.print [data-at] { opacity: 1 !important; transform: none !important; }
   html.print .vbar i { height: var(--h); animation: none !important; }
-  html.print .hbar i { width: var(--w); animation: none !important; }
   html.print .grad { background: none; color: #c4b5fd; }   /* clipped gradient text prints as a solid box */
   html.print .sep img { transition: none; }
   html.print .dots { display: none; }
@@ -190,41 +206,63 @@
 <div id="stage"><div id="deck">
 
 <!-- ======================================================= 1 TITLE -->
-<section class="slide" id="s1" data-t="15">
+<section class="slide" id="s1" data-t="70">
   <div class="mid">
     <h1 class="a">Does this sound belong<br>to <span class="grad">this video?</span></h1>
     <div class="paper a" style="--d:.15s">Audio-Visual Scene Analysis with Self-Supervised Multisensory Features</div>
     <div class="meta a" style="--d:.2s">Andrew Owens, Alexei A. Efros · UC Berkeley · ECCV 2018</div>
     <div class="who a" style="--d:.3s"><span class="chip">Dominic Ill</span><span class="chip">Kevin Stöckli</span><span class="chip">Simon Thut</span></div>
   </div>
-  <div class="footer"><span>Paper presentation · Mixed Reality HS 2026 · Team 1</span><span></span></div>
-  <aside class="notes">Hi, this is our paper presentation.
-
-The paper starts from one simple question: does this sound belong to this video?</aside>
-</section>
-
-<!-- ======================================================= GOAL: WHY, WHAT, WHAT FOR -->
-<section class="slide" id="goal" data-t="60">
-  <h2 class="a">The goal: learn from <span class="grad">sight and sound</span></h2>
   <div class="cols">
-    <div class="card a" style="--d:.1s">
-      <div class="lbl">Why</div>
-      <div class="say">Sight and sound often come from the same event</div>
-      <ul><li>a ball hits the floor: a thud</li><li>lips open: speech starts</li></ul>
-    </div>
     <div class="card" data-at="1">
-      <div class="lbl">Goal</div>
-      <div class="say">Learn from picture and sound together</div>
-      <ul><li><b>multisensory:</b> picture and sound in one network</li><li><b>self-supervised:</b> no human labels</li></ul>
+      <div class="lbl">Why</div>
+      <svg class="why" viewBox="0 0 400 250" role="img" aria-label="A ball lands and the sound spikes at the same moment; lips open and speech starts at the same moment">
+        <line x1="20" y1="104" x2="150" y2="104" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
+        <circle class="ball" cx="85" cy="88" r="15" fill="#38bdf8"/>
+        <g class="thud" fill="#f472b6"><rect x="190" y="70" width="8" height="34" rx="2"/><rect x="204" y="52" width="8" height="70" rx="2"/><rect x="218" y="62" width="8" height="50" rx="2"/><rect x="232" y="76" width="8" height="22" rx="2"/></g>
+        <g fill="rgba(244,114,182,.35)"><rect x="254" y="84" width="8" height="6" rx="2"/><rect x="268" y="84" width="8" height="6" rx="2"/><rect x="282" y="84" width="8" height="6" rx="2"/><rect x="296" y="84" width="8" height="6" rx="2"/><rect x="310" y="84" width="8" height="6" rx="2"/><rect x="324" y="84" width="8" height="6" rx="2"/><rect x="338" y="84" width="8" height="6" rx="2"/><rect x="352" y="84" width="8" height="6" rx="2"/><rect x="366" y="84" width="8" height="6" rx="2"/></g>
+        <ellipse cx="85" cy="196" rx="42" ry="50" fill="#ffd7c4" opacity=".9"/>
+        <circle cx="70" cy="182" r="4" fill="#0b1020"/><circle cx="100" cy="182" r="4" fill="#0b1020"/>
+        <ellipse class="mouth" cx="85" cy="218" rx="13" ry="9" fill="#5a1020"/>
+        <g class="talk" fill="#f472b6"><rect x="190" y="182" width="8" height="30" rx="2"/><rect x="204" y="170" width="8" height="54" rx="2"/><rect x="218" y="176" width="8" height="42" rx="2"/><rect x="232" y="186" width="8" height="22" rx="2"/></g>
+        <g fill="rgba(244,114,182,.35)"><rect x="254" y="194" width="8" height="6" rx="2"/><rect x="268" y="194" width="8" height="6" rx="2"/><rect x="282" y="194" width="8" height="6" rx="2"/><rect x="296" y="194" width="8" height="6" rx="2"/><rect x="310" y="194" width="8" height="6" rx="2"/><rect x="324" y="194" width="8" height="6" rx="2"/><rect x="338" y="194" width="8" height="6" rx="2"/><rect x="352" y="194" width="8" height="6" rx="2"/><rect x="366" y="194" width="8" height="6" rx="2"/></g>
+      </svg>
+      <div class="cap2">seen and heard at the same moment</div>
     </div>
     <div class="card" data-at="2">
+      <div class="lbl">Goal</div>
+      <svg class="goal" viewBox="0 0 400 250" role="img" aria-label="Video frames and the soundtrack flow into one network, without labels">
+        <g fill="rgba(56,189,248,.14)" stroke="#38bdf8" stroke-width="2"><rect x="14" y="30" width="34" height="34" rx="5"/><rect x="54" y="30" width="34" height="34" rx="5"/><rect x="94" y="30" width="34" height="34" rx="5"/></g>
+        <g fill="#38bdf8"><circle cx="31" cy="42" r="6"/><circle cx="71" cy="42" r="6"/><circle cx="111" cy="42" r="6"/><ellipse cx="31" cy="55" rx="5" ry="1.6"/><ellipse cx="71" cy="55" rx="5" ry="3.4"/><ellipse cx="111" cy="55" rx="5" ry="2.2"/></g>
+        <g fill="#f472b6"><rect x="14" y="170" width="6" height="18" rx="2"/><rect x="24" y="160" width="6" height="38" rx="2"/><rect x="34" y="166" width="6" height="26" rx="2"/><rect x="44" y="174" width="6" height="10" rx="2"/><rect x="54" y="158" width="6" height="42" rx="2"/><rect x="64" y="168" width="6" height="22" rx="2"/><rect x="74" y="162" width="6" height="34" rx="2"/><rect x="84" y="172" width="6" height="14" rx="2"/><rect x="94" y="164" width="6" height="30" rx="2"/><rect x="104" y="170" width="6" height="18" rx="2"/><rect x="114" y="174" width="6" height="10" rx="2"/><rect x="124" y="168" width="6" height="22" rx="2"/></g>
+        <path class="flow" d="M134 47 C 180 47, 190 110, 226 118" fill="none" stroke="#38bdf8" stroke-width="3"/>
+        <path class="flow" d="M134 179 C 180 179, 190 136, 226 128" fill="none" stroke="#f472b6" stroke-width="3"/>
+        <rect x="228" y="88" width="110" height="70" rx="14" fill="rgba(167,139,250,.16)" stroke="#a78bfa" stroke-width="2.5"/>
+        <g fill="#a78bfa"><circle cx="258" cy="112" r="5"/><circle cx="283" cy="112" r="5"/><circle cx="308" cy="112" r="5"/><circle cx="258" cy="134" r="5"/><circle cx="283" cy="134" r="5"/><circle cx="308" cy="134" r="5"/></g>
+        <path class="flow" d="M338 123 L 384 123" fill="none" stroke="#a78bfa" stroke-width="3"/>
+        <circle cx="388" cy="123" r="6" fill="#fff"/>
+        <text x="283" y="80" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" font-weight="600" fill="#c4b5fd">multisensory</text>
+        <g transform="translate(250 196)"><path d="M0 0 h44 l14 14 l-14 14 h-44 z" fill="none" stroke="#8d97ad" stroke-width="2"/><circle cx="10" cy="14" r="3.5" fill="#8d97ad"/><line x1="-6" y1="32" x2="64" y2="-4" stroke="#f472b6" stroke-width="3.5" stroke-linecap="round"/></g>
+      </svg>
+      <div class="cap2">one network, no labels</div>
+    </div>
+    <div class="card" data-at="3">
       <div class="lbl">Then</div>
-      <div class="say">Use it for three tasks</div>
-      <ul><li>where does the sound come from?</li><li>which action is this?</li><li>which sound belongs to the picture?</li></ul>
+      <div class="uses">
+        <div class="use"><img src="cam_speech.jpg" alt="Heat map on a speaker's mouth"><span>where is the sound?</span></div>
+        <div class="use"><div class="minibars"><i style="--h:82%"></i><i style="--h:60%"></i><i style="--h:94%"></i><i style="--h:45%"></i></div><span>which action?</span></div>
+        <div class="use"><img src="frame_both.jpg" alt="Two people talking at the same time"><span>which voice?</span></div>
+      </div>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Abstract and Sec. 1</span><span><i class="dots"></i>1 / 6</span></div>
-  <aside class="notes">When something happens in a video, we often see it and hear it at the same time. A ball hits the floor and we hear a thud. Lips open and speech starts.
+  <div class="footer"><span>Paper presentation · Mixed Reality HS 2026 · Team 1</span><span><i class="dots"></i>1 / 5</span></div>
+  <aside class="notes">Hi, this is our paper presentation.
+
+The paper starts from one simple question: does this sound belong to this video?
+
+[next key]
+
+When something happens in a video, we often see it and hear it at the same time. A ball hits the floor and we hear a thud. Lips open and speech starts.
 
 [next key]
 
@@ -239,6 +277,7 @@ This is also what the title means: audio-visual scene analysis is understanding 
 Afterwards, the authors use what the network learned for three tasks: finding where in the video a sound comes from, recognising actions, and separating sounds. We will show all three.</aside>
 </section>
 
+
 <!-- ======================================================= 2 THE IDEA -->
 <section class="slide" id="s2" data-t="65">
   <h2 class="a">Free labels: <span class="grad">shift the soundtrack</span></h2>
@@ -252,7 +291,7 @@ Afterwards, the authors use what the network learned for three tasks: finding wh
       </div>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3</span><span><i class="dots"></i>2 / 6</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 3</span><span><i class="dots"></i>2 / 5</span></div>
   <aside class="notes">Here you see a video of a bouncing ball, with its soundtrack below. Every time the ball lands, you hear a thud, so picture and sound are in sync.
 
 [next key]
@@ -288,7 +327,7 @@ The task is hard. The network is right 59.9 percent of the time, people 66.6 per
       </div>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · poster "What does the network learn?" · class activation maps, Figs. 3 and 5</span><span><i class="dots"></i>3 / 6</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · poster "What does the network learn?" · class activation maps, Figs. 3 and 5</span><span><i class="dots"></i>3 / 5</span></div>
   <aside class="notes">The network only ever answered this one question: in sync or not. So what did it learn to look at?
 
 The authors show this with class activation maps. Red marks the places in the video where the network finds its evidence for "in sync".
@@ -326,7 +365,7 @@ Nobody told the network what a mouth or an axe is. It had no labels and no face 
       <li class="sup" data-at="2">Trails pretraining with labels</li>
     </ul>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: action recognition" · Table 1 (UCF-101 split 1)</span><span><i class="dots"></i>4 / 6</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: action recognition" · Table 1 (UCF-101 split 1)</span><span><i class="dots"></i>4 / 5</span></div>
   <aside class="notes">The first application is action recognition. They take the network trained on sync and train it further on UCF-101, a dataset of short videos with 101 human actions.
 
 It reaches 82.1 percent. The same network trained from scratch only gets 68.1, so the pretraining adds 14 points. Without the audio it gets 77.6, so the sound helps as well.
@@ -341,7 +380,7 @@ But it does not beat I3D when I3D is pretrained with labels. With the labeled im
 </section>
 
 <!-- ======================================================= 5 APPLICATION: SOURCE SEPARATION -->
-<section class="slide" id="s5" data-t="65">
+<section class="slide" id="s5" data-t="90">
   <h2 class="a">Application: <span class="grad">source separation</span></h2>
   <div class="grid">
     <div class="a" style="--d:.1s">
@@ -386,7 +425,7 @@ But it does not beat I3D when I3D is pretrained with labels. With the labeled im
       </div>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: source separation" · Sec. 6, Fig. 1c</span><span><i class="dots"></i>5 / 6</span></div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: source separation" · Sec. 6, Fig. 1c</span><span><i class="dots"></i>5 / 5</span></div>
   <aside class="notes">The second application is source separation. That means splitting a soundtrack into the sound of what you see and everything else.
 
 For training, they take a video and add the sound of another, random video.
@@ -407,35 +446,13 @@ If we paint the left person grey, the network keeps only the voice of the person
 
 If we hide the right person instead, only the left voice remains.
 
-How can the network know which voice belongs to which person? That is the last slide.</aside>
-</section>
+The authors show that this depends on motion: if the model only gets one frozen frame instead of the video, the separation gets clearly worse.
 
-<!-- ======================================================= 6 WHY IT WORKS -->
-<section class="slide" id="s6" data-t="60">
-  <h2 class="a">Why it works: <span class="grad">it follows motion</span></h2>
-  <p class="lead a" style="--d:.1s">Error when separating two voices, lower is better. Same model, three kinds of video features.</p>
-  <div class="hbars a" style="--d:.2s">
-    <div class="hbar me"><div><h3>Sync features</h3><p>had to learn motion</p></div><div class="trk"><i style="--w:616px"></i><b>11.4</b></div></div>
-    <div class="hbar sup" data-at="1"><div><h3>Action-recognition features</h3><p>I3D: better at actions, worse here</p></div><div class="trk"><i style="--w:665px"></i><b>12.3</b></div></div>
-    <div class="hbar" data-at="2"><div><h3>One frozen frame</h3><p>no motion, no lips</p></div><div class="trk"><i style="--w:800px"></i><b>14.8</b></div></div>
-  </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 6.2, Table 2 (on/off-screen error, all speech mixtures)</span><span><i class="dots"></i>6 / 6</span></div>
-  <aside class="notes">The authors explain it with motion. Here you see the same separation model with different video features. The bar shows the error, so shorter is better.
-
-With the features from the sync network, the error is 11.4.
-
-[next key]
-
-With features from I3D, trained with labels to recognise actions, the error goes up to 12.3, even though I3D is much better at recognising actions. The authors think this is because an action can often be recognised from a single frame, while sync can only be checked with motion.
-
-[next key]
-
-If the model only gets one frozen frame instead of the video, the error goes up to 14.8.
-
-To sum up: the network only learned to check whether picture and sound are in sync, without any labels. Along the way it learned how motion and sound belong together, and that helps with action recognition and source separation.
+To sum up: the network only learned to check whether picture and sound are in sync, without any labels. Along the way it learned how motion and sound belong together, and that helps with finding sound sources, action recognition and source separation.
 
 Thank you.</aside>
 </section>
+
 
 </div></div>
 
@@ -479,7 +496,7 @@ function go(i, remote = false) {
   $("#progress").style.width = `${(i + 1) / slides.length * 100}%`;
   history.replaceState(null, "", `${location.search}#${i + 1}`);
   const budget = slides.slice(0, i + 1).reduce((a, x) => a + Number(x.dataset.t || 0), 0);
-  $("#notes-slide").textContent = `${i ? `slide ${i}/${slides.length - 1}` : "title"} · ~${s.dataset.t}s · cumulative target ${Math.floor(budget / 60)}:${String(budget % 60).padStart(2, "0")}`;
+  $("#notes-slide").textContent = `slide ${i + 1}/${slides.length} · ~${s.dataset.t}s · cumulative target ${Math.floor(budget / 60)}:${String(budget % 60).padStart(2, "0")}`;
   $("#notes-text").textContent = $("aside.notes", s)?.textContent.trim() ?? "";
   started ??= performance.now();
   if (!remote) tell({ i, k: 0 });
@@ -704,6 +721,8 @@ function setMask(m) {
 }
 steps.s5 = { n: 5, set: (k) => setMask(Object.keys(MASKS)[Math.max(0, k - 2)]) };   // states 0 and 1: the training example; 2 to 4: the masks
 $("#s5 .sep").onclick = () => setStep(step >= 4 ? 2 : Math.max(2, step + 1));
+
+steps.s1 = { n: 4, set: (k) => $("#s1").classList.toggle("goal", k >= 1) };   // from state 1 on: the goal cards, the question at the top
 
 /* ---------------- parts that appear on a later key press (data-at), merged with the states a slide already has ---------------- */
 const reveal = (slide, k) => $$("[data-at]", slide).forEach((e) => e.classList.toggle("hide", Number(e.dataset.at) > k));
