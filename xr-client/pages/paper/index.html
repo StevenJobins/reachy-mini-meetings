@@ -39,6 +39,9 @@
   .a { opacity: 0; }
   .slide.active .a { animation: rise .7s ease var(--d, 0s) both; }
   @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  /* parts that appear on a later key press: data-at="k" is shown from state k of the slide on, when the talk gets to it */
+  [data-at] { transition: opacity .5s ease, transform .5s ease; }
+  [data-at].hide { opacity: 0; transform: translateY(12px); pointer-events: none; }
 
   /* progress + nav + notes */
   #progress { position: fixed; left: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--vid), var(--fuse), var(--aud)); transition: width .5s ease; z-index: 5; }
@@ -102,7 +105,7 @@
   .vbar { flex: 1; display: flex; flex-direction: column; align-items: center; }
   .vbar b { font: 700 23px var(--mono); margin-bottom: 8px; color: #cfd6e6; }
   .vbar i { display: block; width: 100%; height: 0; border-radius: 10px 10px 0 0; background: rgba(148,163,184,.45); }
-  .slide.active .vbar i { animation: growv .9s ease var(--d, .2s) forwards; }
+  .slide.active .vbar:not(.hide) i { animation: growv .9s ease var(--d, .2s) forwards; }
   @keyframes growv { to { height: var(--h); } }
   .vbar.me b { color: #fff; }
   .vbar.me i, .points .me::before { background: linear-gradient(180deg, var(--aud), var(--fuse) 55%, var(--vid)); }
@@ -150,7 +153,7 @@
   .hbar p { margin: 0; font-size: 21px; color: var(--muted); white-space: nowrap; }
   .hbar .trk { display: flex; align-items: center; gap: 18px; }
   .hbar i { display: block; height: 78px; width: 0; border-radius: 0 12px 12px 0; background: rgba(148,163,184,.45); }
-  .slide.active .hbar i { animation: growh .9s ease .2s forwards; }
+  .slide.active .hbar:not(.hide) i { animation: growh .9s ease .2s forwards; }
   @keyframes growh { to { width: var(--w); } }
   .hbar b { font: 700 38px var(--mono); color: #cfd6e6; }
   .hbar.me b { color: #fff; }
@@ -165,6 +168,7 @@
   html.print #deck { position: static; transform: none !important; width: 1600px; height: auto; }
   html.print .slide { position: relative; width: 1600px; height: 900px; opacity: 1; visibility: visible; transform: none; transition: none; break-after: page; }
   html.print .a { opacity: 1; animation: none !important; }
+  html.print [data-at] { opacity: 1 !important; transform: none !important; }
   html.print .vbar i { height: var(--h); animation: none !important; }
   html.print .hbar i { width: var(--w); animation: none !important; }
   html.print .grad { background: none; color: #c4b5fd; }   /* clipped gradient text prints as a solid box */
@@ -196,8 +200,8 @@ The whole paper starts from the question on this slide: does this sound belong t
   <div class="grid">
     <div class="scope a" style="--d:.1s" id="demo"><canvas></canvas><div class="read"></div></div>
     <div class="col">
-      <div class="card a" style="--d:.2s"><div class="big grad">0 labels</div><div class="cap">≈ 750,000 unlabeled videos</div></div>
-      <div class="card a" style="--d:.3s">
+      <div class="card" data-at="2"><div class="big grad">0 labels</div><div class="cap">≈ 750,000 unlabeled videos</div></div>
+      <div class="card" data-at="3">
         <div class="three"><div><b class="grad">59.9%</b><span>network</span></div><div><b>66.6%</b><span>people</span></div><div><b class="muted">50%</b><span>chance</span></div></div>
         <div class="cap" style="text-align:center">in sync or not?</div>
       </div>
@@ -210,9 +214,13 @@ The whole paper starts from the question on this slide: does this sound belong t
 
 Now look again. The thuds no longer come when the ball lands, because the sound is taken from 2.8 seconds later in the same video. You notice that right away.
 
-This is the task the network is trained on. It gets 4.2 seconds of video, either with its own sound or with sound shifted by two to almost six seconds, and it has to say which one it is.
+The authors train a neural network to make exactly this decision. It gets 4.2 seconds of video, either with its own sound or with sound shifted by two to almost six seconds, and it has to say whether picture and sound belong together.
 
-The sound is shifted on purpose, so the right answer is always known. That is why the authors could train on about 750,000 videos without any annotation.
+[next key]
+
+The sound is shifted on purpose, so the right answer is always known. Nobody has to label anything, so they could train on about 750,000 videos.
+
+[next key]
 
 The task is hard. The network is right 59.9 percent of the time, people 66.6 percent, and guessing gives 50 percent. In many videos the sound comes from something outside the picture.</aside>
 </section>
@@ -226,7 +234,7 @@ The task is hard. The network is right 59.9 percent of the time, people 66.6 per
       <h3>Mostly speech</h3>
       <img class="speech" src="cam_speech.jpg" alt="Class activation maps on 12 videos of people talking: the heat sits on the mouth">
     </div>
-    <div class="a" style="--d:.35s">
+    <div data-at="1">
       <h3>Other motions, too</h3>
       <div class="motions">
         <img src="cam_grid.jpg" alt="Class activation maps for four action classes">
@@ -235,20 +243,22 @@ The task is hard. The network is right 59.9 percent of the time, people 66.6 per
       </div>
     </div>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · poster "What does the network learn?" · class activation maps, Figs. 3 and 5</span><span>2 / 5</span></div>
-  <aside class="notes">The network only ever answered one question: in sync or not. So what did it learn to look at?
+  <div class="footer"><span>Owens &amp; Efros 2018 · poster "What does the network learn?" · class activation maps, Figs. 3 and 5</span><span><i class="dots"></i>2 / 5</span></div>
+  <aside class="notes">The network only ever answered this one question: in sync or not. So what did it learn to look at?
 
-The authors show this with class activation maps. Red marks the places where the network finds its evidence for "in sync".
+The authors show this with class activation maps. Red marks the places in the video where the network finds its evidence for "in sync".
 
-On the left are the strongest responses, and almost all of them are people talking. The heat sits on the mouth. With speech, the timing is easy to check, because the lips open when a syllable starts.
+Here are the strongest responses, and almost all of them are people talking. The heat sits on the mouth. With speech the timing is easy to check, because the lips open when a syllable starts.
 
-On the right are other videos: chopping wood, shuffling cards, dribbling a basketball and playing the bass. Here the heat is on the axe, the cards, the ball and the hand on the strings.
+[next key]
+
+It also reacts to other things that make a sound: chopping wood, shuffling cards, dribbling a basketball and playing the bass. The heat is on the axe, the cards, the ball and the hand on the strings.
 
 Nobody told the network what a mouth or an axe is. It had no labels and no face detector.</aside>
 </section>
 
 <!-- ======================================================= 4 APPLICATION: ACTION RECOGNITION -->
-<section class="slide" id="s4" data-t="40">
+<section class="slide" id="s4" data-t="50">
   <h2 class="a">Application: <span class="grad">action recognition</span></h2>
   <div class="grid">
     <div class="a" style="--d:.1s">
@@ -257,32 +267,36 @@ Nobody told the network what a mouth or an axe is. It had no labels and no face 
         <div class="vbar me"><b>82.1</b><i style="--h:378px;--d:.2s"></i></div>
         <div class="vbar ours"><b>77.6</b><i style="--h:357px;--d:.2s"></i></div>
         <div class="vbar ours"><b>68.1</b><i style="--h:313px;--d:.2s"></i></div>
-        <div class="vbar gap"><b>68.1</b><i style="--h:313px;--d:.2s"></i></div>
-        <div class="vbar"><b>60.3</b><i style="--h:277px;--d:.2s"></i></div>
-        <div class="vbar sup gap"><b>84.2</b><i style="--h:387px;--d:.2s"></i></div>
-        <div class="vbar sup"><b>94.5</b><i style="--h:435px;--d:.2s"></i></div>
+        <div class="vbar gap" data-at="1"><b>68.1</b><i style="--h:313px;--d:.2s"></i></div>
+        <div class="vbar" data-at="1"><b>60.3</b><i style="--h:277px;--d:.2s"></i></div>
+        <div class="vbar sup gap" data-at="2"><b>84.2</b><i style="--h:387px;--d:.2s"></i></div>
+        <div class="vbar sup" data-at="2"><b>94.5</b><i style="--h:435px;--d:.2s"></i></div>
       </div>
-      <div class="vnames"><span>Full</span><span>No audio</span><span>Scratch</span><span class="gap">I3D scratch</span><span>O3N</span><span class="gap">I3D + ImageNet</span><span>I3D + Kinetics</span></div>
-      <div class="vgroups"><span style="flex:3">this paper</span><span class="gap" style="flex:2">others</span><span class="gap" style="flex:2">pretrained with labels</span></div>
+      <div class="vnames"><span>Full</span><span>No audio</span><span>Scratch</span><span class="gap" data-at="1">I3D scratch</span><span data-at="1">O3N</span><span class="gap" data-at="2">I3D + ImageNet</span><span data-at="2">I3D + Kinetics</span></div>
+      <div class="vgroups"><span style="flex:3">this paper</span><span class="gap" style="flex:2" data-at="1">others</span><span class="gap" style="flex:2" data-at="2">pretrained with labels</span></div>
     </div>
     <ul class="points a" style="--d:.4s">
       <li class="me">Pretraining and sound help</li>
-      <li>Beats other self-supervised features</li>
-      <li class="sup">Still trails the best supervised ones</li>
+      <li data-at="1">Beats the others without labels</li>
+      <li class="sup" data-at="2">Trails pretraining with labels</li>
     </ul>
   </div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: action recognition" · Table 1 (UCF-101 split 1)</span><span>3 / 5</span></div>
-  <aside class="notes">The first application is action recognition. They take the network trained on sync and fine-tune it on UCF-101, a dataset with 101 classes of human actions.
+  <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: action recognition" · Table 1 (UCF-101 split 1)</span><span><i class="dots"></i>3 / 5</span></div>
+  <aside class="notes">The first application is action recognition. They take the network trained on sync and train it further on UCF-101, a dataset of short videos with 101 human actions.
 
-It reaches 82.1 percent. The same network trained from scratch gets 68.1, so the pretraining adds 14 points. Without the audio it gets 77.6, so the sound helps as well.
+It reaches 82.1 percent. The same network trained from scratch only gets 68.1, so the pretraining adds 14 points. Without the audio it gets 77.6, so the sound helps as well.
 
-It is also clearly better than other methods that learn without labels, for example O3N with 60.3 percent.
+[next key]
 
-But it does not beat networks that were pretrained with labels. I3D with ImageNet gets 84.2 percent, and with ImageNet and Kinetics 94.5.</aside>
+It is also better than the other methods. I3D, a standard video network, gets 68.1 when it is trained from scratch, and O3N, another method that learns without labels, gets 60.3.
+
+[next key]
+
+But it does not beat I3D when I3D is pretrained with labels. With the labeled image dataset ImageNet it gets 84.2 percent, and with the labeled video dataset Kinetics on top it gets 94.5.</aside>
 </section>
 
 <!-- ======================================================= 5 APPLICATION: SOURCE SEPARATION -->
-<section class="slide" id="s5" data-t="60">
+<section class="slide" id="s5" data-t="65">
   <h2 class="a">Application: <span class="grad">source separation</span></h2>
   <div class="grid">
     <div class="a" style="--d:.1s">
@@ -293,8 +307,8 @@ But it does not beat networks that were pretrained with labels. I3D with ImageNe
           <div class="sig b"><svg data-wave="b"></svg><span>another video</span></div><span class="op">=</span>
           <div class="sig mix"><svg data-wave="mix"></svg><span>the mix</span></div>
         </div>
-        <div class="rule"></div>
-        <div class="row">
+        <div class="rule" data-at="1"></div>
+        <div class="row" data-at="1">
           <div class="stack">
             <div class="sig v"><svg viewBox="0 0 130 38"><g fill="rgba(56,189,248,.12)" stroke="#38bdf8" stroke-width="1.4"><rect x="1" y="5" width="28" height="28" rx="5"/><rect x="34" y="5" width="28" height="28" rx="5"/><rect x="67" y="5" width="28" height="28" rx="5"/><rect x="100" y="5" width="28" height="28" rx="5"/></g><g fill="#38bdf8"><circle cx="15" cy="15" r="5"/><circle cx="48" cy="15" r="5"/><circle cx="81" cy="15" r="5"/><circle cx="114" cy="15" r="5"/><ellipse cx="15" cy="26" rx="4.5" ry="1.3"/><ellipse cx="48" cy="26" rx="4.5" ry="3"/><ellipse cx="81" cy="26" rx="4.5" ry="1.8"/><ellipse cx="114" cy="26" rx="4.5" ry="3.4"/></g></svg><span>video A</span></div>
             <div class="sig mix"><svg data-wave="mix"></svg><span>the mix</span></div>
@@ -307,10 +321,10 @@ But it does not beat networks that were pretrained with labels. I3D with ImageNe
             <div class="sig b"><svg data-wave="b"></svg><span>off-screen</span></div>
           </div>
         </div>
-        <p>No labels: we mixed the two sounds ourselves.</p>
+        <p data-at="1">No labels: the two sounds were mixed on purpose.</p>
       </div>
     </div>
-    <div class="a" style="--d:.25s">
+    <div data-at="2">
       <h3>On real video: hide a face, lose a voice</h3>
       <div class="sep">
         <div class="frames">
@@ -330,9 +344,15 @@ But it does not beat networks that were pretrained with labels. I3D with ImageNe
   <div class="footer"><span>Owens &amp; Efros 2018 · poster "Application: source separation" · Sec. 6, Fig. 1c</span><span><i class="dots"></i>4 / 5</span></div>
   <aside class="notes">The second application is source separation. That means splitting a soundtrack into the sound of what you see and everything else.
 
-For training, they take a video and add the sound of another, random video. The network gets the frames of the first video and the mix, and it has to give back two sounds: the on-screen sound and the off-screen sound. Because they mixed the sounds themselves, they know both correct answers, so again no labels are needed.
+For training, they take a video and add the sound of another, random video.
 
-On the right you see the result on a real video, where two people talk at the same time.
+[next key]
+
+The network gets the frames of the first video and the mixed sound, and it has to give back two sounds: the sound that belongs to the picture, and the rest. Because the sounds were mixed on purpose, both correct answers are known, so again no labels are needed.
+
+[next key]
+
+Here you see it on a real video, where two people talk at the same time. Below the video is the sound the network keeps, as a spectrogram. Right now both voices are in it.
 
 [next key]
 
@@ -346,21 +366,31 @@ How can the network know which voice belongs to which person? That is the last s
 </section>
 
 <!-- ======================================================= 6 WHY IT WORKS -->
-<section class="slide" id="s6" data-t="58">
+<section class="slide" id="s6" data-t="60">
   <h2 class="a">Why it works: <span class="grad">it follows motion</span></h2>
   <p class="lead a" style="--d:.1s">Error when separating two voices, lower is better. Same model, three kinds of video features.</p>
   <div class="hbars a" style="--d:.2s">
     <div class="hbar me"><div><h3>Sync features</h3><p>had to learn motion</p></div><div class="trk"><i style="--w:616px"></i><b>11.4</b></div></div>
-    <div class="hbar sup"><div><h3>Action-recognition features</h3><p>I3D: better at actions, worse here</p></div><div class="trk"><i style="--w:665px"></i><b>12.3</b></div></div>
-    <div class="hbar"><div><h3>One frozen frame</h3><p>no motion, no lips</p></div><div class="trk"><i style="--w:800px"></i><b>14.8</b></div></div>
+    <div class="hbar sup" data-at="1"><div><h3>Action-recognition features</h3><p>I3D: better at actions, worse here</p></div><div class="trk"><i style="--w:665px"></i><b>12.3</b></div></div>
+    <div class="hbar" data-at="2"><div><h3>One frozen frame</h3><p>no motion, no lips</p></div><div class="trk"><i style="--w:800px"></i><b>14.8</b></div></div>
   </div>
-  <div class="card take a" style="--d:.4s"><span class="grad">Sync is a free label.</span> It ties motion to sound.</div>
-  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 6.2, Table 2 (on/off-screen error, all speech mixtures)</span><span>5 / 5</span></div>
-  <aside class="notes">The authors explain it with motion. Here you see the same separation model with three different video features, and a lower error is better.
+  <div class="card take" data-at="3">For Reachy: the link between lips and voice can be <span class="grad">learned from video</span>, without labels.</div>
+  <div class="footer"><span>Owens &amp; Efros 2018 · Sec. 6.2, Table 2 (on/off-screen error, all speech mixtures)</span><span><i class="dots"></i>5 / 5</span></div>
+  <aside class="notes">The authors explain it with motion. Here you see the same separation model with different video features. The bar shows the error, so shorter is better.
 
-With the sync features, the error is 11.4. With I3D features, which were trained with labels to recognise actions, it goes up to 12.3, even though I3D is much better at action recognition. The authors think this is because an action can often be recognised from a single frame, while sync can only be checked with motion. With one frozen frame instead of the video, the error goes up to 14.8.
+With the features from the sync network, the error is 11.4.
 
-For our project this matters, because Reachy has to decide who is speaking. At the moment we combine mouth movement, voice and microphone direction by hand. This paper shows that the link between lips and voice can be learned from video alone, without labels.
+[next key]
+
+With features from I3D, trained with labels to recognise actions, the error goes up to 12.3, even though I3D is much better at recognising actions. The authors think this is because an action can often be recognised from a single frame, while sync can only be checked with motion.
+
+[next key]
+
+If the model only gets one frozen frame instead of the video, the error goes up to 14.8.
+
+[next key]
+
+For our project this matters, because Reachy has to decide who is speaking. At the moment we do that by hand, with mouth movement, voice and microphone direction. This paper shows that the link between lips and voice can be learned from video, without labels.
 
 Thank you.</aside>
 </section>
@@ -630,8 +660,17 @@ function setMask(m) {
   $$("#s5 [data-m]").forEach((e) => e.classList.toggle("show", e.dataset.m === m));
   $("#sep-out").textContent = MASKS[m];
 }
-steps.s5 = { n: 3, set: (k) => setMask(Object.keys(MASKS)[k]) };
-$("#s5 .sep").onclick = () => setStep((step + 1) % 3);
+steps.s5 = { n: 5, set: (k) => setMask(Object.keys(MASKS)[Math.max(0, k - 2)]) };   // states 0 and 1: the training example; 2 to 4: the masks
+$("#s5 .sep").onclick = () => setStep(step >= 4 ? 2 : Math.max(2, step + 1));
+
+/* ---------------- parts that appear on a later key press (data-at), merged with the states a slide already has ---------------- */
+const reveal = (slide, k) => $$("[data-at]", slide).forEach((e) => e.classList.toggle("hide", Number(e.dataset.at) > k));
+for (const s of slides) {
+  const ats = $$("[data-at]", s).map((e) => Number(e.dataset.at));
+  if (!ats.length) continue;
+  const own = steps[s.id];
+  steps[s.id] = { n: Math.max(own?.n ?? 1, Math.max(...ats) + 1), set: (k) => { reveal(s, k); own?.set(Math.min(k, own.n - 1)); } };
+}
 
 if (sync) sync.onmessage = ({ data: m }) => {
   if ("i" in m && m.i !== cur) go(m.i, true);
@@ -640,7 +679,7 @@ if (sync) sync.onmessage = ({ data: m }) => {
   if ("sound" in m) setSound(m.sound, true);
 };
 
-if (print) { slides.forEach((s) => { s.classList.add("active"); enter[s.id]?.(); }); setMask("left"); }
+if (print) { slides.forEach((s) => { s.classList.add("active"); enter[s.id]?.(); reveal(s, 99); }); setMask("left"); }
 else go(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1), true);
 </script>
 </body>
