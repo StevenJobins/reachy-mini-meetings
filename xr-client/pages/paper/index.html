@@ -88,6 +88,16 @@
   .three b { display: block; font: 700 35px/1 var(--head); letter-spacing: -.02em; }
   .three span { display: block; font: 500 14.5px var(--mono); color: var(--muted); margin-top: 8px; }
 
+  /* ---------- 5 thank you ---------- */
+  #s5 .mid { position: absolute; left: 90px; right: 90px; top: 230px; }
+  #s5 .thanks { font: 700 108px/1 var(--head); margin: 0; letter-spacing: -.02em; }
+  #s5 .ask { font: 700 64px/1.1 var(--head); margin-top: 22px; letter-spacing: -.02em; }
+  #s5 .paper { margin: 70px 0 10px; font: 600 27px/1.3 var(--head); color: #e4e9f4; }
+  #s5 .meta { font: 500 18px var(--mono); color: var(--muted); }
+  #s5 .tobackup { position: absolute; right: 90px; bottom: 60px; font: 600 15px var(--mono); color: var(--dim); text-decoration: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  #s5 .tobackup:hover { color: #fff; }
+  html.print #s5 .tobackup { display: none; }
+
   /* ---------- 3 the network ---------- */
   #s3 .net { width: 100%; height: auto; display: block; margin-top: 6px; }
   #s3 .t { font: 600 22px var(--head); fill: #e4e9f4; }
@@ -348,9 +358,22 @@ If we paint the left person grey, you only hear the person on the right.
 
 And if we hide the right person, you only hear the person on the left.
 
-So in the end, the network was only trained to tell whether picture and sound are in sync, without any labels. But to do that it had to learn how movement and sound go together, and that's useful for all three of these tasks.
+So in the end, the network was only trained to tell whether picture and sound are in sync, without any labels. But to do that it had to learn how movement and sound go together, and that's useful for all three of these tasks.</aside>
+</section>
 
-Thank you.</aside>
+<!-- ======================================================= 5 THANK YOU -->
+<section class="slide" id="s5" data-t="5">
+  <div class="mid">
+    <h2 class="a thanks">Thank you</h2>
+    <div class="ask a" style="--d:.15s"><span class="grad">Questions?</span></div>
+    <div class="paper a" style="--d:.25s">Audio-Visual Scene Analysis with Self-Supervised Multisensory Features</div>
+    <div class="meta a" style="--d:.3s">Andrew Owens, Alexei A. Efros · UC Berkeley · ECCV 2018</div>
+  </div>
+  <a class="tobackup" href="questions/">backup slides →</a>
+  <div class="footer"><span>Paper presentation · Mixed Reality HS 2026 · Team 1</span><span></span></div>
+  <aside class="notes">Thank you. We're happy to take your questions.
+
+(The backup slides open with the link at the bottom right.)</aside>
 </section>
 
 
