@@ -14,13 +14,18 @@ No window in here (window.py shows what status() returns), so it runs in tests w
 
 from __future__ import annotations
 
+import functools
+import http.server
 import importlib.util
 import json
 import os
+import posixpath
 import re
 import socket
 import subprocess
 import sys
+import threading
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -42,6 +47,23 @@ FACES = re.compile(r"([0-9.]+) faces per frame, brightness ([0-9]+)")
 # A headset names itself "<model> <four hex digits>" (Pairing.cs); the window shows the model as people call it
 HEADSET_ID = re.compile(r"^(.*\S) ([0-9a-f]{4})$")
 MODELS = {"samsung SM-I610": "Galaxy XR"}
+STUDY_PORT = 8077     # the poster study's two screens, as backend/scripts/study_screens.py serves them
+STUDY_PAGES = {"board": ("Leaderboard", "board.html"), "languages": ("Language Station", "languages.html")}
+
+
+class StudyPages(http.server.SimpleHTTPRequestHandler):
+    """The poster study's pages and the Christmas look they share, and nothing else of the code."""
+    FOLDERS = ("/backend/study/", "/xr-client/pages/xmas/")
+
+    def send_head(self):
+        asked = posixpath.normpath(urllib.parse.unquote(self.path.split("?")[0].split("#")[0]))   # no ".." out of them
+        if not asked.startswith(self.FOLDERS):
+            self.send_error(404)
+            return None
+        return super().send_head()
+
+    def log_message(self, *args) -> None:
+        pass
 
 
 def load_gateway(repo: Path = REPO):
@@ -185,6 +207,7 @@ class Supervisor:
         self.gateway_module = load_gateway(repo)
         self.gateway = self.backend = self.screen = None
         self.share_note, self.share_label = "", ""
+        self.study_server, self.study_port = None, STUDY_PORT
         self.opened_control = False
         self.settings = self._load_settings()
         self.standalone = libraries.standalone() if environ is None else environ.get("REACHY_STANDALONE") == "1"
@@ -395,6 +418,25 @@ class Supervisor:
         self._stop(self.backend)
         self._stop(self.screen)
         self.gateway = self.backend = self.screen = None
+        if self.study_server is not None:
+            self.study_server.shutdown()
+            self.study_server.server_close()
+            self.study_server = None
+
+    # ------------------------------------------------------------ the poster study's screens (docs/study.md)
+    def study_url(self, page: str) -> str:
+        """Where the leaderboard ("board") or the language station ("languages") is, for a window of the app. The
+        pages are served to this computer only, from the first time one is asked for; they talk to the backend
+        themselves. A port that is taken is study_screens.py serving the same pages."""
+        if self.study_server is None:
+            try:
+                self.study_server = http.server.ThreadingHTTPServer(
+                    ("127.0.0.1", self.study_port), functools.partial(StudyPages, directory=str(self.repo)))
+                threading.Thread(target=self.study_server.serve_forever, daemon=True).start()
+            except OSError:
+                pass
+        query = urllib.parse.urlencode({"ws": "ws://127.0.0.1:8766"})
+        return f"http://127.0.0.1:{self.study_port}/backend/study/{STUDY_PAGES[page][1]}?{query}"
 
     # ------------------------------------------------------------ what the window asks for
     def set_remote(self, on: bool) -> None:

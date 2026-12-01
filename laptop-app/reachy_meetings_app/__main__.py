@@ -1,6 +1,7 @@
 """python -m reachy_meetings_app            the app: starts gateway and backend, shows the window, stops them on quit
 python -m reachy_meetings_app --snapshot window.png [--demo | --demo-waiting | --demo-new | --demo-setup | --demo-models | --demo-problem]
                                          the window as a picture, nothing started
+python -m reachy_meetings_app --study     the app with the poster study's two screens open (leaderboard, language station)
 python -m reachy_meetings_app --version   which code runs (the app's own or an update it fetched)
 """
 
@@ -20,6 +21,7 @@ def main() -> None:
     ap.add_argument("--demo-new", action="store_true", help="with --snapshot: everything up, no headset paired yet")
     ap.add_argument("--demo-models", action="store_true", help="with --snapshot: the first start, after the libraries")
     ap.add_argument("--demo-problem", action="store_true", help="with --snapshot: parts that stopped or need a look")
+    ap.add_argument("--study", action="store_true", help="open the poster study's leaderboard and language station too")
     ap.add_argument("--version", action="store_true", help="print the version of the code that runs and where it is, and leave")
     args = ap.parse_args()
     if args.version or args.snapshot:
@@ -48,7 +50,7 @@ def main() -> None:
                       connected=["samsung SM-I610 aba7"], translation_key=True, version="0.2.0", stopped="backend",
                       problem="The backend stopped.\nloading models\nRuntimeError: no microphone", video_patch=False,
                       limit=True, install="3f0c8a1e-demo", update="0.3.0")
-    run(Supervisor(), args.snapshot, demo, models=args.demo_models)
+    run(Supervisor(), args.snapshot, demo, models=args.demo_models, study=args.study)
 
 
 if __name__ == "__main__":

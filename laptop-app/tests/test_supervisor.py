@@ -466,3 +466,51 @@ def test_a_patch_that_does_not_fit_is_said_and_changes_nothing(made, monkeypatch
     monkeypatch.setattr(subprocess, "run", lambda args, **kw: subprocess.CompletedProcess(args, 1))
     s.fix_video()
     assert s.status().video_note == "failed"
+
+
+def _get(url: str) -> tuple[int, bytes]:
+    import urllib.error
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(url, timeout=3) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, b""
+
+
+def test_the_study_screens_are_served_to_this_computer_and_nothing_else_of_the_code(made):
+    s, _, _ = made
+    s.study_port = 18077
+    board, languages = s.study_url("board"), s.study_url("languages")
+    try:
+        assert board.startswith("http://127.0.0.1:18077/backend/study/board.html?")
+        assert "ws=ws%3A%2F%2F127.0.0.1%3A8766" in board and "languages.html" in languages
+        assert s.study_server.server_address[0] == "127.0.0.1"
+        code, page = _get(board)
+        assert code == 200 and b"Leaderboard" in page
+        assert _get(languages)[0] == 200
+        base = "http://127.0.0.1:18077"
+        assert _get(base + "/backend/study/vendor/qrcode.js")[0] == 200
+        assert _get(base + "/xr-client/pages/xmas/xmas.css")[0] == 200     # the look both pages share
+        assert _get(base + "/laptop-app/release_key.pub.pem")[0] == 404
+        assert _get(base + "/backend/src/reachy_meetings_backend/study.py")[0] == 404
+        assert _get(base + "/backend/study/../src/reachy_meetings_backend/study.py")[0] == 404
+        assert _get(base + "/backend/study/%2e%2e/src/reachy_meetings_backend/study.py")[0] == 404
+    finally:
+        s.stop()
+    assert s.study_server is None
+    with pytest.raises(OSError):
+        _get(board)                                                         # stopped with the app
+
+
+def test_a_taken_port_is_the_script_serving_the_same_screens(made):
+    import socket
+
+    s, _, _ = made
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        taken.listen()
+        s.study_port = taken.getsockname()[1]
+        assert f":{s.study_port}/backend/study/board.html" in s.study_url("board")
+        assert s.study_server is None

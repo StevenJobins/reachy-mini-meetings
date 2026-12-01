@@ -19,12 +19,13 @@ import time
 
 import AppKit
 import objc
+import Foundation
 from Foundation import NSMakePoint, NSMakeRect, NSMakeSize, NSObject, NSTimer
 from PyObjCTools import AppHelper
 
 from . import updates
 from .live import Live
-from .supervisor import MEETING_LANGS, PLANS_URL, Status, Supervisor, friendly_names
+from .supervisor import MEETING_LANGS, PLANS_URL, STUDY_PAGES, Status, Supervisor, friendly_names
 
 SIDE = 320            # the side panel
 BAR = 92              # the row of buttons, each with its word under it
@@ -149,6 +150,27 @@ def tinted_symbol(names: tuple, points: float, color):
         AppKit.NSRectFillUsingOperation(rect, AppKit.NSCompositingOperationSourceAtop)
         return True
     return AppKit.NSImage.imageWithSize_flipped_drawingHandler_(image.size(), False, draw)
+
+
+# The page's prompt() (a player's name on the leaderboard) comes to the Controller with a block that takes the answer.
+# pyobjc has to know the block's shape before the class with that method is made.
+objc.registerMetaDataForSelector(
+    b"NSObject", b"webView:runJavaScriptTextInputPanelWithPrompt:defaultText:initiatedByFrame:completionHandler:", {
+        "retval": {"type": b"v"},
+        "arguments": {6: {"type": b"@?", "callable": {
+            "retval": {"type": b"v"}, "arguments": {0: {"type": b"^v"}, 1: {"type": b"@"}}}}}})
+
+
+def web_view(frame):
+    """A view that shows a web page (the poster study's screens). WebKit is part of macOS; it is loaded here and
+    not through pyobjc's own package for it, so the app's list of libraries stays as it is."""
+    if "WKWebView" not in web_view.__dict__:
+        objc.loadBundle("WebKit", {}, bundle_path="/System/Library/Frameworks/WebKit.framework")
+        web_view.WKWebView = objc.lookUpClass("WKWebView")
+        web_view.Configuration = objc.lookUpClass("WKWebViewConfiguration")
+    view = web_view.WKWebView.alloc().initWithFrame_configuration_(frame, web_view.Configuration.alloc().init())
+    view.setValue_forKey_(False, "drawsBackground")   # the window's dark colour until the page is there, not white
+    return view
 
 
 class Fill(AppKit.NSView):
@@ -379,6 +401,8 @@ class Controller(NSObject):
             return None
         self.supervisor = supervisor
         self.status = Status()
+        self.study = {}              # the poster study's windows, by page (supervisor.STUDY_PAGES)
+        self.open_study = False      # --study: both of them from the start
         self.shown_people = None
         self.busy = False
         self.run_parts = True
@@ -550,7 +574,61 @@ class Controller(NSObject):
         app_menu.addItemWithTitle_action_keyEquivalent_("Quit Reachy Meetings", "terminate:", "q")
         item.setSubmenu_(app_menu)
         bar.addItem_(item)
+        # the poster study's two screens, each in a window of its own (docs/study.md)
+        study_item, study_menu = AppKit.NSMenuItem.alloc().init(), AppKit.NSMenu.alloc().initWithTitle_("Poster Study")
+        for n, (page, (title, _)) in enumerate(STUDY_PAGES.items(), 1):
+            it = study_menu.addItemWithTitle_action_keyEquivalent_(title, "openStudy:", str(n))
+            it.setTarget_(self)
+            it.setRepresentedObject_(page)
+        study_item.setSubmenu_(study_menu)
+        bar.addItem_(study_item)
         AppKit.NSApp.setMainMenu_(bar)
+
+    @objc.python_method
+    def study_window(self, page: str):
+        """The leaderboard or the language station, big, in a window of its own: one per display at the poster."""
+        win = self.study.get(page)
+        if win is None:
+            style = (AppKit.NSWindowStyleMaskTitled | AppKit.NSWindowStyleMaskClosable
+                     | AppKit.NSWindowStyleMaskMiniaturizable | AppKit.NSWindowStyleMaskResizable)
+            win = AppKit.NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
+                NSMakeRect(0, 0, 1280, 800), style, AppKit.NSBackingStoreBuffered, False)
+            win.setAppearance_(AppKit.NSAppearance.appearanceNamed_(AppKit.NSAppearanceNameDarkAqua))
+            win.setTitle_(f"Reachy Challenge · {STUDY_PAGES[page][0]}")
+            win.setBackgroundColor_(rgb(BG))
+            win.setReleasedWhenClosed_(False)
+            win.setCollectionBehavior_(AppKit.NSWindowCollectionBehaviorFullScreenPrimary)
+            win.setContentMinSize_(NSMakeSize(640, 400))
+            view = web_view(NSMakeRect(0, 0, 1280, 800))
+            view.setUIDelegate_(self)
+            win.setContentView_(view)
+            win.center()
+            win.setFrameAutosaveName_(f"study-{page}")   # where it was last time: its display at the poster
+            view.loadRequest_(Foundation.NSURLRequest.requestWithURL_(
+                Foundation.NSURL.URLWithString_(self.supervisor.study_url(page))))
+            self.study[page] = win
+        win.makeKeyAndOrderFront_(None)
+        return win
+
+    def openStudy_(self, sender) -> None:
+        self.study_window(sender.representedObject())
+
+    @objc.python_method
+    def ask(self, question: str, default: str):
+        """A line of text from whoever sits at the laptop; None = cancelled."""
+        alert = AppKit.NSAlert.alloc().init()
+        alert.setMessageText_(question or "")
+        alert.addButtonWithTitle_("OK")
+        alert.addButtonWithTitle_("Cancel")
+        field = AppKit.NSTextField.alloc().initWithFrame_(NSMakeRect(0, 0, 280, 24))
+        field.setStringValue_(default or "")
+        alert.setAccessoryView_(field)
+        alert.window().setInitialFirstResponder_(field)
+        return str(field.stringValue()) if alert.runModal() == AppKit.NSAlertFirstButtonReturn else None
+
+    def webView_runJavaScriptTextInputPanelWithPrompt_defaultText_initiatedByFrame_completionHandler_(
+            self, view, question, default, frame, done) -> None:
+        done(self.ask(question, default))   # the page's prompt(): a player's name on the leaderboard
 
     # ------------------------------------------------------------ showing
     @objc.python_method
@@ -770,6 +848,9 @@ class Controller(NSObject):
         self.build()
         self.show(Status(remote_wanted=self.supervisor.remote))
         self.window.makeKeyAndOrderFront_(None)
+        if self.open_study:
+            for page in STUDY_PAGES:
+                self.study_window(page)
         AppKit.NSApp.activateIgnoringOtherApps_(True)
         if self.run_parts:
             threading.Thread(target=self.supervisor.start, daemon=True).start()
@@ -1019,10 +1100,12 @@ class Controller(NSObject):
         rep.representationUsingType_properties_(AppKit.NSBitmapImageFileTypePNG, {}).writeToFile_atomically_(path, True)
 
 
-def run(supervisor: Supervisor, snapshot: str = "", demo: Status = None, models: bool = False) -> None:
+def run(supervisor: Supervisor, snapshot: str = "", demo: Status = None, models: bool = False,
+        study: bool = False) -> None:
     app = AppKit.NSApplication.sharedApplication()
     app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyRegular)
     controller = Controller.alloc().initWithSupervisor_(supervisor)
+    controller.open_study = study
     if snapshot:   # build, show one status, write the picture, leave: nothing is started
         app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyAccessory)
         controller.build()

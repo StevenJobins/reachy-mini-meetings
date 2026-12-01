@@ -105,13 +105,20 @@ Reachy's camera centre on the video. Look at a ball until it sits in the ring, h
 pose is stored (refused with *Hold still* while the head moves more than 1° in 0.5 s). The places are on the headset
 and go with every result to the laptop.
 
-**The two screens** on the laptop (or a second one), with the caption backend running (Mac app or `./start_meeting.sh`):
+**The two screens**, each in a big window of its own, so each can go on its own display:
 
-```bash
-python3 backend/scripts/study_screens.py
-```
+- **In the Mac app** (since 2026-12-01): menu **Poster Study** > *Leaderboard* (⌘1) and *Language Station* (⌘2), or
+  start the app with `--study` to have both open from the start. Drag each window to its display and make it full
+  screen with the green button; it comes back where it was. Closing one stops nothing. A player's name is typed in a
+  small dialog after a click on their row.
+- **Without the app** (`./start_meeting.sh`), in the browser:
 
-(It serves this checkout on 127.0.0.1 only, so the pages find the Christmas files in `xr-client/pages/xmas/`.)
+  ```bash
+  python3 backend/scripts/study_screens.py
+  ```
+
+Both ways serve the same two pages on 127.0.0.1 only (port 8077), with the Christmas files in
+`xr-client/pages/xmas/`; the app serves nothing else of the checkout.
 
 - **Leaderboard** (`board.html`): today's top 10, the last player's time, place and a QR code to their result. Click a
   row to type a name (first names or nicknames only).

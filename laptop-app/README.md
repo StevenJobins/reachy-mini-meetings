@@ -117,6 +117,11 @@ the app's program stay as installed, and the backend's libraries follow when a n
   and gathers the status. No window in it; tests in `tests/` (`pytest -q` with the backend's Python).
 - `reachy_meetings_app/window.py`: the window, native (AppKit through pyobjc, already in the backend's environment;
   Cocoa only, everything drawn in `drawRect`).
+- The poster study's two screens (`docs/study.md`): menu *Poster Study* > *Leaderboard* / *Language Station*, each a
+  big window of its own (`Controller.study_window`), or `--study` to open both at the start. They show the pages in
+  `backend/study/` in the system's web view; WebKit is loaded from macOS itself (`web_view` in `window.py`), not
+  through pyobjc's package for it, so the list of libraries stays as it is. The supervisor serves the pages to this
+  computer only (`study_url`, port 8077, the study's folders and nothing else).
 - `reachy_meetings_app/live.py`: listens to the backend's messages on `ws://127.0.0.1:8766` for the caption line and
   the speaking ring (standard library only; it never sends a setting).
 - The DeepL key: the one set in the app counts. Without one, the supervisor asks a login shell for `DEEPL_AUTH_KEY`
