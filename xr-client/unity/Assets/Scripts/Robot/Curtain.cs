@@ -9,7 +9,11 @@ using UnityEngine;
 [DefaultExecutionOrder(1000)]   // after RoomPanorama: a patch it saves this frame is hidden before it is drawn
 public class Curtain : MonoBehaviour
 {
+#if NO_REACHY
+    const float NoRobotS = 2f;       // no robot to wait for at all (NoReachy.cs)
+#else
     const float NoRobotS = 8f;       // nothing woke up within this: show the picture as it is
+#endif
     const float NoScanS = 4f;        // following for this long without a scan starting: do not wait for one
     const float Distance = 1.5f, FollowRate = 3f, TextScale = 0.8f, Pad = 0.07f;
     // A calm dark blue instead of black, and one line without counting: a black screen with "3/9" over it felt like
@@ -38,7 +42,8 @@ public class Curtain : MonoBehaviour
     float startedAt, followingSince = -1f, yaw, rawAt;
     const float SettleS = 1.0f;   // the picture comes this long after the last motion: Reachy turns back to you first
     Transform card, mascot;
-    Ui.Snow snow;
+    Ui.Snow snow, meetingSnow;   // at Christmas: on the loading screen, and lightly around you in the meeting
+    Transform snowAround;
     readonly Transform[] antennas = new Transform[2];
     readonly Ui.Rect[] eyes = new Ui.Rect[2];
     // Asleep: no picture, only a large button to wake Reachy up (either hand's ray + pinch)
@@ -123,7 +128,17 @@ public class Curtain : MonoBehaviour
         text = Ui.Text(card, "Text", Ui.TextMaterial(textMaterial, 3031), 64, TextScale, TextAnchor.MiddleCenter, FontStyle.Bold);
         text.transform.localPosition = new Vector3(0, -0.04f, 0);
         BuildMascot();
-        if (Ui.Christmas) snow = new Ui.Snow(card, textMaterial, 60, 3.2f, 2.2f, 0.4f, 3020);
+        if (Ui.Christmas)
+        {
+            snow = new Ui.Snow(card, textMaterial, 60, 3.2f, 2.2f, 0.4f, 3020);
+            // in the meeting: fewer flakes, 2.5 m away, drawn before every panel (3015 and up) so they stay behind them
+            snowAround = new GameObject("SnowAround").transform;
+            snowAround.SetParent(transform, false);
+            meetingSnow = new Ui.Snow(snowAround, textMaterial, 45, 2.5f, 1.5f, 1.25f, 3005, 0.55f);
+        }
+#if NO_REACHY
+        background = NoReachy.Clear;   // passthrough behind everything once the curtain lifts
+#endif
         wake = Ui.Quad(card, "Wake", panelMaterial, 3030);
         wakeText = Ui.Text(card, "WakeText", Ui.TextMaterial(textMaterial, 3031), 64, TextScale, TextAnchor.MiddleCenter, FontStyle.Bold);
         wakeText.transform.localPosition = WakeAt + new Vector3(0, 0, -0.002f);
@@ -165,7 +180,13 @@ public class Curtain : MonoBehaviour
                 eye.backgroundColor = background;
                 foreach (var r in panorama.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
             }
+#if NO_REACHY
+            window.enabled = false;   // no robot video: the room is the headset's own passthrough
+            floor.enabled = false;
+            eye.backgroundColor = hide ? Calm : NoReachy.Clear;
+#else
             window.enabled = !hide;
+#endif
             if (room != null) room.Muted = hide;
             label.SetVisible(!hide && PlayerPrefs.GetString("hud", "off") == "on");   // as RobotVideo sets it
         }
@@ -174,6 +195,17 @@ public class Curtain : MonoBehaviour
         menu.Hidden = notes.Hidden = captions.Hidden = bubbles.Hidden = hide && !tour;
         if (share != null) share.Hidden = hide;
         string problem = Problem();
+        if (meetingSnow != null)
+        {
+            meetingSnow.Show(!hide);
+            if (!hide)
+            {
+                snowAround.localRotation = Quaternion.Euler(0, head.localEulerAngles.y, 0);
+                snowAround.localPosition = head.localPosition;
+                snowAround.localScale = Vector3.one * 2f;   // twice the loading screen's snow: 5 x 3 m, 2.5 m away
+                meetingSnow.Update();
+            }
+        }
         if (!hide)
         {
             card.gameObject.SetActive(problem != null);
@@ -235,6 +267,9 @@ public class Curtain : MonoBehaviour
         if (control.video.Laptop == null)
             return de ? "Diese Brille kennt den Laptop bei Reachy noch nicht."
                       : "This headset does not know the laptop next to Reachy yet.";
+#if NO_REACHY
+        return null;   // no robot to report on
+#endif
         if (control.Restarting) return de ? "Reachy startet neu …" : "Reachy is restarting …";
         if (control.DaemonState == "unreachable" && control.LaptopAnswer == 401)
             return de ? "Der Laptop bei Reachy kennt diese Brille nicht (mehr)."

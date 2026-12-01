@@ -39,6 +39,14 @@ $UNITY -batchmode -projectPath xr-client/unity -buildTarget Android -executeMeth
 
 The Unity editor must be closed for batch mode on the same project.
 
+**App without Reachy** (while the robot is broken): the headset's own cameras show the room (passthrough) instead of Reachy's video; captions, translation, notes, *Translate me*, menu and tutorial work through the laptop as usual (its backend hears the room with the laptop's own microphone). Reachy's head, antennas and video are left out. It is its own app (*Reachy Meetings (ohne Reachy)*, package id + `.noreachy`) next to the normal one, built from the same code with the define `NO_REACHY` (`NoReachy.cs`); the build puts the project's settings back afterwards:
+
+```bash
+$UNITY -batchmode -projectPath xr-client/unity -buildTarget Android -executeMethod ProjectBuild.AndroidNoReachy -quit -logFile -
+```
+
+→ `Builds/ReachyMeetings-ohne-Reachy.apk`. Pair it with the laptop like the normal app (it is a new app, so the code once more).
+
 ## Install on the Galaxy XR
 
 Enable developer mode (Settings → About → Software information → tap the build number 7 times) and USB debugging. Connect the Mac to the **hidden USB-C port on the right side of the headset** (press the round mark on the cover to pop it open; data only, power still comes from the battery pack), not to the battery pack. Accept *Allow USB debugging?* in the headset (if it does not show: Developer options → Revoke USB debugging authorizations, replug). Then:

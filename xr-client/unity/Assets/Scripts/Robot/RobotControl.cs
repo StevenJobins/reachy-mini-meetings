@@ -160,6 +160,11 @@ public class RobotControl : MonoBehaviour
 
     void Update()
     {
+#if NO_REACHY
+        HandlePress();   // no robot: only the pinches on the panels (NoReachy.cs)
+        UpdateSummary();
+        return;
+#endif
         if (daemon == null)
         {
             if (video.Laptop == null) { HandlePress(); return; }   // no laptop yet: the tutorial and the pairing pad still take pinches
@@ -364,6 +369,10 @@ public class RobotControl : MonoBehaviour
     /// <summary>From the menu: Reachy lies down and its motors go off, until WakeUp().</summary>
     public void Sleep()
     {
+#if NO_REACHY
+        Asleep = true;   // no robot to lay down: only "you left the meeting" with Join
+        return;
+#endif
         if (mode == Mode.Following && !Asleep) StartCoroutine(GoToSleep());
     }
 

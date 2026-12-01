@@ -114,6 +114,10 @@ public class RobotVideo : MonoBehaviour
 
     void Connect()
     {
+#if NO_REACHY
+        state = "no Reachy: the headset's own cameras (passthrough)";
+        return;
+#endif
         Close();
         state = $"connecting {Laptop.Signalling}";
         signalling = new GstSignalling(Laptop);
