@@ -1,0 +1,34 @@
+/* The Christmas look, one for everything (docs/study.md): the website, the poster study's leaderboard and language
+   station, a player's result card, and the headset game (StudyGame.cs draws the same colours with quads).
+   The one thing that stands out is the string of the seven Christmas balls of the Reachy challenge (xmas.js);
+   everything else stays as calm as the apps: dark night blue, snow-white text, gold for what can be pressed. */
+:root {
+  --x-night: #0c1424;      /* background */
+  --x-night2: #101b2e;     /* second background, sections */
+  --x-panel: #16223a;      /* cards */
+  --x-line: #26344d;
+  --x-snow: #f4f6fb;       /* text */
+  --x-frost: #a3b3c9;      /* softer text */
+  --x-dim: #71819a;
+  --x-gold: #f2c14e;       /* what can be pressed, the numbers that matter */
+  --x-gold-ink: #1d1503;   /* text on gold */
+  --x-holly: #d23f45;      /* red */
+  --x-pine: #2f9466;       /* green: right, done */
+  /* the seven balls, in the game's order (Study.cs StudyLayout) */
+  --b-white: #eef2f8; --b-red: #d9363e; --b-blue: #3d74e6; --b-yellow: #f2c14e;
+  --b-purple: #9a5bd6; --b-green: #2f9e5e; --b-orange: #f08a24;
+}
+
+.x-garland { display: block; width: 100%; height: auto; overflow: visible; pointer-events: none; }
+.x-garland .x-ball { transform-box: view-box; animation: x-sway 5.5s ease-in-out infinite alternate; }
+.x-garland .x-ball:nth-of-type(2n) { animation-duration: 6.5s; animation-delay: -2s; }
+.x-garland .x-ball:nth-of-type(3n) { animation-duration: 7.5s; animation-delay: -4s; }
+@keyframes x-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+.x-snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.x-snow.local { position: absolute; }
+
+@media (prefers-reduced-motion: reduce) {
+  .x-garland .x-ball { animation: none; }
+  .x-snow { display: none; }
+}

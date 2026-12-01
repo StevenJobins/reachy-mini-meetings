@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="xmas-auto">
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
@@ -164,8 +164,23 @@
   footer .wrap { display: flex; gap: 24px; justify-content: space-between; flex-wrap: wrap; }
   footer p { margin: 0 0 6px; max-width: 40em; }
 
+  /* Christmas, 1 December to 6 January (xmas/xmas.js; ?xmas=1 / ?xmas=0 to try): the night blue and gold of the poster
+     study's screens and the headset game, the seven balls of the Reachy challenge across the top of the hero, a little
+     snow, and two balls on Reachy's antennas. Nothing changes outside the season. */
+  html.xmas { --bg: var(--x-night); --bg2: var(--x-night2); --card: var(--x-panel); --line: var(--x-line);
+              --accent: var(--x-gold); --accent-ink: var(--x-gold-ink); }
+  .hero-garland { position: absolute; left: 0; right: 0; top: 0; height: 0; z-index: 1; pointer-events: none; }
+  html.xmas .hero-garland { height: 120px; }
+  html.xmas .hero-garland svg { width: 100%; height: 120px; }
+  html.xmas .hero { padding-top: 140px; }
+  .xmas-only { display: none; }
+  html.xmas .xmas-only { display: inline; }
+  html.xmas .tip.l { fill: var(--b-red); }
+  html.xmas .tip.r { fill: var(--b-yellow); }
+
   @media (max-width: 860px) {
     .hero { padding: 48px 0; }
+    html.xmas .hero { padding-top: 110px; }
     .hero .wrap, .g3, .g2, .split { grid-template-columns: 1fr; }
     .split { gap: 26px; margin-top: 44px; }
     .flow .card:not(:last-child)::after { display: none; }
@@ -175,6 +190,8 @@
     section { padding: 52px 0; }
   }
 </style>
+<link rel="stylesheet" href="xmas/xmas.css">
+<script src="xmas/xmas.js" defer></script>
 </head>
 <body>
 
@@ -194,7 +211,8 @@
 </header>
 
 <main id="top">
-  <div class="hero">
+  <div class="hero" data-snow="local" data-count="45">
+    <div class="hero-garland" data-garland data-height="120" data-sag="34" data-radius="14"></div>
     <div class="wrap">
       <div>
         <div class="eyebrow">Meetings through a robot</div>
@@ -212,8 +230,12 @@
             <circle cx="80" cy="96" r="118" fill="#1b2029"/>
             <line x1="54" y1="38" x2="34" y2="-12" stroke="#d3d7de" stroke-width="6" stroke-linecap="round"/>
             <line x1="106" y1="38" x2="126" y2="-12" stroke="#d3d7de" stroke-width="6" stroke-linecap="round"/>
-            <circle cx="34" cy="-14" r="8" fill="var(--good)"/>
-            <circle cx="126" cy="-14" r="8" fill="var(--good)"/>
+            <circle class="tip l" cx="34" cy="-14" r="8" fill="var(--good)"/>
+            <circle class="tip r" cx="126" cy="-14" r="8" fill="var(--good)"/>
+            <rect class="xmas-only" x="30.5" y="-26" width="7" height="5" rx="1.2" fill="#c9a24a"/>
+            <rect class="xmas-only" x="122.5" y="-26" width="7" height="5" rx="1.2" fill="#c9a24a"/>
+            <ellipse class="xmas-only" cx="31" cy="-17" rx="2.2" ry="1.4" fill="#fff" opacity="0.6"/>
+            <ellipse class="xmas-only" cx="123" cy="-17" rx="2.2" ry="1.4" fill="#fff" opacity="0.6"/>
             <rect x="42" y="148" width="76" height="40" rx="15" fill="#d3d7de"/>
             <rect x="8" y="30" width="144" height="88" rx="32" fill="#f4f5f7"/>
             <circle cx="50" cy="70" r="19" fill="#14171c"/><circle cx="56" cy="64" r="5.5" fill="#f4f5f7"/>

@@ -16,6 +16,9 @@
 // centre, hold still, pinch its tile: the measured head pose is the ball's place.
 // The meeting app's menu, notes and subtitles are hidden meanwhile, the mic is muted, and nodding / hand gestures do
 // not move the antennas (they would hold the head still mid-task, RobotControl.StudyMode).
+// The Christmas look of the whole study (xr-client/pages/xmas/xmas.css, the same colours): night-blue cards with the
+// string of the seven balls along the top and a little snow, gold for what can be pressed, the balls drawn as
+// Christmas balls with a cap. Nothing of it while a round runs except the ball to look at.
 
 using System;
 using System.Collections.Generic;
@@ -34,13 +37,51 @@ public class StudyGame : MonoBehaviour
     const float ArrowDeg = 40f;   // the arrow shows the way while the ball is further than this from where you look
     const float HudUp = 0.34f, ArrowR = 0.3f;
 
+    // xmas.css: --b-white ... --b-orange, and the card colours
     static readonly Dictionary<string, Color> BallColour = new Dictionary<string, Color>
     {
-        { "white", new Color(0.95f, 0.96f, 0.98f) }, { "red", new Color(0.90f, 0.20f, 0.22f) },
-        { "blue", new Color(0.20f, 0.45f, 0.95f) }, { "yellow", new Color(0.98f, 0.82f, 0.15f) },
-        { "purple", new Color(0.62f, 0.30f, 0.85f) }, { "green", new Color(0.20f, 0.75f, 0.35f) },
-        { "orange", new Color(0.98f, 0.55f, 0.12f) },
+        { "white", Hex(0xeef2f8) }, { "red", Hex(0xd9363e) }, { "blue", Hex(0x3d74e6) }, { "yellow", Hex(0xf2c14e) },
+        { "purple", Hex(0x9a5bd6) }, { "green", Hex(0x2f9e5e) }, { "orange", Hex(0xf08a24) },
     };
+    static readonly Color Night = Hex(0x0c1424, 0.94f), Gold = Hex(0xf2c14e), GoldOver = Hex(0xf7d37a),
+        GoldInk = Hex(0x1d1503), Frost = Hex(0xa3b3c9), Pine = Hex(0x2f9466), Cap = Hex(0xc9a24a), Thread = Hex(0xa3b3c9, 0.6f);
+    const float GarlandH = 0.17f;   // the string of balls along the top of every card
+
+    static Color Hex(int rgb, float a = 1) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
+
+    /// <summary>A Christmas ball hanging from its pivot: a thread `drop` long (0 = none), the cap, the ball, a shine.</summary>
+    class Ornament
+    {
+        public readonly Transform Pivot;
+        readonly Ui.Rect thread, cap, ball, shine;
+
+        public Ornament(Transform parent, Material panel, int queue, string name)
+        {
+            Pivot = new GameObject("Ornament " + name).transform;
+            Pivot.SetParent(parent, false);
+            thread = Ui.Quad(Pivot, "Thread", panel, queue);
+            cap = Ui.Quad(Pivot, "Cap", panel, queue);
+            ball = Ui.Quad(Pivot, "Ball", panel, queue);
+            shine = Ui.Quad(Pivot, "Shine", panel, queue + 1);
+        }
+
+        /// <summary>d = the ball's diameter (m). The pivot is the top of the thread, or of the cap without one.</summary>
+        public void Set(float d, float drop, Color colour)
+        {
+            float capH = d * 0.2f, cy = -drop - capH - d / 2 + d * 0.06f;
+            thread.Show(drop > 0);
+            if (drop > 0) thread.Set(Mathf.Max(0.002f, d * 0.035f), drop, 0.001f, new Vector3(0, -drop / 2, 0), Thread);
+            cap.Set(d * 0.36f, capH, d * 0.04f, new Vector3(0, -drop - capH / 2, -0.0005f), Cap);
+            ball.Set(d, d, d / 2, new Vector3(0, cy, 0), colour);
+            shine.Set(d * 0.28f, d * 0.16f, d * 0.08f, new Vector3(-d * 0.18f, cy + d * 0.2f, -0.001f), new Color(1, 1, 1, 0.55f));
+            shine.T.localRotation = Quaternion.Euler(0, 0, 30);
+        }
+
+        /// <summary>Where the pivot goes so the ball's middle is at `centre` (no thread).</summary>
+        public static Vector3 PivotFor(Vector3 centre, float d) => centre + new Vector3(0, d * 0.2f + d / 2 - d * 0.06f, 0);
+
+        public void Show(bool on) => Pivot.gameObject.SetActive(on);
+    }
     static readonly Dictionary<string, string> BallDe = new Dictionary<string, string>
     {
         { "white", "weiss" }, { "red", "rot" }, { "blue", "blau" }, { "yellow", "gelb" }, { "purple", "violett" },
@@ -101,7 +142,8 @@ public class StudyGame : MonoBehaviour
 
     class Button
     {
-        public Ui.Rect Back, Swatch;
+        public Ui.Rect Back;
+        public Ornament Swatch;
         public TextMesh Label;
         public Vector3 At;
         public float W, H;
@@ -136,8 +178,13 @@ public class StudyGame : MonoBehaviour
     readonly Button[] hovered = new Button[2];
     readonly Ui.Cursor[] cursors = new Ui.Cursor[2];
     readonly List<Ui.Rect> pictures = new List<Ui.Rect>();
+    readonly List<Ornament> garland = new List<Ornament>();
+    readonly List<Ui.Rect> garlandString = new List<Ui.Rect>();
+    readonly List<(Ui.Rect r, Vector2 p, float v, float size)> flakes = new List<(Ui.Rect, Vector2, float, float)>();
+    Ornament cueBall, introBall;
     readonly List<TextMesh> pictureText = new List<TextMesh>();
-    Ui.Rect ring, dot, cue, flash;
+    Ui.Rect ring, dot, flash;
+    float snowTop, snowBottom;
     TextMesh cueText, arrow, big;
     float cardW, cardH, yaw, flashUntil;
     bool haveYaw;
@@ -181,10 +228,20 @@ public class StudyGame : MonoBehaviour
     {
         card = new GameObject("Study Card").transform;
         card.SetParent(transform, false);
-        cardBack = Ui.Quad(card, "Back", panelMaterial, 3040);
-        cardBack.Border(Ui.Edge);
+        cardBack = Ui.Quad(card, "Back", panelMaterial, 3039);
+        cardBack.Border(new Color(Frost.r, Frost.g, Frost.b, 0.18f));
+        // the seven balls on a string along the top, as on the website and the screens
+        var names = StudyLayout.All.ToArray();
+        for (int i = 0; i < names.Length; i++) garland.Add(new Ornament(card, panelMaterial, 3042, names[i]));
+        for (int i = 0; i < 12; i++) garlandString.Add(Ui.Quad(card, "String", panelMaterial, 3040));
+        var rng = new System.Random(5);
+        for (int i = 0; i < 18; i++)
+            flakes.Add((Ui.Quad(card, "Snow", panelMaterial, 3040), new Vector2((float)rng.NextDouble(), (float)rng.NextDouble()),
+                0.015f + 0.02f * (float)rng.NextDouble(), 0.005f + 0.007f * (float)rng.NextDouble()));
+        introBall = new Ornament(card, panelMaterial, 3042, "intro");
         title = Ui.Text(card, "Title", text, 76, 0.8f, TextAnchor.UpperCenter, FontStyle.Bold);
         body = Ui.Text(card, "Body", text, 54, 0.8f, TextAnchor.UpperCenter);
+        body.color = Frost;
         for (int i = 0; i < 2; i++) cursors[i] = new Ui.Cursor(card, panelMaterial);
     }
 
@@ -199,13 +256,14 @@ public class StudyGame : MonoBehaviour
         dot = Ui.Quad(hud, "Dot", panelMaterial, 3047);
         dot.Set(0.01f, 0.01f, 0.005f, new Vector3(0, 0, Distance - 0.001f), Color.white);
         // the ball to look at, above the middle
-        cue = Ui.Quad(hud, "Cue", panelMaterial, 3045);
+        cueBall = new Ornament(hud, panelMaterial, 3045, "cue");
         flash = Ui.Quad(hud, "Flash", panelMaterial, 3044);
         cueText = Ui.Text(hud, "CueText", text, 56, 0.8f, TextAnchor.MiddleLeft, FontStyle.Bold);
         cueText.transform.localPosition = new Vector3(0.09f, HudUp, Distance - 0.002f);
         arrow = Ui.Text(hud, "Arrow", text, 160, 0.8f, TextAnchor.MiddleCenter, FontStyle.Bold);
         arrow.text = "→";
         big = Ui.Text(hud, "Countdown", text, 220, 0.8f, TextAnchor.MiddleCenter, FontStyle.Bold);
+        big.color = Gold;
         big.transform.localPosition = new Vector3(0, 0.12f, Distance - 0.002f);
         // Reachy's camera centre on the video (setup): the ring the ball must sit in
         if (view != null)
@@ -214,8 +272,8 @@ public class StudyGame : MonoBehaviour
             centre.SetParent(view.transform, false);
             var r = Ui.Quad(centre, "Ring", panelMaterial, 3044);
             r.Set(0.16f, 0.16f, 0.08f, new Vector3(0, 0, 2.8f), new Color(1, 1, 1, 0));
-            r.Border(Ui.Accent, 0.012f);
-            Ui.Quad(centre, "Dot", panelMaterial, 3045).Set(0.02f, 0.02f, 0.01f, new Vector3(0, 0, 2.79f), Ui.Accent);
+            r.Border(Gold, 0.012f);
+            Ui.Quad(centre, "Dot", panelMaterial, 3045).Set(0.02f, 0.02f, 0.01f, new Vector3(0, 0, 2.79f), Gold);
         }
     }
 
@@ -265,6 +323,7 @@ public class StudyGame : MonoBehaviour
     {
         foreach (var b in buttons) { b.Used = false; b.Back.Show(false); b.Swatch.Show(false); b.Label.gameObject.SetActive(false); }
         foreach (var p in pictures) p.Show(false);
+        introBall.Show(false);
         foreach (var p in pictureText) p.gameObject.SetActive(false);
         hovered[0] = hovered[1] = null;
     }
@@ -277,7 +336,7 @@ public class StudyGame : MonoBehaviour
             b = new Button
             {
                 Back = Ui.Quad(card, "Button", panelMaterial, 3041),
-                Swatch = Ui.Quad(card, "Swatch", panelMaterial, 3042),
+                Swatch = new Ornament(card, panelMaterial, 3042, "swatch"),
                 Label = Ui.Text(card, "Label", text, 56, 0.8f, TextAnchor.MiddleCenter, FontStyle.Bold),
             };
             buttons.Add(b);
@@ -305,8 +364,9 @@ public class StudyGame : MonoBehaviour
             b.Swatch.Show(ball);
             if (ball)
             {
-                float d = h * 0.42f;
-                b.Swatch.Set(d, d, d / 2, b.At + new Vector3(-w / 2 + h * 0.4f, 0, -0.001f), BallColour[items[i].ball]);
+                float d = h * 0.5f;
+                b.Swatch.Set(d, 0, BallColour[items[i].ball]);
+                b.Swatch.Pivot.localPosition = Ornament.PivotFor(b.At + new Vector3(-w / 2 + h * 0.42f, -h * 0.04f, -0.001f), d);
                 b.Label.anchor = TextAnchor.MiddleLeft;
                 b.Label.alignment = TextAlignment.Left;
                 b.Label.transform.localPosition = b.At + new Vector3(-w / 2 + h * 0.75f, 0, -0.002f);
@@ -323,9 +383,9 @@ public class StudyGame : MonoBehaviour
 
     void Paint(Button b, bool over)
     {
-        var fill = !b.Enabled ? new Color(1, 1, 1, 0.04f) : over ? new Color(0.30f, 0.76f, 1f, 1f) : new Color(0.30f, 0.76f, 1f, 0.75f);
+        var fill = !b.Enabled ? new Color(1, 1, 1, 0.05f) : over ? GoldOver : Gold;
         b.Back.Set(b.W, b.H, Mathf.Min(b.H / 2, 0.05f), b.At, fill);
-        b.Label.color = b.Enabled ? new Color(0.04f, 0.07f, 0.12f) : new Color(1, 1, 1, 0.35f);
+        b.Label.color = b.Enabled ? GoldInk : new Color(1, 1, 1, 0.35f);
     }
 
     /// <summary>Title and text at the top of the card; returns the height they take.</summary>
@@ -336,9 +396,9 @@ public class StudyGame : MonoBehaviour
         var ts = Ui.Size(title);
         var bs = string.IsNullOrEmpty(b) ? Vector3.zero : Ui.Size(body);
         cardW = Mathf.Max(0.9f, Mathf.Max(ts.x, bs.x) + 2 * Pad);
-        title.transform.localPosition = new Vector3(0, 0, -0.002f);
-        body.transform.localPosition = new Vector3(0, -ts.y - 0.03f, -0.002f);
-        return ts.y + 0.03f + bs.y;
+        title.transform.localPosition = new Vector3(0, -GarlandH, -0.002f);
+        body.transform.localPosition = new Vector3(0, -GarlandH - ts.y - 0.03f, -0.002f);
+        return GarlandH + ts.y + 0.03f + bs.y;
     }
 
     /// <summary>The card's background around what is on it, from `top` down to `bottom` (card coordinates).</summary>
@@ -346,7 +406,10 @@ public class StudyGame : MonoBehaviour
     {
         foreach (var b in buttons.Where(x => x.Used)) cardW = Mathf.Max(cardW, 2 * Mathf.Abs(b.At.x) + b.W + 2 * Pad);
         cardH = top - bottom + 2 * Pad;
-        cardBack.Set(cardW, cardH, 0.06f, new Vector3(0, (top + bottom) / 2, 0), Ui.Glass);
+        cardBack.Set(cardW, cardH, 0.06f, new Vector3(0, (top + bottom) / 2, 0), Night);
+        LayGarland(top + Pad);
+        snowTop = top + Pad;
+        snowBottom = bottom - Pad;
     }
 
     Ui.Rect Picture(Vector3 at, float d, Color fill, Color? border = null)
@@ -420,8 +483,8 @@ public class StudyGame : MonoBehaviour
     void SetupCard()
     {
         float y = -Head("Setup",
-            T($"Schau zu einer Kugel, bis sie im blauen Ring liegt, halte still und pinche ihr Feld.\nZusatz-Verzögerung {lagMs:0} ms · Zone {rules.ZoneDeg:0}° · {rules.DwellS:0.0} s halten · nächste Nummer #{PlayerPrefs.GetInt(NumberKey, 0) + 1}",
-              $"Look at a ball until it sits in the blue ring, hold still and pinch its tile.\nExtra delay {lagMs:0} ms · zone {rules.ZoneDeg:0}° · hold {rules.DwellS:0.0} s · next number #{PlayerPrefs.GetInt(NumberKey, 0) + 1}")
+            T($"Schau zu einer Kugel, bis sie im goldenen Ring liegt, halte still und pinche ihr Feld.\nZusatz-Verzögerung {lagMs:0} ms · Zone {rules.ZoneDeg:0}° · {rules.DwellS:0.0} s halten · nächste Nummer #{PlayerPrefs.GetInt(NumberKey, 0) + 1}",
+              $"Look at a ball until it sits in the golden ring, hold still and pinch its tile.\nExtra delay {lagMs:0} ms · zone {rules.ZoneDeg:0}° · hold {rules.DwellS:0.0} s · next number #{PlayerPrefs.GetInt(NumberKey, 0) + 1}")
             + (note != "" && Time.unscaledTime < noteUntil ? $"\n<color=#f59e0b>{note}</color>" : "")) - 0.08f;
         var names = StudyLayout.All.ToArray();
         string Label(string n) => layout.Has(n)
@@ -477,7 +540,9 @@ public class StudyGame : MonoBehaviour
         Picture(new Vector3(-0.32f, y, -0.002f), 0.1f, new Color(1, 1, 1, 0), Color.white);
         Picture(new Vector3(-0.32f, y, -0.003f), 0.02f, Color.white);
         PictureText(new Vector3(-0.16f, y, -0.002f), "→", 110);
-        Picture(new Vector3(0.0f, y, -0.002f), 0.12f, BallColour["red"]);
+        introBall.Show(true);
+        introBall.Set(0.12f, 0, BallColour["red"]);
+        introBall.Pivot.localPosition = Ornament.PivotFor(new Vector3(0.0f, y, -0.002f), 0.12f);
         PictureText(new Vector3(0.16f, y, -0.002f), "→", 110);
         PictureText(new Vector3(0.33f, y, -0.002f), "ping!", 70);
         Row(y - 0.2f, 0.4f, 0.14f, (T("Los!", "Go!"), () => Begin(), true, null));
@@ -732,8 +797,52 @@ public class StudyGame : MonoBehaviour
         DrawHud(now);
     }
 
+    /// <summary>The string sags from corner to corner just under the card's top edge; the balls hang from it.</summary>
+    void LayGarland(float top)
+    {
+        float w = cardW - 0.08f, sag = 0.035f, y0 = top - 0.02f;
+        float Y(float t) => y0 - 4 * sag * t * (1 - t);
+        int n = garlandString.Count;
+        for (int i = 0; i < n; i++)
+        {
+            float t0 = (float)i / n, t1 = (float)(i + 1) / n;
+            var a = new Vector3(-w / 2 + t0 * w, Y(t0), -0.001f);
+            var b = new Vector3(-w / 2 + t1 * w, Y(t1), -0.001f);
+            var seg = garlandString[i];
+            seg.Set((b - a).magnitude + 0.002f, 0.003f, 0.0015f, (a + b) / 2, Thread);
+            seg.T.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg);
+        }
+        float[] drops = { 0.03f, 0.055f, 0.022f, 0.06f, 0.026f, 0.048f, 0.034f };
+        var names = StudyLayout.All.ToArray();
+        for (int i = 0; i < garland.Count; i++)
+        {
+            float t = (i + 1f) / (garland.Count + 1);
+            garland[i].Pivot.localPosition = new Vector3(-w / 2 + t * w, Y(t), -0.002f);
+            garland[i].Set(0.05f, drops[i], BallColour[names[i]]);
+        }
+    }
+
+    /// <summary>The balls sway a little and a little snow falls on the card (only while a card is up, never in a round).</summary>
+    void AnimateCard()
+    {
+        float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
+        for (int i = 0; i < garland.Count; i++)
+            garland[i].Pivot.localRotation = Quaternion.Euler(0, 0, 3f * Mathf.Sin(now * (0.9f + 0.17f * i) + i * 1.7f));
+        for (int i = 0; i < flakes.Count; i++)
+        {
+            var f = flakes[i];
+            f.p.y -= f.v * dt / Mathf.Max(0.1f, snowTop - snowBottom);
+            if (f.p.y < 0) { f.p.y = 1; f.p.x = UnityEngine.Random.value; }
+            float x = (f.p.x - 0.5f) * (cardW - 0.06f) + 0.01f * Mathf.Sin(now * 0.8f + i);
+            float y = snowBottom + f.p.y * (snowTop - snowBottom - GarlandH);
+            f.r.Set(f.size, f.size, f.size / 2, new Vector3(x, y, -0.0008f), new Color(1, 1, 1, 0.35f));
+            flakes[i] = f;
+        }
+    }
+
     void PlaceCard()
     {
+        AnimateCard();
         float headYaw = head.localEulerAngles.y;
         if (!haveYaw) { yaw = headYaw; haveYaw = true; }
         yaw = Mathf.LerpAngle(yaw, headYaw, 1 - Mathf.Exp(-Time.unscaledDeltaTime * FollowRate));
@@ -767,7 +876,7 @@ public class StudyGame : MonoBehaviour
         bool running = phase != Phase.Setup;
         bool counting = phase == Phase.Countdown;
         bool cueing = running && !counting && round != null && !round.Done;
-        cue.Show(cueing);
+        cueBall.Show(cueing);
         flash.Show(cueing && Time.unscaledTime < flashUntil);
         cueText.gameObject.SetActive(running && !counting);
         big.gameObject.SetActive(counting);
@@ -779,9 +888,9 @@ public class StudyGame : MonoBehaviour
         float d = 0.11f;
         var colour = BallColour.TryGetValue(target.Name, out var c) ? c : Color.white;
         float pulse = 1 + 0.06f * Mathf.Sin(Time.unscaledTime * 6f);
-        cue.Set(d * pulse, d * pulse, d * pulse / 2, new Vector3(0, HudUp, Distance), colour);
-        cue.Border(new Color(1, 1, 1, 0.9f), 0.006f);
-        flash.Set(d * 1.6f, d * 1.6f, d * 0.8f, new Vector3(0, HudUp, Distance + 0.001f), new Color(0.3f, 0.95f, 0.5f, 0.6f));
+        cueBall.Set(d * pulse, 0, colour);
+        cueBall.Pivot.localPosition = Ornament.PivotFor(new Vector3(0, HudUp, Distance), d * pulse);
+        flash.Set(d * 1.7f, d * 1.7f, d * 0.85f, new Vector3(0, HudUp, Distance + 0.001f), new Color(Pine.r, Pine.g, Pine.b, 0.75f));
         string where = phase == Phase.Home ? T("Start", "Start")
             : phase == Phase.Practice ? T($"Probe {round.Index + 1}/{round.Count}", $"Practice {round.Index + 1}/{round.Count}")
             : $"{round.Index + 1}/{round.Count}";

@@ -1,59 +1,60 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="xmas">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reachy · Bring Reachy deine Sprache bei</title>
+<link rel="stylesheet" href="../../xr-client/pages/xmas/xmas.css">
 <style>
   /* The poster study's language station (docs/study.md): a visitor says one sentence to Reachy in their own
-     language, sees what Reachy understood and the translation, and says with one tap whether it was right. Talks to
+     language, sees what Reachy understood and the translation, and says with one tap whether it was right. The
+     Christmas look shared with the leaderboard, the website and the headset game (xr-client/pages/xmas/). Talks to
      the caption backend (captions.py: caption, level; study.py: lang_rating, lang_board). */
-  :root {
-    --bg: #0e1116; --bg2: #12161d; --card: #1b2029; --line: #2a303b;
-    --ink: #f4f5f7; --soft: #aab1bd; --dim: #7b8494;
-    --accent: #4cc3ff; --accent-ink: #0b1220; --warm: #ff9500; --good: #4ade80; --bad: #e5484d;
-    color-scheme: dark;
-  }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
-    margin: 0; background: radial-gradient(1100px 700px at 10% -10%, #2a2340 0%, var(--bg) 60%); color: var(--ink);
+    margin: 0; background: radial-gradient(1200px 700px at 50% -20%, #1a2c4c 0%, var(--x-night) 62%); color: var(--x-snow);
     font: 2.1vh/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased; overflow: hidden;
-    display: grid; grid-template-rows: auto 1fr auto; gap: 2.5vh; padding: 4vh 4vw;
+    display: grid; grid-template-rows: auto auto 1fr auto; gap: 2vh; padding: 0 4vw 3.5vh;
   }
-  h1 { margin: 0; font-size: 6.4vh; line-height: 1.05; letter-spacing: -0.02em; min-height: 2.1em; transition: opacity .4s; }
-  h1 .lang { color: var(--dim); font-size: 2.4vh; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; display: block; margin-bottom: 0.8vh; }
+  body > * { position: relative; z-index: 1; }
+  .garland { margin: 0 -4vw -3vh; height: 14vh; }
+  .garland svg { height: 14vh; width: 100%; }
+  h1 { margin: 0; font-size: 6.2vh; line-height: 1.05; letter-spacing: -0.02em; min-height: 2.15em; transition: opacity .4s; }
+  h1 .lang { display: block; color: var(--x-frost); font-size: 2.4vh; font-weight: 600; margin-bottom: 0.8vh; letter-spacing: 0; }
   main { display: grid; grid-template-columns: 1.4fr 1fr; gap: 3vw; min-height: 0; }
-  .card { background: color-mix(in srgb, var(--card) 85%, transparent); border: 1px solid var(--line); border-radius: 2.4vh;
+  .card { background: color-mix(in srgb, var(--x-panel) 88%, transparent); border: 1px solid var(--x-line); border-radius: 2.4vh;
           padding: 3vh 2.5vw; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
-  h2 { margin: 0 0 2vh; font-size: 2.4vh; text-transform: uppercase; letter-spacing: 0.12em; color: var(--dim); }
-  .heard { font-size: 2.8vh; color: var(--accent); font-weight: 700; }
+  h2 { margin: 0 0 1.6vh; font-size: 2.6vh; font-weight: 600; color: var(--x-frost); }
+  .heard { font-size: 2.8vh; color: var(--x-gold); font-weight: 700; }
   .said { font-size: 4.6vh; line-height: 1.25; margin: 1.5vh 0; min-height: 3em; }
-  .said.live { font-style: italic; color: var(--soft); }
-  .tr { font-size: 3.4vh; color: var(--soft); min-height: 2.5em; }
-  .tr b { color: var(--ink); font-weight: 600; }
-  .ask { margin-top: auto; font-size: 2.6vh; color: var(--soft); }
+  .said.live { font-style: italic; color: var(--x-frost); }
+  .tr { font-size: 3.4vh; color: var(--x-frost); min-height: 2.5em; }
+  .tr b { color: var(--x-snow); font-weight: 600; }
+  .ask { margin-top: auto; font-size: 2.6vh; color: var(--x-frost); }
   .buttons { display: flex; gap: 2vw; margin-top: 1.5vh; }
   button { flex: 1; font: inherit; font-size: 3.4vh; font-weight: 800; padding: 2.4vh 1vw; border-radius: 2vh; border: 0;
-           cursor: pointer; color: var(--accent-ink); }
-  button.ok { background: var(--good); } button.no { background: var(--bad); color: #fff; }
+           cursor: pointer; color: #fff; }
+  button.ok { background: var(--x-pine); } button.no { background: var(--x-holly); }
   button:disabled { opacity: 0.25; cursor: default; }
-  .thanks { color: var(--good); font-size: 2.6vh; height: 3.6vh; margin-top: 1vh; }
-  .total { font-size: 2.6vh; color: var(--soft); }
-  .total b { display: block; font-size: 9vh; line-height: 1; color: var(--ink); }
+  button:focus-visible { outline: 3px solid var(--x-gold); outline-offset: 3px; }
+  .thanks { color: var(--x-gold); font-size: 2.6vh; height: 3.6vh; margin-top: 1vh; }
+  .total { font-size: 2.6vh; color: var(--x-frost); }
+  .total b { display: block; font-size: 9vh; line-height: 1; color: var(--x-gold); font-variant-numeric: tabular-nums; }
   .wall { display: flex; flex-wrap: wrap; gap: 1vh; margin-top: 2.5vh; align-content: flex-start; overflow: hidden; }
-  .wall span { background: var(--bg2); border: 1px solid var(--line); border-radius: 99px; padding: 0.7vh 1.4vw; font-size: 2.4vh; }
-  .wall span small { color: var(--dim); margin-left: 0.5vw; }
-  .wall span.new { border-color: var(--accent); animation: pop .8s ease-out; }
-  @keyframes pop { from { transform: scale(1.4); background: color-mix(in srgb, var(--accent) 40%, var(--bg2)); } }
-  footer { display: flex; justify-content: space-between; color: var(--dim); font-size: 1.8vh; }
-  .dot { display: inline-block; width: 1vh; height: 1vh; border-radius: 50%; background: var(--dim); margin-right: 0.6vw; }
-  .on .dot { background: var(--good); }
+  .wall span { background: var(--x-night2); border: 1px solid var(--x-line); border-radius: 99px; padding: 0.7vh 1.4vw; font-size: 2.4vh; }
+  .wall span small { color: var(--x-dim); margin-left: 0.5vw; }
+  .wall span.new { border-color: var(--x-gold); animation: pop .8s ease-out; }
+  @keyframes pop { from { transform: scale(1.4); background: color-mix(in srgb, var(--x-gold) 35%, var(--x-night2)); } }
+  footer { display: flex; justify-content: space-between; color: var(--x-dim); font-size: 1.8vh; }
+  .dot { display: inline-block; width: 1vh; height: 1vh; border-radius: 50%; background: var(--x-dim); margin-right: 0.6vw; }
+  .on .dot { background: var(--x-pine); }
   @media (prefers-reduced-motion: reduce) { .wall span.new { animation: none; } h1 { transition: none; } }
 </style>
 </head>
-<body>
+<body data-snow>
+<div class="garland" data-garland data-height="150" data-sag="26" data-radius="22"></div>
 <h1 id="prompt"></h1>
 <main>
   <section class="card">
@@ -77,6 +78,7 @@
   <span id="status"><span class="dot"></span><span id="statusText"></span></span>
   <span id="noise"></span>
 </footer>
+<script src="../../xr-client/pages/xmas/xmas.js"></script>
 <script>
 // ?ws=ws://localhost:8766 (the caption backend; a second one only for this station: ws://localhost:8767),
 // ?target=en (only with that second backend: sets its translation language, which is the headset's otherwise),
@@ -115,8 +117,8 @@ function named(code) {
 
 $("lastTitle").textContent = T("Reachy hat gehört", "Reachy heard");
 $("ask").textContent = T("Hat Reachy dich richtig verstanden?", "Did Reachy understand you correctly?");
-$("ok").textContent = T("✓ Ja, stimmt", "✓ Yes, right");
-$("no").textContent = T("✗ Nein", "✗ No");
+$("ok").textContent = T("Ja, stimmt", "Yes, right");
+$("no").textContent = T("Nein, falsch", "No, wrong");
 $("langLabel").textContent = T("Sprachen heute gehört und bewertet", "languages heard and rated today");
 
 let socket, session = "", latest = null, rated = new Set(), levels = [], floorDb = null, known = new Set();
@@ -163,7 +165,7 @@ function show() {
   const canRate = c && c.final && !rated.has(c.id) && c.lang;
   $("ok").disabled = $("no").disabled = !canRate;
   if (!c) { $("heard").textContent = ""; $("said").textContent = "…"; $("tr").textContent = ""; return; }
-  $("heard").textContent = c.lang ? `🌐 ${native(c.lang)}${c.lang !== UI ? " · " + named(c.lang) : ""}` : "";
+  $("heard").textContent = c.lang ? `${native(c.lang)}${c.lang !== UI ? ` (${named(c.lang)})` : ""}` : "";
   $("said").textContent = c.text;
   $("said").className = "said" + (c.final ? "" : " live");
   $("said").dir = c.lang === "ar" || c.lang === "he" || c.lang === "fa" ? "rtl" : "ltr";
@@ -176,8 +178,8 @@ function level(m) {
   floorDb = m.floor_db;
   levels.push([m.t, m.db]);
   while (levels.length > 120) levels.shift();
-  $("noise").textContent = T(`Hallenlärm ${m.floor_db.toFixed(0)} dBFS · jetzt ${m.db.toFixed(0)}`,
-                             `Hall noise ${m.floor_db.toFixed(0)} dBFS · now ${m.db.toFixed(0)}`);
+  $("noise").textContent = T(`Hallenlärm ${m.floor_db.toFixed(0)} dBFS, gerade ${m.db.toFixed(0)}`,
+                             `Hall noise ${m.floor_db.toFixed(0)} dBFS, now ${m.db.toFixed(0)}`);
 }
 
 function rate(ok) {

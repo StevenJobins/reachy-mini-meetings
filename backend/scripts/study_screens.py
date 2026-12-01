@@ -1,6 +1,7 @@
 """The poster study's two screens (docs/study.md) on this laptop: the leaderboard with the QR code and the language
-station. Serves backend/study/ on http://127.0.0.1:8077 and opens both pages in the browser; they talk to the
-caption backend (reachy-captions or the Mac app) on ws://localhost:8766 themselves.
+station. Serves this checkout on http://127.0.0.1:8077 (the pages use backend/study/ and the Christmas look in
+xr-client/pages/xmas/) and opens both pages in the browser; they talk to the caption backend (reachy-captions or the
+Mac app) on ws://localhost:8766 themselves.
 
     python3 backend/scripts/study_screens.py                 # both pages
     python3 backend/scripts/study_screens.py --no-open       # only serve
@@ -18,7 +19,7 @@ import webbrowser
 from pathlib import Path
 from urllib.parse import urlencode
 
-PAGES = Path(__file__).resolve().parent.parent / "study"
+ROOT = Path(__file__).resolve().parents[2]   # the checkout: backend/study/ and xr-client/pages/xmas/
 
 
 def main() -> None:
@@ -31,16 +32,16 @@ def main() -> None:
     ap.add_argument("--no-open", action="store_true")
     args = ap.parse_args()
 
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(PAGES))
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{args.port}"
     common = {"lang": args.lang} if args.lang else {}
-    board = f"{base}/board.html?{urlencode({'ws': args.ws, **common})}"
+    board = f"{base}/backend/study/board.html?{urlencode({'ws': args.ws, **common})}"
     station = {"ws": args.languages_ws or args.ws, **common}
     if args.target:
         station["target"] = args.target
-    languages = f"{base}/languages.html?{urlencode(station)}"
+    languages = f"{base}/backend/study/languages.html?{urlencode(station)}"
     print(f"Leaderboard:       {board}\nLanguage station:  {languages}\nCtrl-C to stop.")
     if not args.no_open:
         webbrowser.open(board)

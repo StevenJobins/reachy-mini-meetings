@@ -54,6 +54,17 @@ precise?** Pointing at a target is where latency hurts most: you overshoot, corr
 | Leaderboard with QR, language station | `backend/study/board.html`, `backend/study/languages.html`, served by `backend/scripts/study_screens.py` |
 | The visitor's result on their phone | `xr-client/pages/study/index.html` (GitHub Pages, after a merge to `main`; the result is in the address after `#`, nothing is stored) |
 | Numbers and figures for the report | `backend/scripts/analyze_study.py` |
+| The Christmas look of all of it | `xr-client/pages/xmas/xmas.css` (colours), `xmas.js` (the string of balls, snow); the headset draws the same in `StudyGame.cs` |
+
+## One Christmas look
+
+Everything the visitors see has the same look (decided 2026-12-01): the headset game, the leaderboard, the language
+station, the result card on the phone and the project website. Night blue, snow-white text, gold for what can be
+pressed, a little snow, and as the one thing that stands out: the seven balls of the challenge on a string, in the
+game's colours (white, red, blue, yellow, purple, green, orange), along the top of every card and page. The colours are
+in `xr-client/pages/xmas/xmas.css`; `StudyGame.cs` uses the same values. The website shows it only from 1 December
+to 6 January (`?xmas=0` / `?xmas=1` to see it without / with it), with two balls on Reachy's antennas and gold
+instead of blue; the study's pages always. Reachy itself in Christmas clothes: the robot's own skins, not software.
 
 ## Setup at the poster
 
@@ -87,8 +98,8 @@ $ADB shell am start -n ch.ethz.reachymeetings/com.unity3d.player.UnityPlayerGame
 
 Do the guided tour once before (or skip it): the study waits while it is open.
 
-**Teach the balls** (once, and again whenever something moved): on the start card, *Setup*. A blue ring marks Reachy's
-camera centre on the video. Look at a ball until it sits in the ring, hold still, pinch its tile: the measured head
+**Teach the balls** (once, and again whenever something moved): on the start card, *Setup*. A golden ring marks
+Reachy's camera centre on the video. Look at a ball until it sits in the ring, hold still, pinch its tile: the measured head
 pose is stored (refused with *Hold still* while the head moves more than 1° in 0.5 s). The places are on the headset
 and go with every result to the laptop.
 
@@ -97,6 +108,8 @@ and go with every result to the laptop.
 ```bash
 python3 backend/scripts/study_screens.py
 ```
+
+(It serves this checkout on 127.0.0.1 only, so the pages find the Christmas files in `xr-client/pages/xmas/`.)
 
 - **Leaderboard** (`board.html`): today's top 10, the last player's time, place and a QR code to their result. Click a
   row to type a name (first names or nicknames only).
