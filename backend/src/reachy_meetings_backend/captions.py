@@ -35,6 +35,8 @@ Protocol (server -> headset, one JSON per message; keep in sync with xr-client):
   vad      {"speaking": bool, "doa_deg": float | null, "azimuth_deg": float | null, "t": s}   instantly from
            the neural VAD (~0.1 s), long before any text: sent when speech starts/ends and every 0.25 s while it
            lasts; directions = the mic over the last second (headset: "someone is speaking over there")
+  study_saved, study_board, lang_board, level   the poster study (study.py): a result was kept, the leaderboard,
+           the language station's counts, and the room loudness once a second; headsets other than the study ignore them
   binary   the room audio itself: int16 little-endian PCM, 16 kHz mono, ~40 ms per frame. The robot's own
            WebRTC audio drops ~55 % of the sound (daemon bug, 0 packets lost); the page plays this instead.
            Between utterances it is turned down by --pause-db (noise gate driven by the neural VAD).
@@ -54,6 +56,7 @@ room lately) and the bubble language (caption translations, notes; default --tar
 every (re)connect, applies to everyone connected;
 {"type": "log", "lines": [str]} appends the page's log to ~/Library/Logs/reachy-headset.log;
 {"type": "new_meeting"} drops the transcript and the notes (summary.py; also after 20 min without speech);
+{"type": "study_result" | "study_board_request" | "study_name" | "lang_rating", ...} = the poster study (study.py);
 {"type": "time", "id": any} -> {"type": "time", "id", "t": server wall clock in ms}, answered at once: clock sync
 for the latency test across devices (QR shown on one computer, decoded in the headset, xr-client/pages/qr.html);
 {"type": "depth", "id": str, "w": int, "h": int, "jpeg": base64} = a room-scan frame: answered (to that client
@@ -100,6 +103,7 @@ import websockets
 from .depth import DepthEstimator
 from .segmenter import Segment, Segmenter, SegmenterCfg
 from .stt import AUTO
+from .study import DEFAULT_DIR as DEFAULT_STUDY_DIR
 
 log = logging.getLogger("reachy_captions")
 
@@ -356,6 +360,10 @@ class CaptionServer:
         if self.clients:
             websockets.broadcast(self.clients, json.dumps({"type": "people", "people": people, "t": round(t, 3)}))
 
+    def broadcast(self, payload: dict) -> None:
+        if self.clients:
+            websockets.broadcast(self.clients, json.dumps(payload))
+
     def send_me(self, me: dict) -> None:
         websockets.broadcast(self.clients, json.dumps({"type": "me", **me}))
 
@@ -420,6 +428,12 @@ class Pipeline:
 
             self.doa = DoaTracker(args.daemon)
         self.gate = NoiseGate(args.pause_db) if args.pause_db < 0 else None
+        # The poster study (study.py): results from the headset game, the leaderboard, the language station
+        from .study import LevelMeter, StudyStore
+
+        study_dir = getattr(args, "study_dir", "none")   # scripts that build their own args have none
+        self.study = StudyStore(Path(study_dir)) if study_dir != "none" else None
+        self.level = LevelMeter()
         # The remote user's voice -> meeting language -> Reachy's speaker (voice.py)
         self.voice = None
         self.me_segmenter = None
@@ -658,6 +672,11 @@ class Pipeline:
             self.summarizer.add(cap)
 
     def _client_message(self, msg: dict) -> None:
+        kind = msg.get("type")
+        if self.study and isinstance(kind, str) and (kind.startswith("study_") or kind == "lang_rating"):
+            for out in self.study.handle(msg):   # the poster study: results, leaderboard, language station
+                self.server.broadcast(out)
+            return
         if msg.get("type") == "log" and isinstance(msg.get("lines"), list):
             with HEADSET_LOG.open("a") as f:
                 f.writelines(f"{line}\n" for line in msg["lines"] if isinstance(line, str))
@@ -906,6 +925,9 @@ class Pipeline:
                 chunk = await asyncio.wait_for(chunks.get(), 0.5)
             except asyncio.TimeoutError:
                 continue
+            level = self.level.push(chunk, time.time())   # before the noise gate: how loud the room really is
+            if level:
+                self.server.broadcast(level)
             if chunks.qsize() > 25 and time.time() - lag_logged > 5:   # > 1 s of audio waiting
                 lag_logged = time.time()
                 log.warning("Audio processing %.1f s behind", chunks.qsize() * len(chunk) / 16000)
@@ -1022,6 +1044,8 @@ def cli() -> None:
     ap.add_argument("--require-mic", action="store_true",
                     help="exit if the --mic device is missing instead of using the default mic (autostart)")
     # localhost by default: 0.0.0.0 without --lan-secret gave anyone on the Wi-Fi the room audio without any sign-in
+    ap.add_argument("--study-dir", default=DEFAULT_STUDY_DIR,
+                    help="where the poster study keeps its results (study.py, docs/study.md); 'none' = off")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--lan-secret", default=os.environ.get("REACHY_LAN_SECRET", ""),
                     help="clients on other machines must send this first (Unity app); use with --host 0.0.0.0")

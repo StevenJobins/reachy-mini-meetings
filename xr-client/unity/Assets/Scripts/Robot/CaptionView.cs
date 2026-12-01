@@ -129,9 +129,14 @@ public class CaptionView : MonoBehaviour
         Status = backend == null ? "" : $"subtitles {lines.Count(l => !l.Live)}  faces {(faces < 0 ? "?" : faces.ToString())}  {bubbles?.Status}";
     }
 
+    /// <summary>A message from the backend that the subtitles do not use, with its type (the poster study's answers,
+    /// StudyGame). Only one reader may take the backend's queue: this one.</summary>
+    public static event Action<string, string> Other;
+
     void Handle(string json, double now)
     {
-        switch (JsonUtility.FromJson<TypeMsg>(json).type)
+        var type = JsonUtility.FromJson<TypeMsg>(json).type;
+        switch (type)
         {
             case "hello":
                 clockOffsetS = WallS() - JsonUtility.FromJson<HelloMsg>(json).t;
@@ -161,6 +166,9 @@ public class CaptionView : MonoBehaviour
                 break;
             case "summary":   // meeting notes; the latest also comes right after hello
                 if (notes != null) notes.Show(JsonUtility.FromJson<NotesPanel.SummaryMsg>(json));
+                break;
+            default:
+                Other?.Invoke(type, json);
                 break;
         }
     }

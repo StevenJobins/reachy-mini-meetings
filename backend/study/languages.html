@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reachy · Bring Reachy deine Sprache bei</title>
+<style>
+  /* The poster study's language station (docs/study.md): a visitor says one sentence to Reachy in their own
+     language, sees what Reachy understood and the translation, and says with one tap whether it was right. Talks to
+     the caption backend (captions.py: caption, level; study.py: lang_rating, lang_board). */
+  :root {
+    --bg: #0e1116; --bg2: #12161d; --card: #1b2029; --line: #2a303b;
+    --ink: #f4f5f7; --soft: #aab1bd; --dim: #7b8494;
+    --accent: #4cc3ff; --accent-ink: #0b1220; --warm: #ff9500; --good: #4ade80; --bad: #e5484d;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: radial-gradient(1100px 700px at 10% -10%, #2a2340 0%, var(--bg) 60%); color: var(--ink);
+    font: 2.1vh/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+    display: grid; grid-template-rows: auto 1fr auto; gap: 2.5vh; padding: 4vh 4vw;
+  }
+  h1 { margin: 0; font-size: 6.4vh; line-height: 1.05; letter-spacing: -0.02em; min-height: 2.1em; transition: opacity .4s; }
+  h1 .lang { color: var(--dim); font-size: 2.4vh; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; display: block; margin-bottom: 0.8vh; }
+  main { display: grid; grid-template-columns: 1.4fr 1fr; gap: 3vw; min-height: 0; }
+  .card { background: color-mix(in srgb, var(--card) 85%, transparent); border: 1px solid var(--line); border-radius: 2.4vh;
+          padding: 3vh 2.5vw; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  h2 { margin: 0 0 2vh; font-size: 2.4vh; text-transform: uppercase; letter-spacing: 0.12em; color: var(--dim); }
+  .heard { font-size: 2.8vh; color: var(--accent); font-weight: 700; }
+  .said { font-size: 4.6vh; line-height: 1.25; margin: 1.5vh 0; min-height: 3em; }
+  .said.live { font-style: italic; color: var(--soft); }
+  .tr { font-size: 3.4vh; color: var(--soft); min-height: 2.5em; }
+  .tr b { color: var(--ink); font-weight: 600; }
+  .ask { margin-top: auto; font-size: 2.6vh; color: var(--soft); }
+  .buttons { display: flex; gap: 2vw; margin-top: 1.5vh; }
+  button { flex: 1; font: inherit; font-size: 3.4vh; font-weight: 800; padding: 2.4vh 1vw; border-radius: 2vh; border: 0;
+           cursor: pointer; color: var(--accent-ink); }
+  button.ok { background: var(--good); } button.no { background: var(--bad); color: #fff; }
+  button:disabled { opacity: 0.25; cursor: default; }
+  .thanks { color: var(--good); font-size: 2.6vh; height: 3.6vh; margin-top: 1vh; }
+  .total { font-size: 2.6vh; color: var(--soft); }
+  .total b { display: block; font-size: 9vh; line-height: 1; color: var(--ink); }
+  .wall { display: flex; flex-wrap: wrap; gap: 1vh; margin-top: 2.5vh; align-content: flex-start; overflow: hidden; }
+  .wall span { background: var(--bg2); border: 1px solid var(--line); border-radius: 99px; padding: 0.7vh 1.4vw; font-size: 2.4vh; }
+  .wall span small { color: var(--dim); margin-left: 0.5vw; }
+  .wall span.new { border-color: var(--accent); animation: pop .8s ease-out; }
+  @keyframes pop { from { transform: scale(1.4); background: color-mix(in srgb, var(--accent) 40%, var(--bg2)); } }
+  footer { display: flex; justify-content: space-between; color: var(--dim); font-size: 1.8vh; }
+  .dot { display: inline-block; width: 1vh; height: 1vh; border-radius: 50%; background: var(--dim); margin-right: 0.6vw; }
+  .on .dot { background: var(--good); }
+  @media (prefers-reduced-motion: reduce) { .wall span.new { animation: none; } h1 { transition: none; } }
+</style>
+</head>
+<body>
+<h1 id="prompt"></h1>
+<main>
+  <section class="card">
+    <h2 id="lastTitle"></h2>
+    <div class="heard" id="heard"></div>
+    <div class="said" id="said"></div>
+    <div class="tr" id="tr"></div>
+    <div class="ask" id="ask"></div>
+    <div class="buttons">
+      <button class="ok" id="ok" disabled></button>
+      <button class="no" id="no" disabled></button>
+    </div>
+    <div class="thanks" id="thanks"></div>
+  </section>
+  <section class="card">
+    <div class="total"><b id="langCount">0</b><span id="langLabel"></span></div>
+    <div class="wall" id="wall"></div>
+  </section>
+</main>
+<footer>
+  <span id="status"><span class="dot"></span><span id="statusText"></span></span>
+  <span id="noise"></span>
+</footer>
+<script>
+// ?ws=ws://localhost:8766 (the caption backend; a second one only for this station: ws://localhost:8767),
+// ?target=en (only with that second backend: sets its translation language, which is the headset's otherwise),
+// ?lang=de|en for this page's own words. Keys: Y / → = right, N / ← = wrong.
+const q = new URLSearchParams(location.search);
+const WS = q.get("ws") || "ws://localhost:8766";
+const TARGET = q.get("target");
+const de = (q.get("lang") || (navigator.language.startsWith("de") ? "de" : "en")) === "de";
+const T = (d, e) => de ? d : e;
+const $ = id => document.getElementById(id);
+const UI = de ? "de" : "en";
+
+// "Say a sentence to Reachy in your language", in turn in many languages
+const PROMPTS = [
+  ["de", "Sag Reachy einen Satz in deiner Sprache."], ["en", "Say a sentence to Reachy in your language."],
+  ["fr", "Dis une phrase à Reachy dans ta langue."], ["it", "Di' una frase a Reachy nella tua lingua."],
+  ["es", "Dile una frase a Reachy en tu idioma."], ["pt", "Diga uma frase ao Reachy na sua língua."],
+  ["nl", "Zeg een zin tegen Reachy in jouw taal."], ["tr", "Reachy'ye kendi dilinde bir cümle söyle."],
+  ["zh", "用你的语言对 Reachy 说一句话。"], ["ja", "あなたの言葉で Reachy に一言話しかけて。"],
+  ["hi", "Reachy से अपनी भाषा में एक वाक्य कहो।"], ["ar", "قل جملة لـ Reachy بلغتك."],
+];
+let promptAt = 0;
+function nextPrompt() {
+  const [code, text] = PROMPTS[promptAt++ % PROMPTS.length];
+  const h = $("prompt");
+  h.style.opacity = 0;
+  setTimeout(() => { h.innerHTML = `<span class="lang">${native(code)}</span>${text}`; h.dir = code === "ar" ? "rtl" : "ltr"; h.style.opacity = 1; }, 400);
+}
+
+function native(code) {
+  try { return new Intl.DisplayNames([code], { type: "language" }).of(code); } catch { return code; }
+}
+function named(code) {
+  try { return new Intl.DisplayNames([UI], { type: "language" }).of(code); } catch { return code; }
+}
+
+$("lastTitle").textContent = T("Reachy hat gehört", "Reachy heard");
+$("ask").textContent = T("Hat Reachy dich richtig verstanden?", "Did Reachy understand you correctly?");
+$("ok").textContent = T("✓ Ja, stimmt", "✓ Yes, right");
+$("no").textContent = T("✗ Nein", "✗ No");
+$("langLabel").textContent = T("Sprachen heute gehört und bewertet", "languages heard and rated today");
+
+let socket, session = "", latest = null, rated = new Set(), levels = [], floorDb = null, known = new Set();
+const captions = new Map();   // id -> the newest caption message
+
+function connect() {
+  setStatus(false);
+  socket = new WebSocket(WS);
+  socket.binaryType = "arraybuffer";   // the room sound comes too; not used here
+  socket.onopen = () => {
+    setStatus(true);
+    if (TARGET) socket.send(JSON.stringify({ type: "lang", target: TARGET }));
+    socket.send(JSON.stringify({ type: "study_board_request" }));
+  };
+  socket.onmessage = e => {
+    if (typeof e.data !== "string") return;
+    const m = JSON.parse(e.data);
+    if (m.type === "hello") {
+      if (m.session !== session) { captions.clear(); rated.clear(); latest = null; show(); }   // ids start again
+      session = m.session || "";
+    }
+    else if (m.type === "caption") caption(m);
+    else if (m.type === "level") level(m);
+    else if (m.type === "lang_board") wall(m);
+  };
+  socket.onclose = () => { setStatus(false); setTimeout(connect, 2000); };
+}
+
+function setStatus(on) {
+  $("status").className = on ? "on" : "";
+  $("statusText").textContent = on ? T("verbunden mit Reachy", "connected to Reachy") : T("verbinde …", "connecting …");
+}
+
+function caption(c) {
+  if (c.final && !c.text) { captions.delete(c.id); if (latest && latest.id === c.id) latest = null; return show(); }
+  if (c.final && c.t_end && Date.now() / 1000 - c.t_end > 60) return;   // replayed history from before this page
+  captions.set(c.id, c);
+  if (!latest || c.id >= latest.id) latest = c;
+  show();
+}
+
+function show() {
+  const c = latest;
+  const canRate = c && c.final && !rated.has(c.id) && c.lang;
+  $("ok").disabled = $("no").disabled = !canRate;
+  if (!c) { $("heard").textContent = ""; $("said").textContent = "…"; $("tr").textContent = ""; return; }
+  $("heard").textContent = c.lang ? `🌐 ${native(c.lang)}${c.lang !== UI ? " · " + named(c.lang) : ""}` : "";
+  $("said").textContent = c.text;
+  $("said").className = "said" + (c.final ? "" : " live");
+  $("said").dir = c.lang === "ar" || c.lang === "he" || c.lang === "fa" ? "rtl" : "ltr";
+  $("tr").innerHTML = c.translation && c.translation !== c.text
+    ? `→ ${escape(named(c.target || "en"))}: <b>${escape(c.translation)}</b>`
+    : c.translating ? T("übersetze …", "translating …") : "";
+}
+
+function level(m) {
+  floorDb = m.floor_db;
+  levels.push([m.t, m.db]);
+  while (levels.length > 120) levels.shift();
+  $("noise").textContent = T(`Hallenlärm ${m.floor_db.toFixed(0)} dBFS · jetzt ${m.db.toFixed(0)}`,
+                             `Hall noise ${m.floor_db.toFixed(0)} dBFS · now ${m.db.toFixed(0)}`);
+}
+
+function rate(ok) {
+  const c = latest;
+  if (!c || !c.final || rated.has(c.id) || !c.lang) return;
+  rated.add(c.id);
+  // the loudest second while they spoke, and the hall's noise floor then
+  const during = levels.filter(([t]) => t >= c.t_start - 0.5 && t <= c.t_end + 1).map(([, db]) => db);
+  socket.send(JSON.stringify({
+    type: "lang_rating", caption_id: c.id, session, lang: c.lang, text: c.text, translation: c.translation || "",
+    target: c.target || "", ok, noise_db: floorDb, speech_db: during.length ? Math.max(...during) : null,
+    t_start: c.t_start, t_end: c.t_end,
+  }));
+  $("thanks").textContent = ok ? T("Danke! Reachy freut sich.", "Thanks! Reachy is happy.") : T("Danke! Das hilft uns.", "Thanks! That helps us.");
+  setTimeout(() => $("thanks").textContent = "", 3000);
+  show();
+}
+
+function wall(m) {
+  const langs = Object.entries(m.languages).sort((a, b) => b[1].n - a[1].n);
+  $("langCount").textContent = langs.length;
+  $("wall").innerHTML = "";
+  for (const [code, s] of langs) {
+    const span = document.createElement("span");
+    span.innerHTML = `<bdi>${escape(native(code))}</bdi><small>${s.n}</small>`;
+    if (!known.has(code) && known.size) span.className = "new";
+    $("wall").appendChild(span);
+  }
+  known = new Set(langs.map(([code]) => code)).add("");
+}
+
+function escape(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+$("ok").onclick = () => rate(true);
+$("no").onclick = () => rate(false);
+addEventListener("keydown", e => {
+  if (e.key === "y" || e.key === "j" || e.key === "ArrowRight") rate(true);
+  if (e.key === "n" || e.key === "ArrowLeft") rate(false);
+});
+nextPrompt();
+setInterval(nextPrompt, 4000);
+show();
+connect();
+</script>
+</body>
+</html>

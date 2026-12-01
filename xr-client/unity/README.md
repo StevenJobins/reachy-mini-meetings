@@ -279,6 +279,13 @@ $ADB shell screenrecord --time-limit 60 --size 2176x2176 --bit-rate 60000000 /sd
 
 The video starts at a low bitrate and takes about 10 s to reach full quality, so the first scan stops look blocky.
 
+## Poster study
+
+`-e study on` on the `am start` line turns the app into the Reachy challenge for the poster session (`StudyGame.cs`,
+rules in `Pose/Study.cs`; remembered, `-e study off` switches back; `-e studylag 100` = the fixed extra delay in ms).
+Setup, procedure and analysis: [docs/study.md](../../docs/study.md). Without `-e study on` nothing changes: the
+study object is not even made.
+
 ## Speaker following: postponed
 
 Removed on 2026-10-30, to come back to later. The last version is in git at `83ae89a` (`SpeakerFollow.cs`, tests, `TrackerGolden.txt`); the turn view and vignette were never committed. Before trying again:

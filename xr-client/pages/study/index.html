@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reachy Challenge · Dein Resultat</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon.svg">
+<style>
+  /* A visitor's result from the poster study (docs/study.md), opened from the QR code on the leaderboard. Everything
+     is in the address after #, which never leaves the phone: no server, nothing stored. */
+  :root {
+    --bg: #0e1116; --bg2: #12161d; --card: #1b2029; --line: #2a303b;
+    --ink: #f4f5f7; --soft: #aab1bd; --dim: #7b8494;
+    --accent: #4cc3ff; --accent-ink: #0b1220; --warm: #ff9500; --good: #4ade80;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: radial-gradient(700px 500px at 70% -10%, #16324a 0%, var(--bg) 65%);
+    color: var(--ink); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; align-items: center;
+    padding: max(28px, env(safe-area-inset-top)) 20px 40px;
+  }
+  .card { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--line); border-radius: 22px;
+          padding: 26px 24px; position: relative; overflow: hidden; }
+  .top { color: var(--dim); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; padding-right: 56px; }
+  h1 { margin: 6px 0 0; font-size: 30px; line-height: 1.1; letter-spacing: -0.01em; }
+  h1 span { color: var(--accent); }
+  .time { font-size: 72px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; margin: 22px 0 6px;
+          font-variant-numeric: tabular-nums; }
+  .rank { font-size: 20px; }
+  .rank b { color: var(--accent); }
+  .rounds { display: flex; gap: 10px; margin-top: 18px; }
+  .rounds div { flex: 1; background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+  .rounds small { display: block; color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .rounds b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .num { position: absolute; top: 22px; right: 22px; color: var(--dim); font-weight: 700; }
+  p { color: var(--soft); font-size: 15px; margin: 18px 0 0; }
+  .buttons { display: flex; gap: 10px; width: 100%; max-width: 440px; margin-top: 16px; }
+  .btn { flex: 1; display: block; text-align: center; padding: 13px; border-radius: 14px; font-weight: 700; font-size: 16px;
+         text-decoration: none; border: 0; font-family: inherit; cursor: pointer; }
+  .btn.main { background: var(--accent); color: var(--accent-ink); }
+  .btn.alt { background: var(--bg2); color: var(--ink); border: 1px solid var(--line); }
+  .missing { color: var(--soft); max-width: 440px; }
+</style>
+</head>
+<body>
+<div class="card" id="card"></div>
+<div class="buttons" id="buttons"></div>
+<script>
+const p = new URLSearchParams(location.hash.slice(1));
+const de = navigator.language.toLowerCase().startsWith("de");
+const T = (d, e) => de ? d : e;
+document.documentElement.lang = de ? "de" : "en";
+document.title = T("Reachy Challenge · Dein Resultat", "Reachy Challenge · Your result");
+const num = k => { const v = parseFloat(p.get(k)); return Number.isFinite(v) ? v : null; };
+const fmt = s => s == null ? "–" : s.toFixed(1).replace(".", de ? "," : ".") + " s";
+const r = { n: parseInt(p.get("n")) || null, t: num("t"), a: num("a"), b: num("b"), rank: parseInt(p.get("r")) || 0,
+            of: parseInt(p.get("of")) || 0, d: p.get("d") || "" };
+const day = r.d && /^\d{4}-\d\d-\d\d$/.test(r.d)
+  ? new Date(r.d + "T12:00:00").toLocaleDateString(de ? "de-CH" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+
+if (r.t == null) {
+  document.getElementById("card").outerHTML = `<p class="missing">${T("Hier sollte dein Resultat stehen. Scanne den QR-Code am Bildschirm neben Reachy nochmal.",
+    "Your result should be here. Scan the QR code on the screen next to Reachy again.")}</p>`;
+} else {
+  document.getElementById("card").innerHTML = `
+    ${r.n ? `<div class="num">#${r.n}</div>` : ""}
+    <div class="top">ETH Zürich${day ? " · " + day : ""}</div>
+    <h1>Reachy <span>Challenge</span></h1>
+    <div class="time">${fmt(r.t)}</div>
+    ${r.rank ? `<div class="rank">${T(`Platz <b>${r.rank}</b> von ${r.of}`, `Place <b>${r.rank}</b> of ${r.of}`)}</div>` : ""}
+    <div class="rounds">
+      <div><small>${T("Runde 1", "Round 1")}</small><b>${fmt(r.a)}</b></div>
+      <div><small>${T("Runde 2", "Round 2")}</small><b>${fmt(r.b)}</b></div>
+    </div>
+    <p>${T("Du hast den Roboter Reachy Mini mit deinem Kopf gesteuert und durch seine Kamera geschaut, wie jemand, der aus der Ferne an einem Meeting teilnimmt. Die zwei Runden zeigten das Bild auf zwei verschiedene Arten. Welche war für dich angenehmer?",
+          "You steered the Reachy Mini robot with your head and looked through its camera, like someone joining a meeting from far away. The two rounds showed the picture in two different ways. Which one felt better to you?")}</p>`;
+  const share = navigator.share ? `<button class="btn alt" id="share">${T("Teilen", "Share")}</button>` : "";
+  document.getElementById("buttons").innerHTML =
+    `${share}<a class="btn main" href="../">${T("Mehr über das Projekt", "About the project")}</a>`;
+  if (navigator.share) document.getElementById("share").onclick = () => navigator.share({
+    title: "Reachy Challenge",
+    text: T(`Ich habe Reachy in ${fmt(r.t)} durch die Challenge gesteuert${r.rank ? `, Platz ${r.rank} von ${r.of}` : ""}!`,
+            `I steered Reachy through the challenge in ${fmt(r.t)}${r.rank ? `, place ${r.rank} of ${r.of}` : ""}!`),
+    url: location.href,
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>

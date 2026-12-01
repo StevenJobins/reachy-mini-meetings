@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reachy Challenge · Leaderboard</title>
+<style>
+  /* The poster study's leaderboard (docs/study.md), for the screen next to Reachy. One look with the apps: dark
+     surfaces, blue for what is on, orange only for Reachy. Talks to the caption backend on this laptop (study.py). */
+  :root {
+    --bg: #0e1116; --bg2: #12161d; --card: #1b2029; --line: #2a303b;
+    --ink: #f4f5f7; --soft: #aab1bd; --dim: #7b8494;
+    --accent: #4cc3ff; --accent-ink: #0b1220; --warm: #ff9500; --good: #4ade80;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: radial-gradient(1200px 700px at 80% -10%, #16324a 0%, var(--bg) 60%); color: var(--ink);
+    font: 2.1vh/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+    display: grid; grid-template-rows: auto 1fr auto; gap: 2.5vh; padding: 4vh 4vw;
+  }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 3vw; }
+  h1 { margin: 0; font-size: 7vh; line-height: 1; letter-spacing: -0.02em; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--soft); font-size: 2.6vh; margin-top: 1vh; }
+  .count { text-align: right; color: var(--soft); font-size: 2.4vh; }
+  .count b { display: block; color: var(--ink); font-size: 6vh; line-height: 1; }
+  main { display: grid; grid-template-columns: 1.15fr 1fr; gap: 3vw; min-height: 0; }
+  .card { background: color-mix(in srgb, var(--card) 85%, transparent); border: 1px solid var(--line); border-radius: 2.4vh;
+          padding: 3vh 2.5vw; min-height: 0; overflow: hidden; position: relative; z-index: 1; }
+  header, footer { position: relative; z-index: 1; }
+  h2 { margin: 0 0 2vh; font-size: 2.4vh; text-transform: uppercase; letter-spacing: 0.12em; color: var(--dim); }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 4vh 1fr auto; align-items: baseline; gap: 1.5vw; padding: 0.75vh 1vw;
+       border-radius: 1.2vh; font-size: 2.9vh; cursor: pointer; }
+  li:nth-child(1) .pos { color: #ffd34d; } li:nth-child(2) .pos { color: #d7dde6; } li:nth-child(3) .pos { color: #e3a46f; }
+  li .pos { font-weight: 800; color: var(--dim); }
+  li .who small { color: var(--dim); font-size: 2.1vh; margin-left: 0.8vw; }
+  li .time { font-variant-numeric: tabular-nums; font-weight: 700; }
+  li.latest { background: color-mix(in srgb, var(--accent) 18%, transparent); outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+  .empty { color: var(--dim); font-size: 2.6vh; padding: 2vh 1vw; }
+  .latest-card { display: grid; grid-template-columns: 1fr auto; gap: 2vw; align-items: center; height: 100%; }
+  .big { font-size: 11vh; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; white-space: nowrap; }
+  .big small { font-size: 0.45em; font-weight: 700; color: var(--soft); margin-left: 0.15em; }
+  .rank { font-size: 3.6vh; margin-top: 1.2vh; }
+  .rank b { color: var(--accent); }
+  .rounds { color: var(--soft); font-size: 2.4vh; margin-top: 1.5vh; }
+  .rounds span { white-space: nowrap; }
+  .num { color: var(--dim); font-size: 2.6vh; }
+  .qr { background: #fff; padding: 1.4vh; border-radius: 1.6vh; width: 30vh; height: 30vh; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .scan { color: var(--soft); font-size: 2.2vh; text-align: center; margin-top: 1.2vh; }
+  footer { display: flex; justify-content: space-between; color: var(--dim); font-size: 1.8vh; }
+  .dot { display: inline-block; width: 1vh; height: 1vh; border-radius: 50%; background: var(--dim); margin-right: 0.6vw; }
+  .on .dot { background: var(--good); }
+  .snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .snow i { position: absolute; top: -2vh; width: 0.7vh; height: 0.7vh; border-radius: 50%; background: #fff; opacity: 0.35;
+            animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(105vh); } }
+  @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+<header>
+  <div>
+    <h1>Reachy <span>Challenge</span></h1>
+    <div class="sub" id="sub"></div>
+  </div>
+  <div class="count"><b id="count">0</b><span id="countLabel"></span></div>
+</header>
+<main>
+  <section class="card">
+    <h2 id="boardTitle"></h2>
+    <ol id="rows"></ol>
+  </section>
+  <section class="card" id="latest"></section>
+</main>
+<footer>
+  <span id="status"><span class="dot"></span><span id="statusText"></span></span>
+  <span id="hint"></span>
+</footer>
+<script src="vendor/qrcode.js"></script>
+<script>
+// ?ws=ws://localhost:8766 (the caption backend), ?lang=de|en, ?result=<page that shows a visitor's result>, ?top=10
+const q = new URLSearchParams(location.search);
+const WS = q.get("ws") || "ws://localhost:8766";
+const RESULT = q.get("result") || "https://stevenjobins.github.io/reachy-mini-meetings/study/";
+const TOP = +(q.get("top") || 10);
+const de = (q.get("lang") || (navigator.language.startsWith("de") ? "de" : "en")) === "de";
+const T = (d, e) => de ? d : e;
+const $ = id => document.getElementById(id);
+const fmt = s => s == null ? "–" : s.toFixed(1).replace(".", de ? "," : ".") + " s";
+
+$("sub").textContent = T("Steuere Reachy mit deinem Kopf: wie schnell findest du die Kugeln?",
+                         "Steer Reachy with your head: how fast can you find the balls?");
+$("boardTitle").textContent = T("Bestenliste heute", "Today's leaderboard");
+$("countLabel").textContent = T("Spiele heute", "games today");
+$("hint").textContent = T("Klick auf eine Zeile: Namen eintragen", "Click a row to add a name");
+
+let socket, board = null;
+
+function connect() {
+  setStatus(false);
+  socket = new WebSocket(WS);
+  socket.binaryType = "arraybuffer";   // the room sound comes too; not used here
+  socket.onopen = () => { setStatus(true); socket.send(JSON.stringify({ type: "study_board_request" })); };
+  socket.onmessage = e => {
+    if (typeof e.data !== "string") return;
+    const m = JSON.parse(e.data);
+    if (m.type === "study_board") { board = m; draw(); }
+  };
+  socket.onclose = () => { setStatus(false); setTimeout(connect, 2000); };
+}
+
+function setStatus(on) {
+  $("status").className = on ? "on" : "";
+  $("statusText").textContent = on ? T("verbunden mit Reachy", "connected to Reachy") : T("verbinde …", "connecting …");
+}
+
+function resultUrl(l) {
+  const p = new URLSearchParams({ v: 1, n: l.n, t: l.total_s?.toFixed(1), a: l.round1_s?.toFixed(1),
+                                  b: l.round2_s?.toFixed(1), r: l.rank, of: l.of, d: l.date });
+  return RESULT + "#" + p.toString();
+}
+
+function qrSvg(text) {
+  const qr = qrcode(0, "M");
+  qr.addData(text);
+  qr.make();
+  return qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+}
+
+function draw() {
+  $("count").textContent = board.count;
+  const rows = board.rows.slice(0, TOP);
+  $("rows").innerHTML = rows.length ? "" : `<div class="empty">${T("Noch niemand. Sei die erste Person!", "Nobody yet. Be the first!")}</div>`;
+  rows.forEach((r, i) => {
+    const li = document.createElement("li");
+    if (board.latest && r.id === board.latest.id) li.className = "latest";
+    const who = r.name ? `${escape(r.name)}<small>#${r.n}</small>` : `#${r.n}`;
+    li.innerHTML = `<span class="pos">${i + 1}</span><span class="who">${who}</span><span class="time">${fmt(r.total_s)}</span>`;
+    li.onclick = () => {
+      const name = prompt(T(`Name für #${r.n} (nur Vorname oder Spitzname):`, `Name for #${r.n} (first name or nickname only):`), r.name || "");
+      if (name !== null) socket.send(JSON.stringify({ type: "study_name", id: r.id, name }));
+    };
+    $("rows").appendChild(li);
+  });
+  const l = board.latest;
+  if (!l) {
+    $("latest").innerHTML = `<h2>${T("Gerade gespielt", "Just played")}</h2><div class="empty">${T("Setz die Brille auf und leg los.", "Put on the headset and go.")}</div>`;
+    return;
+  }
+  const ranked = l.rank > 0;
+  $("latest").innerHTML = `
+    <div class="latest-card">
+      <div>
+        <h2>${T("Gerade gespielt", "Just played")} · <span class="num">#${l.n}${l.name ? " " + escape(l.name) : ""}</span></h2>
+        <div class="big">${l.total_s == null ? "–" : fmt(l.total_s).replace(" s", "<small>s</small>")}</div>
+        <div class="rank">${ranked ? T(`Platz <b>${l.rank}</b> von ${l.of}`, `Place <b>${l.rank}</b> of ${l.of}`) : T("nicht gewertet", "not ranked")}</div>
+        <div class="rounds"><span>${T("Runde 1", "Round 1")} ${fmt(l.round1_s)}</span> · <span>${T("Runde 2", "Round 2")} ${fmt(l.round2_s)}</span></div>
+      </div>
+      ${ranked ? `<div><div class="qr">${qrSvg(resultUrl(l))}</div><div class="scan">${T("Scannen: dein Resultat", "Scan: your result")}</div></div>` : ""}
+    </div>`;
+}
+
+function escape(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+for (let i = 0; i < 40; i++) {   // a little snow
+  const f = document.createElement("i");
+  f.style.left = Math.random() * 100 + "vw";
+  f.style.animationDuration = 8 + Math.random() * 12 + "s";
+  f.style.animationDelay = -Math.random() * 20 + "s";
+  f.style.width = f.style.height = 0.4 + Math.random() * 0.6 + "vh";
+  $("snow").appendChild(f);
+}
+connect();
+</script>
+</body>
+</html>

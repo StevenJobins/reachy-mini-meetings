@@ -10,6 +10,11 @@ using UnityEngine;
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class VideoWindow : MonoBehaviour
 {
+    /// <summary>The poster study's baseline (StudyGame, docs/study.md): the picture fixed in front of the eyes, as in a
+    /// plain video headset app, without any latency hiding. Off = as always.</summary>
+    public bool HeadLocked { get; set; }
+    bool wasHeadLocked;
+
     const float Radius = 3f;
     const int GridX = 48, GridY = 27;
     // Command -> robot head on top of its play, from the recording (2026-10-30). Override: adb ... -e lagms 130
@@ -150,10 +155,18 @@ public class VideoWindow : MonoBehaviour
             target = ToUnity(control.Frame.ToWorld(PoseMath.RobotToHeadset(a.Roll, a.Pitch, a.Yaw)));
         else
             target = Front();
+        if (HeadLocked) target = head.localRotation;
+        if (HeadLocked != wasHeadLocked)
+        {
+            wasHeadLocked = HeadLocked;
+            blendFrom = transform.localRotation;
+            blendAt = Time.unscaledTime;
+            Debug.Log($"[view] {(HeadLocked ? "head-locked (study)" : "head-locked off")}");
+        }
 
         float t = (Time.unscaledTime - blendAt) / BlendS;
         transform.localRotation = t < 1 ? Quaternion.Slerp(blendFrom, target, Mathf.SmoothStep(0, 1, t)) : target;
         transform.localPosition = head.localPosition;   // centred on the eye
-        Summary = $"view {(locked ? "world-locked" : "in front")}  delay {delay * 1000:0} ms";
+        Summary = $"view {(HeadLocked ? "head-locked" : locked ? "world-locked" : "in front")}  delay {delay * 1000:0} ms";
     }
 }

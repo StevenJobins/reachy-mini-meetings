@@ -33,6 +33,8 @@ public class RobotControl : MonoBehaviour
     public SharePanel share;
     public Curtain curtain;
     public Pairing pairing;
+    /// <summary>The poster study (StudyGame.cs), only when it is switched on; null otherwise.</summary>
+    public StudyGame study;
 
     readonly Recenter recenter = new Recenter();
     InputAction rightPress, recenterPress;
@@ -114,6 +116,14 @@ public class RobotControl : MonoBehaviour
     public RobotAngles? Override { get; set; }
     public bool Sweeping => sweep && sweepAt >= 0;
     public Recenter Frame => recenter;
+    /// <summary>The poster study runs (StudyGame): no nod / head shake and no raised hand or thumbs, they hold the head
+    /// still or wave the antennas mid-task.</summary>
+    public bool StudyMode { get; set; }
+    /// <summary>Every target waits this long before it goes to the daemon: the study's fixed stand-in for the network of
+    /// a real remote meeting (docs/study.md). 0 = as always. Commanded / Modelled record a target when it is sent, so the
+    /// world-locked window (VideoWindow) stays right.</summary>
+    public double ExtraLagS { get; set; }
+    readonly DelayLine<HeadTarget> delayed = new DelayLine<HeadTarget>();
     public Quat HeadRotation => HeadNow();
     public DaemonClient Daemon => daemon;
     /// <summary>What we commanded, for comparing with the measured pose (VideoWindow).</summary>
@@ -192,12 +202,12 @@ public class RobotControl : MonoBehaviour
             // the user's own head: a nod or a head shake goes to the antennas, the camera holds still meanwhile
             bool own = !Sweeping && Override == null && !Paused;
             double gestureT = Time.unscaledTimeAsDouble;
-            if (own) raw = nodShake.Step(raw, gestureT, Time.unscaledDeltaTime);
+            if (own && !StudyMode) raw = nodShake.Step(raw, gestureT, Time.unscaledDeltaTime);
             else nodShake = new NodShake();
             lastSent = mirror.Step(raw, Time.unscaledDeltaTime);
             // hands: a raised hand asks for the word, thumbs up / down are shown by the antennas
-            if (own && XrInput.HandRaised) wantToTalk.Trigger(gestureT);
-            if (own && XrInput.Thumb != 0) reaction.Trigger(XrInput.Thumb > 0 ? Reaction.Kind.ThumbsUp : Reaction.Kind.ThumbsDown, gestureT);
+            if (own && !StudyMode && XrInput.HandRaised) wantToTalk.Trigger(gestureT);
+            if (own && !StudyMode && XrInput.Thumb != 0) reaction.Trigger(XrInput.Thumb > 0 ? Reaction.Kind.ThumbsUp : Reaction.Kind.ThumbsDown, gestureT);
             wantToTalk.Step(gestureT, out var antennaRight, out var antennaLeft, out var swing);
             if (!wantToTalk.Active(gestureT))
             {
@@ -212,14 +222,26 @@ public class RobotControl : MonoBehaviour
             lastSent.AntennaRight = antennaRight;
             lastSent.AntennaLeft = antennaLeft;
             lastSent.BodyYaw = System.Math.Max(lastSent.Yaw - 60, System.Math.Min(lastSent.Yaw + 60, lastSent.BodyYaw + swing));
-            daemon.SendTarget(lastSent);
             double nowS = DaemonClient.NowS();
-            var commanded = new RobotAngles(lastSent.Roll, lastSent.Pitch, lastSent.Yaw);
-            Commanded.Add(nowS, commanded);
-            Modelled.Add(nowS, headModel.Step(commanded));
-            sent++;
+            if (ExtraLagS > 0 || delayed.Count > 0)
+            {
+                delayed.DelayS = ExtraLagS;
+                delayed.Push(nowS, lastSent);
+                if (delayed.TryPopLatest(nowS, out var due)) Send(due, nowS);
+            }
+            else Send(lastSent, nowS);
         }
+        else delayed.Clear();
         UpdateSummary();
+    }
+
+    void Send(HeadTarget target, double nowS)
+    {
+        daemon.SendTarget(target);
+        var commanded = new RobotAngles(target.Roll, target.Pitch, target.Yaw);
+        Commanded.Add(nowS, commanded);
+        Modelled.Add(nowS, headModel.Step(commanded));
+        sent++;
     }
 
     void HandlePress()
@@ -233,6 +255,7 @@ public class RobotControl : MonoBehaviour
             if (pairing != null && pairing.Hovered(true)) pairing.Press(true);
             else if (curtain != null && curtain.Hovered(true)) curtain.Press(true);
             else if (tutorial != null && tutorial.Hovered(true)) tutorial.Press(true);
+            else if (study != null && study.Hovered(true)) study.Press(true);
             else if (notes != null && notes.Hovered(true)) notes.Press(true);
             else if (share != null && share.Hovered(true)) share.Press(true);
             else if (menu != null && menu.Hovered(true)) menu.Select(true);
@@ -250,6 +273,7 @@ public class RobotControl : MonoBehaviour
             if (pairing != null && pairing.Hovered(false)) pairing.Press(false);
             else if (curtain != null && curtain.Hovered(false)) curtain.Press(false);
             else if (tutorial != null && tutorial.Hovered(false)) tutorial.Press(false);
+            else if (study != null && study.Hovered(false)) study.Press(false);
             else if (notes != null && notes.Hovered(false)) notes.Press(false);
             else if (share != null && share.Hovered(false)) share.Press(false);
             else if (menu != null && menu.Hovered(false)) menu.Select(false);
@@ -428,7 +452,7 @@ public class RobotControl : MonoBehaviour
         Summary = mode switch
         {
             Mode.Idle => $"{(Asleep ? "asleep (menu: wake up)" : "waiting for the robot")}{link}",
-            Mode.Following => $"following {sendHz:0} Hz  yaw {lastSent.Yaw:0} pitch {lastSent.Pitch:0}{link}",
+            Mode.Following => $"following {sendHz:0} Hz  yaw {lastSent.Yaw:0} pitch {lastSent.Pitch:0}{(ExtraLagS > 0 ? $"  +{ExtraLagS * 1000:0} ms" : "")}{link}",
             _ => $"{note}{link}",
         };
     }

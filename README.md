@@ -58,6 +58,7 @@ Waking Reachy, sending it to sleep and restarting it after an error are in the h
 | publish an update for the laptop apps | `laptop-app/release.sh <version>`, then the `gh release create` line it prints; the apps update themselves |
 | run it from a terminal instead | `./start_meeting.sh`, with `--remote` for other networks (needs this checkout and the backend's environment) |
 | build and install the headset app | [xr-client/unity/README.md](xr-client/unity/README.md) |
+| run the poster study (the Reachy challenge, leaderboard, language station) | [docs/study.md](docs/study.md) |
 
 How the headset reaches the laptop (one door with a token per headset, pairing, other networks) is described in
 [xr-client/unity/README.md](xr-client/unity/README.md), *Robot video*; the door itself is `robot/scripts/gateway.py`.

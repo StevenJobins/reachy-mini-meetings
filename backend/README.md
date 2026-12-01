@@ -304,6 +304,14 @@ The client **upserts by `id`**. A final with empty `text` means nothing was said
 
 For the bubbles in the headset: place each bubble at `azimuth_deg` around the robot, in the same frame as the video window. If `azimuth_deg` is `null`, fall back to a fixed spot, for example just above the video.
 
+### Poster study (`study.py`)
+
+For the poster session on 2026-12-14 ([docs/study.md](../docs/study.md)). The headset's challenge sends
+`{"type": "study_result"}` (until the backend answers `study_saved`), the screens ask for `study_board`, the language
+station sends `lang_rating`. Everything is kept as files in `--study-dir` (default `~/Documents/Reachy Study`; `none`
+= off) and read again at the start. Once a second every client also gets `{"type": "level", "db", "floor_db", "t"}`:
+the room's loudness before the noise gate, in dBFS (not calibrated). Messages: the docstring of `study.py`.
+
 ### Layout
 
 ```
@@ -318,10 +326,13 @@ src/reachy_meetings_backend/
 ├── people.py     faces -> people in the room (by face, track, direction), mouth movement, voice <-> person votes
 ├── fusion.py     who said it: voice + mouths + mic direction (pure logic, tested)
 ├── roster.py     participants: Speaker A, B, ... and their names (pure logic, tested)
-└── names.py      "I'm Anna": names people give of themselves
+├── names.py      "I'm Anna": names people give of themselves
+└── study.py      the poster study: results, leaderboard, language ratings, room loudness (docs/study.md)
+study/board.html, languages.html   the poster study's screens (scripts/study_screens.py serves them)
 scripts/print_captions.py
+scripts/study_screens.py, analyze_study.py   the poster study's screens and its numbers for the report
 scripts/eval_voices.py, eval_faces.py, eval_scenarios.py   the measurements behind the thresholds
-tests/test_logic.py, test_fusion.py, test_identity.py
+tests/test_logic.py, test_fusion.py, test_identity.py, test_study.py (+ data/study_result.json, made by the headset's Study.cs)
 tests/test_scenarios.py + sim.py + data/voices.npz   simulated meetings with real voices
 ```
 
