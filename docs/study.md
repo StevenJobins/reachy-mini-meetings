@@ -62,9 +62,11 @@ Everything the visitors see has the same look (decided 2026-12-01): the headset 
 station, the result card on the phone and the project website. Night blue, snow-white text, gold for what can be
 pressed, a little snow, and as the one thing that stands out: the seven balls of the challenge on a string, in the
 game's colours (white, red, blue, yellow, purple, green, orange), along the top of every card and page. The colours are
-in `xr-client/pages/xmas/xmas.css`; `StudyGame.cs` uses the same values. The website shows it only from 1 December
-to 6 January (`?xmas=0` / `?xmas=1` to see it without / with it), with two balls on Reachy's antennas and gold
-instead of blue; the study's pages always. Reachy itself in Christmas clothes: the robot's own skins, not software.
+in `xr-client/pages/xmas/xmas.css`; `StudyGame.cs` uses the same values. The website shows it only in the season,
+1 December to 6 January, and is its normal self again by itself after that (`?xmas=0` / `?xmas=1` to see it without
+/ with it), with two balls on Reachy's antennas and gold instead of blue; the study's pages always. **To change it:**
+the two lines `SEASON` and `FORCE` at the top of `xr-client/pages/xmas/xmas.js` (other dates, or `FORCE = "off"` /
+`"on"`), then push to `main`. Reachy itself in Christmas clothes: the robot's own skins, not software.
 
 ## Setup at the poster
 

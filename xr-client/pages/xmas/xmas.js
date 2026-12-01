@@ -1,14 +1,23 @@
 // The Christmas look's two pieces (xmas.css): the seven balls of the Reachy challenge on a string, and a little snow.
 // Plain script, no build step. Fills every element with data-garland or data-snow. On the website (<html
-// class="xmas-auto">) only between 1 December and 6 January, or always with ?xmas=1 (never with ?xmas=0); the study's
+// class="xmas-auto">) only in the season set below (SEASON, FORCE), or always with ?xmas=1 (never with ?xmas=0); the study's
 // pages (<html class="xmas">) always. data-snow="local": snow only inside that element (it needs position: relative).
 (function () {
+  // ---- The one switch for the website ------------------------------------------------------------------------------
+  // The website shows the Christmas look from SEASON.from to SEASON.to (month-day; the span may cross New Year) and
+  // is its normal self the rest of the year, by itself. FORCE = "on" or "off" overrides the dates (null = by date).
+  // Change one of these two lines and push to main: the website follows within a minute (pages.yml).
+  const SEASON = { from: "12-01", to: "01-06" };
+  const FORCE = null;
+  // -------------------------------------------------------------------------------------------------------------------
+
   const BALLS = ["white", "red", "blue", "yellow", "purple", "green", "orange"];
   const NS = "http://www.w3.org/2000/svg";
 
   function inSeason(d) {
-    const m = d.getMonth(), day = d.getDate();
-    return m === 11 || (m === 0 && day <= 6);
+    if (FORCE === "on" || FORCE === "off") return FORCE === "on";
+    const md = String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    return SEASON.from <= SEASON.to ? md >= SEASON.from && md <= SEASON.to : md >= SEASON.from || md <= SEASON.to;
   }
 
   function el(name, attrs, parent) {
