@@ -14,7 +14,7 @@ public class SharePanel : MonoBehaviour
     const float Width = 1.3f, Frame = 0.02f;
     const float HandleW = 0.2f, HandleH = 0.022f, HandleGap = 0.04f;
     const float DragGain = 2.5f, MaxUp = 40f;
-    static readonly Color Drag = new Color(0.22f, 0.74f, 0.97f);
+    static readonly Color Drag = Ui.Season(new Color(0.22f, 0.74f, 0.97f), Ui.Accent);
 
     public RobotControl control;
     public Transform head;

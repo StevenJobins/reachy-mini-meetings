@@ -13,6 +13,14 @@
 <meta property="og:image" content="https://stevenjobins.github.io/reachy-mini-meetings/shots/mac-meeting.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg">
+<script>
+  // Christmas look from 1 December to 6 January, as in the headset (Ui.Christmas); ?xmas=1 or ?xmas=0 to try it
+  (function () {
+    var q = new URLSearchParams(location.search).get("xmas"), d = new Date();
+    var on = q === "1" || (q !== "0" && (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6)));
+    if (on) document.documentElement.classList.add("xmas");
+  })();
+</script>
 <style>
   /* One look with the Mac app (window.py) and the headset app (Ui.cs): dark surfaces, blue for what can be pressed,
      orange for Reachy, green for speaking, red for leaving. Dark only, like the apps. */
@@ -22,6 +30,16 @@
     --accent: #4cc3ff; --accent-ink: #0b1220; --warm: #ff9500; --good: #4ade80;
     color-scheme: dark;
   }
+  /* Christmas (Dec 1 to Jan 6), the same as the headset (Ui.cs): dark wine-red surfaces, gold for what is on or
+     selected, red for the main buttons, a Santa hat on Reachy and snow. Layout unchanged. */
+  .xmas {
+    --bg: #140a0d; --bg2: #1b0e12; --card: #27131a; --line: #45232c;
+    --soft: #ccb6bb; --dim: #9a8288;
+    --accent: #f5c451; --accent-ink: #1a0a0d; --btn: #d62839; --btn-ink: #ffffff;
+  }
+  .xmas-only { display: none; }
+  .xmas .xmas-only { display: inline; }
+  .xmas .plain-only { display: none; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
@@ -44,7 +62,7 @@
   .nav nav a:hover { color: var(--ink); text-decoration: none; }
   .btn {
     display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px;
-    background: var(--accent); color: var(--accent-ink) !important; font-weight: 650; border: 0; cursor: pointer; font-size: 16px;
+    background: var(--btn, var(--accent)); color: var(--btn-ink, var(--accent-ink)) !important; font-weight: 650; border: 0; cursor: pointer; font-size: 16px;
   }
   .btn:hover { text-decoration: none; filter: brightness(1.08); }
   .btn.ghost { background: transparent; color: var(--ink) !important; border: 1px solid var(--line); }
@@ -55,6 +73,22 @@
   .hero::before {   /* a soft light behind Reachy */
     content: ""; position: absolute; right: -12%; top: -30%; width: 72%; height: 160%; pointer-events: none;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 20%, transparent), transparent 72%);
+  }
+  .xmas .hero::before { background: radial-gradient(closest-side, rgba(214, 40, 57, 0.28), transparent 72%); }
+  .brand { position: relative; }
+  .xmas .brand::before {   /* a Santa hat on the logo */
+    content: ""; position: absolute; left: -9px; top: -11px; width: 26px; height: 22px; transform: rotate(-22deg);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 44'%3E%3Cpath d='M6 36 Q14 6 38 4 Q50 4 48 18 L42 36 Z' fill='%23e5484d'/%3E%3Crect x='2' y='32' width='44' height='10' rx='5' fill='%23f7f7f7'/%3E%3Ccircle cx='47' cy='18' r='5' fill='%23f7f7f7'/%3E%3C/svg%3E") no-repeat center / contain;
+  }
+  .snow { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+  .snow i { position: absolute; top: -12px; color: #fff; font-style: normal; line-height: 1; user-select: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .snow i { animation: fall linear infinite; }
+    @keyframes fall {
+      0% { transform: translate(0, -5vh) rotate(0); }
+      50% { transform: translate(18px, 52vh) rotate(180deg); }
+      100% { transform: translate(-6px, 108vh) rotate(360deg); }
+    }
   }
   .hero .wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; position: relative; }
   .facts { margin: 24px 0 0; color: var(--dim); font-size: 14.5px; display: flex; flex-wrap: wrap; gap: 6px 10px; }
@@ -209,7 +243,7 @@
       <div class="scene" aria-hidden="true">
         <svg viewBox="0 0 500 380" role="img">
                     <g transform="translate(170 120)">
-            <circle cx="80" cy="96" r="118" fill="#1b2029"/>
+            <circle cx="80" cy="96" r="118" fill="var(--card)"/>
             <line x1="54" y1="38" x2="34" y2="-12" stroke="#d3d7de" stroke-width="6" stroke-linecap="round"/>
             <line x1="106" y1="38" x2="126" y2="-12" stroke="#d3d7de" stroke-width="6" stroke-linecap="round"/>
             <circle cx="34" cy="-14" r="8" fill="var(--good)"/>
@@ -219,6 +253,11 @@
             <circle cx="50" cy="70" r="19" fill="#14171c"/><circle cx="56" cy="64" r="5.5" fill="#f4f5f7"/>
             <circle cx="110" cy="70" r="19" fill="#14171c"/><circle cx="116" cy="64" r="5.5" fill="#f4f5f7"/>
             <circle cx="80" cy="98" r="4.5" fill="#14171c"/>
+            <g class="xmas-only" transform="rotate(-8 80 36)">   <!-- Santa hat -->
+              <path d="M30 40 Q44 -16 108 -24 Q150 -28 150 2 L130 40 Z" fill="#e5484d"/>
+              <circle cx="150" cy="2" r="12" fill="#f7f7f7"/>
+              <rect x="22" y="28" width="118" height="22" rx="11" fill="#f7f7f7"/>
+            </g>
           </g>
           <g font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
             <g class="float"><g transform="translate(0 14)">
@@ -289,6 +328,7 @@
             <!-- the menu: a row of glass buttons, worked with a pinch -->
             <g transform="translate(212 338)">
               <rect width="216" height="44" rx="22" fill="rgba(255,255,255,0.09)" stroke="rgba(255,255,255,0.16)"/>
+              <g class="xmas-only" transform="translate(-6 -16) rotate(-22 14 14)"><path d="M3 16 Q8 0 20 0 Q27 0 26 8 L22 16 Z" fill="#e5484d"/><rect x="0" y="14" width="25" height="6" rx="3" fill="#f7f7f7"/><circle cx="26" cy="8" r="3" fill="#f7f7f7"/></g>
               <circle cx="28" cy="22" r="13" fill="var(--accent)"/><circle cx="68" cy="22" r="13" fill="rgba(255,255,255,0.14)"/><circle cx="108" cy="22" r="13" fill="rgba(255,255,255,0.14)"/><circle cx="148" cy="22" r="13" fill="rgba(255,255,255,0.14)"/><circle cx="188" cy="22" r="13" fill="#e5484d"/>
             </g>
           </g>
@@ -456,6 +496,25 @@
 
 <script>
   document.documentElement.classList.add("js");
+  if (document.documentElement.classList.contains("xmas")) {
+    const snow = document.createElement("div");
+    snow.className = "snow";
+    snow.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 36; i++) {
+      const f = document.createElement("i");
+      const size = 8 + Math.random() * 14;
+      f.textContent = "❄";
+      f.style.left = (Math.random() * 100).toFixed(1) + "%";
+      f.style.fontSize = size.toFixed(0) + "px";
+      f.style.opacity = (0.35 + 0.45 * (size - 8) / 14).toFixed(2);
+      f.style.animationDuration = (12 + Math.random() * 14).toFixed(1) + "s";
+      f.style.animationDelay = (-Math.random() * 26).toFixed(1) + "s";
+      // without motion the flakes stay where they are, spread over the page
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) f.style.top = (Math.random() * 100).toFixed(1) + "%";
+      snow.appendChild(f);
+    }
+    document.body.appendChild(snow);
+  }
 
   // See it: three pictures of the Mac app in one frame
   const SHOTS = {

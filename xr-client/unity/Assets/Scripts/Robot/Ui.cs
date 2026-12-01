@@ -24,12 +24,97 @@ public static class Ui
         }
     }
 
+    /// <summary>
+    /// Christmas look from 1 December to 6 January (the headset's date), the same as the website: dark wine-red glass
+    /// with a warm edge, gold for what is on, red for the main button, a Santa hat on Reachy and some snow. Afterwards
+    /// everything is as before by itself. Only the date decides: no PlayerPrefs here, these fields are read by other
+    /// classes' static fields, which Unity may set up while loading the scene, where PlayerPrefs is not allowed.
+    /// </summary>
+    public static readonly bool Christmas = IsChristmas(System.DateTime.Now);
+
+    public static bool IsChristmas(System.DateTime d) => d.Month == 12 || (d.Month == 1 && d.Day <= 6);
+
+    /// <summary>`plain` normally, `xmas` in the Christmas look.</summary>
+    public static Color Season(Color plain, Color xmas) => Christmas ? xmas : plain;
+
     // One look for every panel: dark glass with a fine light edge, cyan for what is on or to be pressed
-    public static readonly Color Glass = new Color(0.05f, 0.07f, 0.11f, 0.86f);
-    public static readonly Color Edge = new Color(1, 1, 1, 0.16f);
-    public static readonly Color Accent = new Color(0.30f, 0.76f, 1f);          // #4cc3ff
-    public const string AccentHex = "#4cc3ff", InkHex = "#0b1220", SoftHex = "#a9b4c6";
+    public static readonly Color Glass = Season(new Color(0.05f, 0.07f, 0.11f, 0.86f), new Color(0.17f, 0.05f, 0.07f, 0.88f));
+    public static readonly Color Edge = Season(new Color(1, 1, 1, 0.16f), new Color(1f, 0.86f, 0.62f, 0.24f));
+    public static readonly Color Accent = Season(new Color(0.30f, 0.76f, 1f), new Color(0.96f, 0.77f, 0.32f));   // #4cc3ff / gold #f5c451
+    public static readonly string AccentHex = Christmas ? "#f5c451" : "#4cc3ff";
+    public const string InkHex = "#0b1220";
+    public static readonly string SoftHex = Christmas ? "#c9b3b8" : "#a9b4c6";
+    /// <summary>The one main button of a card (Next, Join) and the text on it.</summary>
+    public static readonly Color Button = Season(new Color(0.30f, 0.76f, 1f), new Color(0.84f, 0.16f, 0.22f));   // red #d62839
+    public static readonly string ButtonInkHex = Christmas ? "#ffffff" : "#0b1220";
+    /// <summary>Behind cards with no picture (Curtain): a calm dark blue, at Christmas a dark red night.</summary>
+    public static readonly Color Calm = Season(new Color(0.05f, 0.08f, 0.14f), new Color(0.09f, 0.03f, 0.05f));
+    public static readonly Color HatRed = new Color(0.90f, 0.28f, 0.30f);
     public const float EdgeW = 0.004f;
+
+    /// <summary>A Santa hat (red with a white brim and bobble), `size` metres wide, its brim centred at `at`.</summary>
+    public static Transform Hat(Transform parent, Material textMaterial, float size, Vector3 at, float tiltDeg, int queue)
+    {
+        var hat = new GameObject("Hat").transform;
+        hat.SetParent(parent, false);
+        hat.localPosition = at;
+        hat.localRotation = Quaternion.Euler(0, 0, tiltDeg);
+        // the pictures' brim lies 0.33 of their height below the middle
+        var lift = new Vector3(0, size * 0.33f, 0);
+        Icon(hat, "hat", textMaterial, size, queue, HatRed).transform.localPosition = lift;
+        Icon(hat, "hat-trim", textMaterial, size, queue + 1, new Color(0.97f, 0.97f, 0.97f)).transform.localPosition = lift + new Vector3(0, 0, -0.001f);
+        return hat;
+    }
+
+    /// <summary>Snowflakes falling slowly in a w x h area of `parent` (centred, at depth `z`), behind what is in front.</summary>
+    public class Snow
+    {
+        readonly Transform[] flakes;
+        readonly Vector4[] seeds;   // x, phase, speed, size
+        readonly float w, h, z;
+
+        public Snow(Transform parent, Material textMaterial, int count, float w, float h, float z, int queue, float alpha = 0.7f)
+        {
+            this.w = w; this.h = h; this.z = z;
+            flakes = new Transform[count];
+            seeds = new Vector4[count];
+            var rnd = new System.Random(12);
+            for (int i = 0; i < count; i++)
+            {
+                float size = Mathf.Lerp(0.02f, 0.06f, (float)rnd.NextDouble());
+                seeds[i] = new Vector4((float)rnd.NextDouble() * w - w / 2, (float)rnd.NextDouble(), Mathf.Lerp(0.05f, 0.12f, (float)rnd.NextDouble()), size);
+                flakes[i] = Icon(parent, "snowflake", textMaterial, size, queue, new Color(1, 1, 1, alpha * Mathf.Lerp(0.5f, 1f, size / 0.06f))).transform;
+            }
+        }
+
+        public void Show(bool on) { foreach (var f in flakes) f.gameObject.SetActive(on); }
+
+        public void Update()
+        {
+            float t = Time.unscaledTime;
+            for (int i = 0; i < flakes.Length; i++)
+            {
+                var s = seeds[i];
+                float y = h / 2 - Mathf.Repeat(s.y * h + t * s.z, h);
+                float x = s.x + 0.04f * Mathf.Sin(t * 0.7f + s.y * 20f);
+                flakes[i].localPosition = new Vector3(x, y, z);
+                flakes[i].localRotation = Quaternion.Euler(0, 0, t * 20f * (i % 2 == 0 ? 1 : -1) + s.y * 360f);
+            }
+        }
+    }
+
+    /// <summary>A few still snowflakes on a panel's top right corner (w x h panel centred at 0), Christmas only.</summary>
+    public static void Frost(Transform parent, Material textMaterial, float w, float h, int queue)
+    {
+        if (!Christmas) return;
+        var spots = new[] { new Vector3(-0.065f, 0.004f, 0.05f), new Vector3(-0.12f, 0.014f, 0.032f), new Vector3(-0.025f, -0.022f, 0.03f) };   // x, y from the corner, size
+        foreach (var s in spots)
+        {
+            var f = Icon(parent, "snowflake", textMaterial, s.z, queue, new Color(1, 1, 1, 0.75f)).transform;
+            f.localPosition = new Vector3(w / 2 + s.x, h / 2 + s.y, -0.004f);
+            f.localRotation = Quaternion.Euler(0, 0, s.x * 900f);
+        }
+    }
 
     /// <summary>A white-on-clear picture from Resources/Icons, tinted, on a square of `size` metres.</summary>
     public static Renderer Icon(Transform parent, string name, Material textMaterial, float size, int queue, Color tint)

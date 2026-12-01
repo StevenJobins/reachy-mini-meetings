@@ -40,9 +40,9 @@ public class NotesPanel : MonoBehaviour
     const float HandleW = 0.2f, HandleH = 0.022f, HandleGap = 0.04f;
     const float DragGain = 2.5f, MaxUp = 40f;
     const float ConfirmS = 6f, ClearedS = 3f;
-    static readonly Color Panel = new Color(0.07f, 0.08f, 0.11f, 0.93f);
+    static readonly Color Panel = Ui.Season(new Color(0.07f, 0.08f, 0.11f, 0.93f), new Color(0.16f, 0.05f, 0.07f, 0.93f));
     static readonly Color Accent = new Color(1f, 0.58f, 0f);   // #ff9500
-    static readonly Color Drag = new Color(0.22f, 0.74f, 0.97f);
+    static readonly Color Drag = Ui.Season(new Color(0.22f, 0.74f, 0.97f), Ui.Accent);
 
     public RobotControl control;
     public Transform head;

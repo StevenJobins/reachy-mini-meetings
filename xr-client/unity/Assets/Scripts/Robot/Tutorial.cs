@@ -15,7 +15,7 @@ public class Tutorial : MonoBehaviour
     const float BodyScale = 0.7f, TitleScale = 0.95f;
     const int BodyChars = 42;
     const float Pad = 0.06f, StripH = 0.012f, Dot = 0.018f, Illus = 0.14f;
-    static readonly Color Panel = new Color(0.08f, 0.11f, 0.17f, 0.97f);
+    static readonly Color Panel = Ui.Season(new Color(0.08f, 0.11f, 0.17f, 0.97f), new Color(0.18f, 0.06f, 0.08f, 0.97f));
     static readonly Color Left = new Color(0.22f, 0.74f, 0.97f);           // #38bdf8
     static readonly Color Right = new Color(1f, 0.58f, 0f);                // #ff9500
     static readonly Color Good = new Color(0.29f, 0.87f, 0.5f);            // #4ade80
@@ -279,7 +279,7 @@ public class Tutorial : MonoBehaviour
         }
         skipBtn.Set(BtnW, BtnH, BtnH / 2, skipAt, new Color(1, 1, 1, onSkip[0] || onSkip[1] ? 0.22f : 0f));
         skipBtn.Border(new Color(1, 1, 1, 0.3f), 0.003f);
-        var accent = new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, onNext[0] || onNext[1] ? 1f : 0.85f);
+        var accent = new Color(Ui.Button.r, Ui.Button.g, Ui.Button.b, onNext[0] || onNext[1] ? 1f : 0.85f);
         bool pick = cards[index].Task == Task.Language;   // two equal buttons
         nextBtn.Set(BtnW, BtnH, BtnH / 2, nextAt, pick ? new Color(1, 1, 1, onNext[0] || onNext[1] ? 0.22f : 0f) : accent);
         nextBtn.Border(pick ? new Color(1, 1, 1, 0.3f) : Color.clear, 0.003f);
@@ -342,7 +342,7 @@ public class Tutorial : MonoBehaviour
         bool pick = c.Task == Task.Language;
         skipText.text = $"<color=#cbd5e1>{(pick ? "Deutsch" : De ? "Überspringen" : "Skip")}</color>";
         nextText.text = pick ? "<color=#cbd5e1>English</color>"
-            : $"<color={Ui.InkHex}>{(c.Task == Task.Finish ? (De ? "Fertig" : "Done") : (De ? "Weiter" : "Next"))}</color>";
+            : $"<color={Ui.ButtonInkHex}>{(c.Task == Task.Finish ? (De ? "Fertig" : "Done") : (De ? "Weiter" : "Next"))}</color>";
         skipText.transform.localPosition = skipAt + new Vector3(0, 0, -0.002f);
         nextText.transform.localPosition = nextAt + new Vector3(0, 0, -0.002f);
 

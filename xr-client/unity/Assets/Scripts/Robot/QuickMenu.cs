@@ -43,7 +43,7 @@ public class QuickMenu : MonoBehaviour
     static readonly Color Tile = new Color(1, 1, 1, 0.06f);
     static readonly string[] IconNames = { "mic-off", "translate", "globe", "hand", "notes", "help", "power" };
     readonly Renderer[] icons = new Renderer[Tiles];
-    static readonly Color On = new Color(0.22f, 0.74f, 0.97f, 0.9f);       // #38bdf8
+    static readonly Color On = Ui.Season(new Color(0.22f, 0.74f, 0.97f, 0.9f), new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, 0.9f));   // #38bdf8 / gold
     // What you point at or look at only gets a little lighter, as in the headsets' own menus (a soft highlight, no
     // colour of its own). A yellow frame, and yellow rows with dark text, jumped around with the eyes and made the
     // languages hard to read (headset test 2026-11-13).
@@ -113,6 +113,11 @@ public class QuickMenu : MonoBehaviour
         back = Ui.Quad(transform, "Back", panelMaterial, 3030);
         back.Set(w, h, 0.07f, Vector3.zero, Back);
         back.Border(Ui.Edge);
+        if (Ui.Christmas)   // a Santa hat on the left corner and snowflakes on the right one; the tiles stay where they are
+        {
+            Ui.Hat(transform, textMaterial, 0.12f, new Vector3(-w / 2 + 0.045f, h / 2 - 0.01f, -0.004f), 22f, 3033);
+            Ui.Frost(transform, textMaterial, w, h, 3033);
+        }
         tileAt = new Vector3[Tiles];
         for (int i = 0; i < Tiles; i++)
         {

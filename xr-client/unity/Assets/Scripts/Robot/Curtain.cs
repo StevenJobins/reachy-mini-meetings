@@ -14,7 +14,8 @@ public class Curtain : MonoBehaviour
     const float Distance = 1.5f, FollowRate = 3f, TextScale = 0.8f, Pad = 0.07f;
     // A calm dark blue instead of black, and one line without counting: a black screen with "3/9" over it felt like
     // a loading screen for developers (headset test 2026-11-11)
-    static readonly Color Calm = new Color(0.05f, 0.08f, 0.14f);
+    // (at Christmas a dark red night with snow, Ui.Calm)
+    static readonly Color Calm = Ui.Calm;
 
     public RobotControl control;
     public Tutorial tutorial;
@@ -37,6 +38,7 @@ public class Curtain : MonoBehaviour
     float startedAt, followingSince = -1f, yaw, rawAt;
     const float SettleS = 1.0f;   // the picture comes this long after the last motion: Reachy turns back to you first
     Transform card, mascot;
+    Ui.Snow snow;
     readonly Transform[] antennas = new Transform[2];
     readonly Ui.Rect[] eyes = new Ui.Rect[2];
     // Asleep: no picture, only a large button to wake Reachy up (either hand's ray + pinch)
@@ -79,7 +81,8 @@ public class Curtain : MonoBehaviour
             antennas[i].SetParent(mascot, false);
             antennas[i].localPosition = new Vector3(side * 0.09f, 0.085f, 0.001f);
             Ui.Quad(antennas[i], "Rod", panelMaterial, 3030).Set(0.012f, 0.13f, 0.006f, new Vector3(0, 0.065f, 0), white);
-            Ui.Quad(antennas[i], "Tip", panelMaterial, 3030).Set(0.032f, 0.032f, 0.016f, new Vector3(0, 0.135f, 0), new Color(0.22f, 0.74f, 0.97f));
+            Ui.Quad(antennas[i], "Tip", panelMaterial, 3030).Set(0.032f, 0.032f, 0.016f, new Vector3(0, 0.135f, 0),
+                Ui.Season(new Color(0.22f, 0.74f, 0.97f), Ui.Accent));   // gold baubles at Christmas
         }
         Ui.Quad(mascot, "Head", panelMaterial, 3031).Set(0.3f, 0.2f, 0.085f, Vector3.zero, white);
         for (int i = 0; i < 2; i++)
@@ -89,6 +92,8 @@ public class Curtain : MonoBehaviour
             eyes[i].Set(0.075f, 0.075f, 0.0375f, new Vector3(side * 0.07f, 0.005f, -0.001f), dark);
             Ui.Quad(mascot, "Glint", panelMaterial, 3033).Set(0.02f, 0.02f, 0.01f, new Vector3(side * 0.07f + 0.014f, 0.02f, -0.002f), white);
         }
+        // a Santa hat on the head, between the antennas
+        if (Ui.Christmas) Ui.Hat(mascot, textMaterial, 0.2f, new Vector3(-0.01f, 0.085f, -0.003f), 10f, 3034);
     }
 
     void Animate(bool sleeping)
@@ -118,6 +123,7 @@ public class Curtain : MonoBehaviour
         text = Ui.Text(card, "Text", Ui.TextMaterial(textMaterial, 3031), 64, TextScale, TextAnchor.MiddleCenter, FontStyle.Bold);
         text.transform.localPosition = new Vector3(0, -0.04f, 0);
         BuildMascot();
+        if (Ui.Christmas) snow = new Ui.Snow(card, textMaterial, 60, 3.2f, 2.2f, 0.4f, 3020);
         wake = Ui.Quad(card, "Wake", panelMaterial, 3030);
         wakeText = Ui.Text(card, "WakeText", Ui.TextMaterial(textMaterial, 3031), 64, TextScale, TextAnchor.MiddleCenter, FontStyle.Bold);
         wakeText.transform.localPosition = WakeAt + new Vector3(0, 0, -0.002f);
@@ -173,6 +179,7 @@ public class Curtain : MonoBehaviour
             card.gameObject.SetActive(problem != null);
             if (problem != null) Say(problem, true);
             mascot.gameObject.SetActive(false);
+            snow?.Show(false);
             wake.Show(false);
             wakeText.gameObject.SetActive(false);
             onWake[0] = onWake[1] = false;
@@ -192,10 +199,12 @@ public class Curtain : MonoBehaviour
         string say = control.GoingToSleep ? (Ui.German ? "Du verlässt das Meeting,\nReachy legt sich schlafen" : "You are leaving the meeting,\nReachy is going to sleep")
             : (Ui.German ? "Reachy macht sich bereit" : "Reachy is getting ready");
         bool button = asleep && problem == null;
-        Say(problem ?? (button ? (Ui.German ? "Du hast das Meeting verlassen.\nReachy schläft." : "You left the meeting.\nReachy is asleep.") : $"{say}\n<color=#38bdf8>{dots}</color>"),
+        Say(problem ?? (button ? (Ui.German ? "Du hast das Meeting verlassen.\nReachy schläft." : "You left the meeting.\nReachy is asleep.") : $"{say}\n<color={(Ui.Christmas ? Ui.AccentHex : "#38bdf8")}>{dots}</color>"),
             problem != null);
         mascot.gameObject.SetActive(problem == null);
         if (problem == null) Animate(asleep);
+        snow?.Show(true);
+        snow?.Update();
 
         wake.Show(button);
         wakeText.gameObject.SetActive(button);
@@ -212,8 +221,9 @@ public class Curtain : MonoBehaviour
         if (button)
         {
             bool over = onWake[0] || onWake[1];
-            wake.Set(WakeW, WakeH, WakeH / 2, WakeAt, new Color(0.22f, 0.74f, 0.97f, over ? 1f : 0.8f));
-            wakeText.text = $"<color=#0b1220>{(Ui.German ? "Beitreten" : "Join")}</color>";
+            wake.Set(WakeW, WakeH, WakeH / 2, WakeAt, Ui.Christmas ? new Color(Ui.Button.r, Ui.Button.g, Ui.Button.b, over ? 1f : 0.85f)
+                : new Color(0.22f, 0.74f, 0.97f, over ? 1f : 0.8f));
+            wakeText.text = $"<color={(Ui.Christmas ? Ui.ButtonInkHex : "#0b1220")}>{(Ui.German ? "Beitreten" : "Join")}</color>";
         }
     }
 
@@ -252,7 +262,7 @@ public class Curtain : MonoBehaviour
             text.text = say;
             var size = Ui.Size(text);
             panel.Show(boxed);
-            panel.Set(size.x + 2 * Pad, size.y + 2 * Pad, 0.05f, Vector3.zero, new Color(0.06f, 0.09f, 0.16f, 0.95f));
+            panel.Set(size.x + 2 * Pad, size.y + 2 * Pad, 0.05f, Vector3.zero, Ui.Season(new Color(0.06f, 0.09f, 0.16f, 0.95f), new Color(0.17f, 0.05f, 0.07f, 0.95f)));
             text.transform.localPosition = new Vector3(0, boxed ? 0 : -0.04f, -0.002f);
         }
         // in front of you, yaw only, gliding after your gaze

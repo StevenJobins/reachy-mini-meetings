@@ -28,7 +28,7 @@ public class Pairing : MonoBehaviour
     const int SearchMs = 1500;
     const string IdKey = "headset_id";
     static readonly string[] Keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "←", "0", "" };
-    static readonly Color KeyColor = new Color(1, 1, 1, 0.08f), KeyOver = new Color(0.30f, 0.76f, 1f, 0.30f),
+    static readonly Color KeyColor = new Color(1, 1, 1, 0.08f), KeyOver = new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, 0.30f),
         SlotColor = new Color(0, 0, 0, 0.35f);
 
     public RobotVideo video;
