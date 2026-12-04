@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reachy Meetings · Product poster A1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=block" rel="stylesheet">
+<style>
+/* A1 landscape, the product version: like a company advertising Reachy Meetings. Little text, no graphs.
+   Pictures are drawn mockups (drawings.js). Orange dashed = placeholder until the user study has results. */
+@page { size: 841mm 594mm; margin: 0; }
+:root { --red: #B7352D; --green: #627313; --blue: #215CAF; --petrol: #007894; --purple: #A30774; --ink: #1d1d1b; --soft: #4a4a48;
+  --cream: #f7f3ec; --fake: #e8590c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Barlow", "Inter", sans-serif; color: var(--ink); }
+.page { position: relative; width: 841mm; height: 594mm; overflow: hidden; background: var(--cream); }
+.abs { position: absolute; }
+svg { display: block; }
+svg text { font-family: "Barlow", "Inter", sans-serif; }
+b { font-weight: 600; }
+
+.garland { left: 0; top: 0; width: 841mm; height: 12mm; }
+.eth { left: 30mm; top: 20mm; width: 96mm; }
+.cvg { right: 30mm; top: 20mm; height: 15.5mm; }
+
+.ask { left: 30mm; top: 48mm; width: 400mm; font-size: 80pt; line-height: 1.0; font-weight: 700; letter-spacing: -.8pt; margin: 0; }
+.ask span { color: var(--red); }
+.brand { left: 30mm; top: 122mm; width: 400mm; }
+.brand .name { font-size: 58pt; font-weight: 800; color: var(--blue); letter-spacing: -.4pt; line-height: 1; }
+.brand .tag { font-size: 30pt; line-height: 1.22; margin-top: 3mm; color: var(--soft); }
+
+.feats { left: 30mm; top: 196mm; width: 400mm; height: 232mm; display: grid; grid-template-rows: repeat(4, 1fr); gap: 6mm; }
+.feat { background: #fff; border-radius: 5mm; padding: 4mm 7mm; display: grid; grid-template-columns: 30mm 1fr; gap: 7mm; align-items: center; box-shadow: 0 .6mm 2mm rgba(0,0,0,.06); }
+.feat .ic { width: 30mm; height: 30mm; border-radius: 50%; display: grid; place-items: center; background: var(--c); }
+.feat .ic svg { width: 16mm; height: 16mm; }
+.feat h3 { margin: 0; font-size: 36pt; line-height: 1.05; font-weight: 700; }
+.feat p { margin: 1.5mm 0 0; font-size: 24pt; line-height: 1.2; color: var(--soft); }
+
+.hero { left: 450mm; top: 48mm; width: 361mm; height: 256mm; border-radius: 6mm; overflow: hidden; box-shadow: 0 2mm 6mm rgba(0,0,0,.18); }
+.hero svg, .pip svg { width: 100%; height: 100%; }
+.pip { left: 450mm; top: 314mm; width: 168mm; height: 114mm; border-radius: 6mm; overflow: hidden; box-shadow: 0 2mm 6mm rgba(0,0,0,.18); }
+.label { position: absolute; left: 4mm; top: 4mm; background: rgba(255,255,255,.95); font-weight: 700; font-size: 22pt; padding: 1mm 4mm; border-radius: 2mm; }
+.hero .label { left: auto; right: 5mm; top: 5mm; font-size: 26pt; }
+
+.how { left: 30mm; top: 442mm; width: 530mm; }
+.how h2, .say h2 { margin: 0 0 3.5mm; font-size: 32pt; font-weight: 700; line-height: 1; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+.step { background: #fff; border-radius: 5mm; padding: 4mm 5mm 4mm; text-align: center; position: relative; }
+.step svg { width: 100%; height: 50mm; }
+.step .n { position: absolute; left: 4mm; top: 4mm; width: 12mm; height: 12mm; border-radius: 50%; background: var(--red); color: #fff; font-weight: 700; font-size: 22pt; display: grid; place-items: center; }
+.step h3 { margin: 1.5mm 0 0; font-size: 26pt; font-weight: 700; line-height: 1.1; }
+.step p { margin: 1mm 0 0; font-size: 19pt; color: var(--soft); line-height: 1.2; }
+
+.say { left: 630mm; top: 314mm; width: 181mm; }
+.quotes { display: grid; gap: 4mm; outline: .8mm dashed var(--fake); outline-offset: 2mm; position: relative; }
+.quotes::before { content: "PLACEHOLDER · user study results"; position: absolute; right: 0; top: -2mm; transform: translateY(-100%);
+  background: var(--fake); color: #fff; font-size: 12pt; font-weight: 600; padding: .5mm 2.5mm; }
+.q { background: #fff; border-radius: 5mm; padding: 4mm 6mm; font-size: 22pt; line-height: 1.2; }
+.q i { display: block; font-size: 15pt; color: var(--soft); font-style: normal; margin-top: 1mm; }
+.stat { display: flex; gap: 4mm; }
+.stat div { flex: 1; background: #fff; border-radius: 5mm; padding: 3mm 4.5mm; }
+.stat .v { font-size: 36pt; font-weight: 800; color: var(--green); line-height: 1; }
+.stat .w { font-size: 15pt; color: var(--soft); line-height: 1.15; margin-top: 1mm; }
+
+.cta { left: 576mm; top: 442mm; width: 235mm; height: 124mm; background: var(--red); color: #fff; border-radius: 6mm; padding: 8mm 9mm; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 5mm 6mm; align-items: end; }
+.cta .head { grid-column: span 2; align-self: start; }
+.cta h2 { margin: 0; font-size: 54pt; font-weight: 800; line-height: 1; }
+.cta p { margin: 2.5mm 0 0; font-size: 24pt; line-height: 1.2; }
+.cta .qr { width: 52mm; height: 52mm; background: #fff; padding: 3mm; border-radius: 2mm; margin: 0 auto; }
+.cta .qr img { width: 100%; height: 100%; display: block; }
+.cta .todo { width: 52mm; height: 52mm; border: .8mm dashed #fff; border-radius: 2mm; display: grid; place-items: center; text-align: center; font-size: 13pt; font-weight: 600; margin: 0 auto; }
+.cta .qc { font-size: 16pt; text-align: center; margin-top: 1.5mm; }
+
+.team { left: 30mm; top: 574mm; width: 781mm; font-size: 17pt; color: var(--soft); }
+.team b { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="page">
+  <svg class="abs garland" id="garland" viewBox="0 0 841 12" preserveAspectRatio="none"></svg>
+  <img class="abs eth" src="img/eth-logo.svg" alt="ETH Zürich">
+  <img class="abs cvg" src="img/cvg-logo.svg" alt="Computer Vision and Geometry Lab">
+
+  <h1 class="abs ask">What if you could sit at the table <span>from anywhere?</span></h1>
+  <div class="abs brand">
+    <div class="name">Reachy Meetings</div>
+    <div class="tag">A small robot takes your seat in the meeting room.<br>You put on a headset, and you are there.</div>
+  </div>
+
+  <div class="abs feats">
+    <div class="feat" style="--c:var(--blue)">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+      <div><h3>Look around</h3><p>Turn your head and Reachy turns with you. The room stays still, no lag.</p></div>
+    </div>
+    <div class="feat" style="--c:var(--green)">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></div>
+      <div><h3>Know who speaks</h3><p>A name over every head. Whoever talks lights up, their words above them.</p></div>
+    </div>
+    <div class="feat" style="--c:var(--purple)">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M5 13c2-2 4-5 5-8M6 9c1 2 3 4 5 5"/><path d="M13 20l4-9 4 9M14.5 17h5"/></svg></div>
+      <div><h3>Any language</h3><p>Read the room in yours. Reachy says your words in theirs.</p></div>
+    </div>
+    <div class="feat" style="--c:var(--red)">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.6L7 14"/></svg></div>
+      <div><h3>Really be there</h3><p>Raise a hand, nod, give a thumbs-up: Reachy's antennas show it.</p></div>
+    </div>
+  </div>
+
+  <div class="abs hero"><svg id="hero" viewBox="0 8 400 284" preserveAspectRatio="xMidYMid slice"></svg><span class="label">What you see</span></div>
+  <div class="abs pip"><svg id="pip" viewBox="0 10 400 272" preserveAspectRatio="xMidYMid slice"></svg><span class="label">In the room</span></div>
+
+  <div class="abs how">
+    <h2>Ready in ten minutes</h2>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><svg id="s1" viewBox="0 0 160 84"></svg><h3>Reachy at the table</h3><p>Plug the robot into the Mac.</p></div>
+      <div class="step"><span class="n">2</span><svg id="s2" viewBox="0 0 160 84"></svg><h3>Open the Mac app</h3><p>It translates, writes the notes, shows a code.</p></div>
+      <div class="step"><span class="n">3</span><svg id="s3" viewBox="0 0 160 84"></svg><h3>Put on the headset</h3><p>Type the code once. From anywhere.</p></div>
+    </div>
+  </div>
+
+  <div class="abs say">
+    <h2>What testers say</h2>
+    <div class="quotes">
+      <div class="q">“It felt like I was actually sitting there.”<i>Tester, user study</i></div>
+      <div class="stat"><div><div class="v">5 / 6</div><div class="w">knew who was speaking</div></div><div><div class="v">4.5 / 5</div><div class="w">would use it in a real meeting</div></div></div>
+    </div>
+  </div>
+
+  <div class="abs cta">
+    <div class="head"><h2>Try it now!</h2><p>Put on the headset at our stand, then tell us how it felt. 2 minutes.</p></div>
+    <div><div class="todo">user study<br>QR code<br>goes here</div><div class="qc">Survey</div></div>
+    <div><div class="qr"><img src="img/qr-website.svg" alt="QR code to the website"></div><div class="qc">Website</div></div>
+  </div>
+
+  <div class="abs team"><b>Dominic Ill · Kevin Stöckli · Simon Thut</b> · supervised by Zuria Bauer and René Zurbrügg · Mixed Reality HS 2026, ETH Zürich</div>
+</div>
+
+<script src="drawings.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+$('garland').innerHTML = garland(-5, 846, 0, 3, 22, 2.2);
+$('hero').innerHTML = headsetView();
+$('pip').innerHTML = roomView();
+$('s1').innerHTML = `<path d="M10 74 L150 74 L156 84 L4 84 Z" fill="#9c6b45"/>${reachy(80, 76, .44)}
+  <path d="M104 62 q14 0 22 8" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="3 3"/>`;
+$('s2').innerHTML = `${laptop(80, 78, 2)}<rect x="104" y="18" width="34" height="14" rx="3" fill="${C.blue}"/><text x="121" y="28" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">493 201</text>`;
+$('s3').innerHTML = `${headsetIcon(80, 44, 2)}<path d="M20 18 q8 -8 16 0 M124 18 q8 -8 16 0" fill="none" stroke="${C.speak}" stroke-width="2.5" stroke-linecap="round"/>`;
+</script>
+</body>
+</html>

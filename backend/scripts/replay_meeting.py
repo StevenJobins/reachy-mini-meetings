@@ -9,6 +9,8 @@ label is right. For comparing versions of people.py / fusion.py / roster.py on r
 prepare runs the slow, version-independent parts and caches them next to the recording (replay/):
   faces.jsonl   vision.py FaceFinder on the video at --hz (20, as live), with the frame times of frames.csv
   voices.npz    the utterances found by the segmenter (Silero VAD) in room.wav, with their CAM++ voice embedding
+ablation runs `run` with each cue set (voice, mouth, voice + mouth, mouth + mic, all) and writes the poster's table:
+    python scripts/replay_meeting.py ablation DIR --out ../presentation/poster/data/ablation.csv
 run feeds faces (with the head pose of state.jsonl at their time) and finished utterances (with the mic direction)
 to People / Fusion / Roster in time order, as captions.py does, and prints one line per utterance and a score for the
 utterances inside a "read" label (who read is known). The recording stays where it is: it shows people.
@@ -122,8 +124,15 @@ def prepare(rec: Path, hz: float) -> None:
 
 
 # ---------------------------------------------------------------- run
-def run(rec: Path, code: str | None, verbose: bool, snap: dict | None = None) -> dict:
-    """snap: filled with what the headset would have got, for `video`: "faces" [(t, [(face, label, speaking)])],
+CUES = ("voice", "mouth", "mic")
+# cue sets for `ablation`; no "mic" alone: the mic direction calibrates itself from the mouths, so alone it never counts
+ABLATION = [("voice",), ("mouth",), ("voice", "mouth"), ("mouth", "mic"), CUES]
+
+
+def run(rec: Path, code: str | None, verbose: bool, snap: dict | None = None, cues: tuple = CUES) -> dict:
+    """cues: which of voice / mouth (lips) / mic direction the people and the fusion get (the others are removed
+    from the input, as if that sensor gave nothing); for `ablation`.
+    snap: filled with what the headset would have got, for `video`: "faces" [(t, [(face, label, speaking)])],
     "live" [(t, utterance, label)] every 0.6 s while someone talks, "finals" [(t, utterance, label)],
     "voices" {utterance: {label: mean voice of the utterances given to that label before}}."""
     pkg = load_package(code)
@@ -164,9 +173,12 @@ def run(rec: Path, code: str | None, verbose: bool, snap: dict | None = None) ->
             if pose.get("yaw") is not None:
                 doa.set_pose(math.degrees(pose["yaw"]), math.degrees(pose.get("pitch") or 0.0),
                              math.degrees(pose.get("roll") or 0.0), now=x["t"])
-            doa.add(x["doa"], doa.head_yaw_deg, now=x["t"])
+            if "mic" in cues:
+                doa.add(x["doa"], doa.head_yaw_deg, now=x["t"])
         elif kind == 1:
             faces = [{**f, "emb": None if f.get("emb") is None else np.array(f["emb"], np.float32)} for f in x["faces"]]
+            if "mouth" not in cues:   # faces still place and tell people apart, but no mouth is seen moving
+                faces = [{**f, "lips": None, "mouth": None} for f in faces]
             yaw, pitch, roll, steady = doa.pose_at(t) if hasattr(doa, "pose_at") else (doa.head_yaw_deg, 0.0, 0.0, True)
             try:
                 people.update(faces, t, yaw, pitch, roll, steady=steady)
@@ -194,14 +206,14 @@ def run(rec: Path, code: str | None, verbose: bool, snap: dict | None = None) ->
             i, r = x, rows[x]
             if i in said:
                 continue
-            obs = speakers_mod.VoiceObs(embs[i], r["vdur"]) if r["voice"] else None
+            obs = speakers_mod.VoiceObs(embs[i], r["vdur"]) if r["voice"] and "voice" in cues else None
             d = fusion.partial(obs, r["t0"], min(t, r["t1"]))
             roster.sync()
             p = roster.speaker(d.voice, d.person)
             snap["live"].append((t, i, label_of(p) if p is not None else ""))
         else:
             i, r = x
-            obs = speakers_mod.VoiceObs(embs[i], r["vdur"], r["mixed"], r["windows"]) if r["voice"] else None
+            obs = speakers_mod.VoiceObs(embs[i], r["vdur"], r["mixed"], r["windows"]) if r["voice"] and "voice" in cues else None
             spread = doa.spread(r["t0"], r["t1"]) if hasattr(doa, "spread") else None
             try:
                 d = fusion.final(obs, r["t0"], r["t1"], spread, key=i)
@@ -252,10 +264,32 @@ def run(rec: Path, code: str | None, verbose: bool, snap: dict | None = None) ->
            "people": len(people.people), "tags": float(np.mean([n for _, n in tags])) if tags else 0.0,
            "tags_max": max((n for _, n in tags), default=0),
            "free": Counter(roster_mod.Roster.label(said[i]) or "(no name)" for i in free)}
-    print(f"{res['code']}: read utterances {res['read']}: right {right}, wrong {res['wrong']}, no name {unknown}; "
+    res["cues"] = cues
+    print(f"{res['code']} [{' + '.join(cues)}]: read utterances {res['read']}: right {right}, wrong {res['wrong']}, no name {unknown}; "
           f"participants {res['participants']}, people {res['people']}, tags {res['tags']:.1f} on average "
           f"(max {res['tags_max']}) for 2 in view; free part: {dict(res['free'])}")
     return res
+
+
+
+def ablation(rec: Path, code: str | None, out: Path | None) -> list[dict]:
+    """`run` once per cue set (ABLATION); writes cues,right,wrong,none (percent of read utterances) for the poster."""
+    rows = []
+    for cues in ABLATION:
+        res = run(rec, code, False, cues=cues)
+        n = max(1, res["read"])
+        rows.append({"cues": " + ".join(cues) if cues != CUES else "all three",
+                     "right": round(100 * res["right"] / n, 1), "wrong": round(100 * res["wrong"] / n, 1),
+                     "none": round(100 * res["unknown"] / n, 1), "n": res["read"]})
+    print("\ncues            right  wrong  none   (n read utterances)")
+    for r in rows:
+        print(f"{r['cues']:15s} {r['right']:5.1f}  {r['wrong']:5.1f}  {r['none']:5.1f}   ({r['n']})")
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with open(out, "w") as f:
+            f.write("cues,right,wrong,none,n\n" + "".join(f"{r['cues']},{r['right']},{r['wrong']},{r['none']},{r['n']}\n" for r in rows))
+        print(f"written: {out}")
+    return rows
 
 
 # ---------------------------------------------------------------- video
@@ -621,7 +655,7 @@ def video(rec: Path, code: str | None, model: str, fps: float, width: int, split
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=["prepare", "run", "video"])
+    ap.add_argument("what", choices=["prepare", "run", "video", "ablation"])
     ap.add_argument("recording")
     ap.add_argument("--hz", type=float, default=20)
     ap.add_argument("--code", help="a git revision whose people/fusion/roster to use (default: this checkout)")
@@ -630,14 +664,20 @@ def main() -> None:
     ap.add_argument("--fps", type=float, default=30, help="video: frames a second")
     ap.add_argument("--width", type=int, default=1280, help="video: width in pixels")
     ap.add_argument("--split", action="store_true", help="video: test cutting subtitles where another mouth takes over")
+    ap.add_argument("--cues", default=",".join(CUES), help="run: cues to use, of voice,mouth,mic (default all)")
+    ap.add_argument("--out", help="ablation: CSV to write (e.g. presentation/poster/data/ablation.csv)")
     args = ap.parse_args()
     rec = Path(args.recording).expanduser()
     if args.what == "prepare":
         prepare(rec, args.hz)
     elif args.what == "video":
         video(rec, args.code, args.model, args.fps, args.width, args.split)
+    elif args.what == "ablation":
+        ablation(rec, args.code, Path(args.out).expanduser() if args.out else None)
     else:
-        run(rec, args.code, args.verbose)
+        cues = tuple(c for c in args.cues.split(",") if c)
+        assert set(cues) <= set(CUES), f"--cues: only {CUES}"
+        run(rec, args.code, args.verbose, cues=cues)
 
 
 if __name__ == "__main__":
