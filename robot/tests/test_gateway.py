@@ -112,7 +112,8 @@ async def setup(tmp_path):
     path = tmp_path / "headsets.json"
     token = gateway.add_headset("test headset", path)
     routes = {"daemon": upstream.sockets[0].getsockname()[1], "backend": 1}   # port 1: nothing listens
-    front = await asyncio.start_server(gateway.Gateway(routes, path, log.append).handle, "127.0.0.1", 0)
+    front = await asyncio.start_server(gateway.Gateway(routes, path, log.append, motors_off=tmp_path / "motors_off").handle,
+                                       "127.0.0.1", 0)
     return service, log, token, path, front.sockets[0].getsockname()[1], (upstream, front)
 
 
@@ -157,6 +158,33 @@ def test_request_with_a_token_is_forwarded_with_its_body(tmp_path):
         head = service.heads[0]
         assert head.startswith("POST /api/move/play/wake_up?x=1 HTTP/1.1\r\n")
         assert token not in head and "Connection: close" in head
+    run(go())
+
+
+def test_with_the_motors_kept_off_nothing_switches_them_on_or_starts_a_move(tmp_path):
+    async def go():
+        service, log, token, _, port, _ = await setup(tmp_path)
+        (tmp_path / "motors_off").touch()
+
+        def request(method, path):
+            return f"{method} /daemon{path} HTTP/1.1\r\nAuthorization: Bearer {token}\r\n\r\n".encode()
+
+        for path in ("/api/motors/set_mode/enabled", "/api/move/play/wake_up", "/api/move/play/goto_sleep",
+                     "/api/move/goto?x=1", "/api/daemon/restart"):
+            reply = await ask(port, request("POST", path))
+            assert reply.startswith(b"HTTP/1.1 200 OK\r\n") and b"motors stay off" in reply, path
+        assert service.heads == [] and len([line for line in log if "kept back" in line]) == 5
+        for method, path in (("POST", "/api/motors/set_mode/disabled"), ("GET", "/api/move/running"),
+                             ("GET", "/api/daemon/status")):
+            assert (await ask(port, request(method, path))).endswith(b"ok")
+        assert [head.split(" ")[1] for head in service.heads] == ["/api/motors/set_mode/disabled", "/api/move/running",
+                                                                 "/api/daemon/status"]
+        r, w = await asyncio.open_connection("127.0.0.1", port)
+        w.write((f"GET /daemon/api/move/ws/set_target HTTP/1.1\r\nAuthorization: Bearer {token}\r\n"
+                 "Connection: Upgrade\r\nUpgrade: websocket\r\n\r\n").encode())
+        # targets pass: motors that are off do not follow them
+        assert (await asyncio.wait_for(r.readuntil(b"\r\n\r\n"), 5)).startswith(b"HTTP/1.1 101")
+        w.close()
     run(go())
 
 

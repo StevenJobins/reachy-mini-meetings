@@ -57,6 +57,7 @@ PORT = 8790   # not 8770: macOS itself listens there (sharingd)
 ROUTES = {"daemon": 8000, "signalling": 8443, "backend": 8766, "time": 8444, "screen": 8445}
 CONFIG = Path.home() / ".config" / "reachy-meetings"
 HEADSETS = CONFIG / "headsets.json"
+MOTORS_OFF = CONFIG / "motors_off"   # this file there (`touch`): no headset switches the motors on or starts a move
 PAIRING_CODE = CONFIG / "pairing_code.json"   # the running gateway's current code, for the status view
 LAPTOP_ID = CONFIG / "laptop_id"
 HEAD_TIMEOUT_S = 5
@@ -336,6 +337,13 @@ def route(target: str, routes: dict = ROUTES):
     return name, routes[name], "/" + rest + sep + query
 
 
+def moves_the_robot(method: str, target: str) -> bool:
+    """What is kept from the daemon while the motors stay off: motors on, a played move (wake-up, sleep), a restart.
+    Targets still pass: motors that are off do not follow them."""
+    path = target.partition("?")[0]
+    return method == "POST" and (path == "/api/motors/set_mode/enabled" or path.startswith(("/api/move/", "/api/daemon/")))
+
+
 def bearer(headers) -> str:
     for name, value in headers:
         if name.lower() == "authorization" and value[:7].lower() == "bearer ":
@@ -390,7 +398,8 @@ async def pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> No
 
 class Gateway:
     def __init__(self, routes: dict = ROUTES, headsets_path: Path = HEADSETS, log=print, pairing=None,
-                 identity: dict = None) -> None:
+                 identity: dict = None, motors_off: Path = MOTORS_OFF) -> None:
+        self.motors_off = motors_off
         self.routes = routes
         self.path = headsets_path
         self.log = log
@@ -442,6 +451,11 @@ class Gateway:
         if found is None:
             return await self._refuse(client_w, "404 Not Found", "unknown path")
         part, port, upstream_target = found
+        if part == "daemon" and self.motors_off.exists() and moves_the_robot(method, upstream_target):
+            # a robot with a broken motor: the headset goes on as if it had woken up, the head stays where it lies
+            self.log(f"{peer} {name} daemon: kept back, the motors stay off ({method} {upstream_target.partition('?')[0]})")
+            client_w.write(answer("200 OK", b'{"status": "motors stay off"}'))
+            return await client_w.drain()
         try:
             up_r, up_w = await asyncio.open_connection("127.0.0.1", port)
         except OSError:
