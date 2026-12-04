@@ -44,6 +44,9 @@ def made(tmp_path, monkeypatch):
     monkeypatch.setattr(sup, "daemon_status", lambda: {"state": "running"})
     monkeypatch.setattr(sup, "port_open", lambda port: port != 8443)
     monkeypatch.setattr(sup, "wifi_address", lambda: "192.168.1.20")
+    monkeypatch.setattr(sup, "MOTOR_OFFSETS", tmp_path / "motor_offsets.json")   # never this Mac's own
+    monkeypatch.setattr(sup, "MOTOR_CONFIG", tmp_path / "hardware_config.yaml")
+    monkeypatch.setattr(sup, "MOTORS_OFF", tmp_path / "motors_off")
     s = sup.Supervisor(logs=tmp_path / "logs", settings_path=tmp_path / "app.json", python="/venv/python", popen=popen,
                        environ={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path)}, shell_key=lambda: "key-from-shell", shell_notes_key=lambda: "notes-from-shell")
     g = s.gateway_module
@@ -459,6 +462,70 @@ def test_fix_puts_the_video_patch_back_and_asks_for_a_restart_of_reachy_mini_con
     assert s.status().video_note == "restart"
     monkeypatch.setattr(sup, "daemon_status", lambda: {})       # Reachy Mini Control was quit: nothing left to say
     assert s.status().video_note == ""
+
+
+def test_with_the_motors_kept_off_the_daemon_is_started_asleep_and_reachy_mini_control_stays_closed(made, monkeypatch):
+    s, started, _ = made
+    ran = []
+    monkeypatch.setattr(subprocess, "run", lambda args, **kw: ran.append(args) or subprocess.CompletedProcess(args, 0))
+    monkeypatch.setattr(sup, "daemon_status", lambda: {})
+    sup.MOTORS_OFF.touch()
+    s.open_control()
+    assert ran == [] and len(started) == 1                       # Reachy Mini Control would wake the robot up
+    args = started[0].args
+    assert args[0] == str(sup.SCREEN_PYTHON) and args[1:3] == ["-m", "reachy_mini.daemon.app.main"]
+    assert "--no-wake-up-on-start" in args and "--no-goto-sleep-on-stop" in args and "--no-media" not in args
+    assert s.status().motors_off
+    s.stop()
+    assert s.daemon is None
+    sup.MOTORS_OFF.unlink()
+    s.reopen_control()
+    assert ran == [["open", "-a", "Reachy Mini Control"]] and not s.status().motors_off
+
+
+def test_our_motor_offsets_are_put_back_before_reachy_mini_control_is_opened(made, monkeypatch):
+    s, _, tmp = made
+    ran = []
+
+    def run(args, **kw):
+        ran.append(args)
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(sup, "daemon_status", lambda: {})
+    sup.MOTOR_CONFIG.write_text("  - stewart_6:\n      offset: -1024\n")     # an update put Pollen's file back
+    s.open_control()
+    assert ran == [["open", "-a", "Reachy Mini Control"]]                    # a Mac without offsets: nothing patched
+    sup.MOTOR_OFFSETS.write_text('{"stewart_6": 1024}')
+    s.reopen_control()
+    assert ran[1:] == [["/venv/python", str(sup.REPO / "robot" / "scripts" / "patch_daemon_motors.py")],
+                       ["open", "-a", "Reachy Mini Control"]]
+    assert s.status().motor_note == ""
+    sup.MOTOR_CONFIG.write_text("      offset: 1024  # reachy-meetings motor patch (was -1024)\n")
+    s.reopen_control()
+    assert len(ran) == 4 and ran[3][0] == "open"                             # patched already: left alone
+
+
+def test_motor_offsets_put_back_under_a_running_daemon_ask_for_its_restart(made, monkeypatch):
+    s, _, _ = made
+    monkeypatch.setattr(subprocess, "run", lambda args, **kw: subprocess.CompletedProcess(args, 0))
+    sup.MOTOR_CONFIG.write_text("      offset: -1024\n")
+    sup.MOTOR_OFFSETS.write_text('{"stewart_6": 1024}')
+    s.open_control()                                            # its daemon answers: it started without the offsets
+    assert s.status().motor_note == "restart"
+    monkeypatch.setattr(sup, "daemon_status", lambda: {})
+    assert s.status().motor_note == ""
+
+
+def test_motor_offsets_that_cannot_be_put_back_are_said(made, monkeypatch):
+    s, _, _ = made
+    monkeypatch.setattr(subprocess, "run", lambda args, **kw: subprocess.CompletedProcess(args, 1))
+    monkeypatch.setattr(sup, "daemon_status", lambda: {})
+    sup.MOTOR_CONFIG.write_text("      offset: -1024\n")
+    sup.MOTOR_OFFSETS.write_text('{"stewart_6": 1024}')
+    s.open_control()
+    assert s.status().motor_note == "failed"
+    assert s.status().motor_note == "failed"                    # stays, also without a daemon
 
 
 def test_a_patch_that_does_not_fit_is_said_and_changes_nothing(made, monkeypatch):

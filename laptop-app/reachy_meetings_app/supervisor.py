@@ -33,6 +33,15 @@ SETTINGS = Path.home() / ".config" / "reachy-meetings" / "app.json"
 DAEMON_PATCHED_FILE = Path.home() / ("Library/Application Support/com.pollen-robotics.reachy-mini/.venv/lib/python3.12/"
                                      "site-packages/reachy_mini/media/media_server.py")
 PATCH_MARK = "# >>> reachy-meetings video patch"
+# Our robot's own motor offsets (robot/scripts/patch_daemon_motors.py): the file that script remembers them in, the
+# daemon's file it patches, and its mark there
+MOTOR_OFFSETS = SETTINGS.parent / "motor_offsets.json"
+MOTOR_CONFIG = Path.home() / ("Library/Application Support/com.pollen-robotics.reachy-mini/.venv/lib/python3.12/"
+                              "site-packages/reachy_mini/assets/config/hardware_config.yaml")
+MOTOR_MARK = "# reachy-meetings motor patch"
+# While this file exists the robot's motors stay off (a broken motor): the gateway keeps motors-on and moves from the
+# daemon (robot/scripts/gateway.py), and the daemon is started here, because Reachy Mini Control wakes the robot up
+MOTORS_OFF = SETTINGS.parent / "motors_off"
 # An app opened from the Finder gets a bare PATH: cloudflared (Homebrew) would not be found
 EXTRA_PATH = "/opt/homebrew/bin:/usr/local/bin"
 CONNECTION = re.compile(r"^(\S+) (.+) (daemon|signalling|backend|time|screen): (connected|closed)$")
@@ -162,6 +171,9 @@ class Status:
     stopped: str = ""            # which one: "gateway" or "backend"
     setup_failed: bool = False   # the libraries could not be fetched (problem says why)
     video_note: str = ""         # after the window's Fix: "restart" (Reachy Mini Control must start again) or "failed"
+    motors_off: bool = False     # the robot's motors are kept off (~/.config/reachy-meetings/motors_off)
+    motor_note: str = ""         # our robot's motor offsets were missing in the daemon: "restart" (put back, but its
+                                 # daemon runs without them) or "failed"; Reachy must not be woken up meanwhile
     version: str = ""            # of the code that runs
     update: str = ""             # a newer version that was fetched and is used from the next start
     setup: str = ""              # first start: what is being fetched; "" when there is nothing to set up
@@ -186,11 +198,13 @@ class Supervisor:
         self.gateway = self.backend = self.screen = None
         self.share_note, self.share_label = "", ""
         self.opened_control = False
+        self.daemon = None   # only with the motors kept off: the daemon without Reachy Mini Control
         self.settings = self._load_settings()
         self.standalone = libraries.standalone() if environ is None else environ.get("REACHY_STANDALONE") == "1"
         self.support = libraries.SUPPORT
         self.setup_text, self.setup_fraction, self.setup_error = "", 0.0, ""
         self.video_note = ""
+        self.motor_note = ""
         self.version = updates.version_of(repo)
         self.update_ready = ""
 
@@ -272,9 +286,16 @@ class Supervisor:
 
     def open_control(self) -> None:
         """Reachy Mini Control, if its daemon does not answer. Once: it takes a while to come up."""
+        self.fix_motors()
         if self.opened_control or daemon_status():
             return
         self.opened_control = True
+        if MOTORS_OFF.exists():
+            # Reachy Mini Control switches the motors on and plays the wake-up at its start: only its daemon, asleep
+            self.daemon = self._start("daemon", [str(SCREEN_PYTHON), "-m", "reachy_mini.daemon.app.main",
+                                                 "--no-wake-up-on-start", "--no-goto-sleep-on-stop"],
+                                      self.logs, self.child_env())
+            return
         try:
             subprocess.run(["open", "-a", "Reachy Mini Control"], timeout=10)
         except (OSError, subprocess.SubprocessError):
@@ -339,6 +360,21 @@ class Supervisor:
             done = False
         self.video_note = "restart" if done else "failed"
 
+    def fix_motors(self) -> None:
+        """Our robot's own motor offsets put back into Pollen's daemon (robot/scripts/patch_daemon_motors.py; an
+        update of Reachy Mini Control removes them), before Reachy Mini Control is opened: its daemon writes the
+        offsets of its file into the motors at every start, and a motor with the wrong one overloads on wake-up.
+        Nothing on a Mac where that script never set any."""
+        if not MOTOR_OFFSETS.is_file() or self._motors_patched():
+            return
+        script = self.repo / "robot" / "scripts" / "patch_daemon_motors.py"
+        try:
+            done = script.is_file() and subprocess.run([self.python, str(script)], capture_output=True,
+                                                       timeout=30).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            done = False
+        self.motor_note = "failed" if not done else "restart" if daemon_status() else ""
+
     def check_updates(self, base_url: str = updates.BASE_URL, fetch=updates.fetch, verify=updates.verify) -> None:
         """Is there a newer release of our code? Then fetch it; it is used from the next start (updates.py).
         Only the standalone app: a checkout updates with git. Being offline, or a release that is not ours, changes
@@ -390,7 +426,10 @@ class Supervisor:
             proc.kill()
 
     def stop(self) -> None:
-        """Gateway, backend and a shared screen. Reachy Mini Control keeps running: the robot is its business."""
+        """Gateway, backend and a shared screen. Reachy Mini Control keeps running: the robot is its business. A
+        daemon started here for motors that stay off goes too (it moves nothing when it stops)."""
+        self._stop(self.daemon)
+        self.daemon = None
         self._stop(self.gateway)
         self._stop(self.backend)
         self._stop(self.screen)
@@ -513,12 +552,24 @@ class Supervisor:
         if self.video_note == "restart" and not daemon:   # Reachy Mini Control went away: it comes back patched
             self.video_note = ""
         s.video_note = self.video_note
+        if self.motor_note == "restart" and not daemon:   # that daemon is gone: the next one reads the patched file
+            self.motor_note = ""
+        s.motor_note = self.motor_note
+        s.motors_off = MOTORS_OFF.exists()
         if self.setup_error:
             s.problem, s.setup_failed = self.setup_error, True
         for name, proc, log in (("gateway", self.gateway, gateway_log), ("backend", self.backend, self.logs / "backend.log")):
             if proc is not None and proc.poll() is not None:
                 s.problem, s.stopped = f"The {name} stopped.\n{tail(log)}", name
         return s
+
+    @staticmethod
+    def _motors_patched() -> bool:
+        """Our motor offsets in Pollen's daemon. True when the file is not there at all: nothing to patch then."""
+        try:
+            return MOTOR_MARK in MOTOR_CONFIG.read_text(errors="replace")
+        except OSError:
+            return True
 
     @staticmethod
     def _patched() -> bool:

@@ -47,6 +47,7 @@ def main() -> None:
         demo = Status(door=True, address="192.168.1.20", code="493 201", known=["samsung SM-I610 aba7"],
                       connected=["samsung SM-I610 aba7"], translation_key=True, version="0.2.0", stopped="backend",
                       problem="The backend stopped.\nloading models\nRuntimeError: no microphone", video_patch=False,
+                      motor_note="restart",
                       limit=True, install="3f0c8a1e-demo", update="0.3.0")
     run(Supervisor(), args.snapshot, demo, models=args.demo_models)
 

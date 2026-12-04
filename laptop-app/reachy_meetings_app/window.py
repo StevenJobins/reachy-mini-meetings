@@ -589,6 +589,14 @@ class Controller(NSObject):
                          "translationKey:"))
         if not s.notes_key and s.backend:
             look.append(("Meeting notes are off on this Mac.", "", ""))
+        if s.motors_off:
+            look.append(("Reachy's motors are kept off: its head does not move. Do not open Reachy Mini Control, "
+                         "it would wake Reachy up.", "", ""))
+        if s.motor_note == "restart":
+            look.append(("Do not wake Reachy up yet: quit Reachy Mini Control and open it again. "
+                         "The correction for its motors was missing.", "", ""))
+        elif s.motor_note == "failed":
+            look.append(("Do not wake Reachy up: the correction for its motors could not be put back.", "", ""))
         if s.video_note == "restart":
             look.append(("Quit Reachy Mini Control and open it again: then the picture is sharp.", "", ""))
         elif not s.video_patch and not s.video_note:
@@ -612,6 +620,12 @@ class Controller(NSObject):
         if not s.notes_key:
             lines.append("No meeting notes: GEMINI_API_KEY is not set on this Mac. Free key from aistudio.google.com/apikey, "
                          "then add  export GEMINI_API_KEY=\"...\"  to ~/.zshrc and start again.")
+        if s.motor_note:
+            lines.append("Our robot's motor offsets were missing in Reachy Mini Control (an update removes them). "
+                         + ("They are back; Reachy Mini Control must start again before Reachy is woken up."
+                            if s.motor_note == "restart" else
+                            "Putting them back failed: python robot/scripts/patch_daemon_motors.py shows why. "
+                            "With the wrong offset a motor overloads on wake-up."))
         if not s.video_patch:
             lines.append("The sharper-video patch is missing (an update of Reachy Mini Control removes it): "
                          "python robot/scripts/patch_daemon_video.py, then restart Reachy Mini Control."
