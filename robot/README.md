@@ -99,6 +99,54 @@ The daemon gives the camera (1080p60) to webrtcsink without settings: start 2 Mb
 
 **Not after the 1.14 update yet (2026-11-06):** the update replaced `media_server.py` and dropped the patch, but `media_server.py.orig` is still the 1.11 file from 2026-10-16. The script starts from that backup, so as it is it would put the 1.11 media server into the 1.14 daemon. Delete the old backup first, or fix the script to notice a stale one. Unpatched 1.14 gives the headset 1080p60 VP8 at ~8.5 Mbit/s.
 
+## Our robot's motors 3, 4 and 6: `scripts/patch_daemon_motors.py`
+
+Since the repair of 2026-12-04 the arm of `stewart_6` (ID 16) sits half a turn off. With Pollen's homing offset −1024 the motor reads 180° wrong (−209° with the head held level, where the other five read ±30…50°), is outside its angle limits [1138, 2594] and went into `Overload Error` three seconds after wake-up, together with the left antenna; the head hung to one side. With +1024 it reads −22…−26° with the head held level and motor 2 next to it −26…−29° (measured 2026-12-04 after the patch, motors off).
+
+Writing +1024 into the motor does not last: at every start the daemon runs `reflash_motors_if_needed`, which compares each motor with `reachy_mini/assets/config/hardware_config.yaml` of the installed app and writes the offset from there (the path is fixed, `--hardware-config-filepath` only sets PID gains, and there is no switch). So the script changes that one line of the file (backup `hardware_config.yaml.orig`), and the daemon writes the offset into the motor at its next start:
+
+Motors 3 and 4 are off too, by less: with Pollen's offsets and the head held level and centred by hand, `stewart_3` read 28° more than `stewart_1` and `stewart_4` 13° less than `stewart_2` (three readings of 3 s: +27.6/+28.3/+28.3 and −14.0/−12.8/−12.3; a level head gives the same angle on 1, 3, 5 and on 2, 4, 6). The daemon then takes a head that is tilted back about 20° for level, and motors 3 and 4 run into the end of their travel before pitch −35 (stopped at 6° off their targets, 2026-12-04). Offsets 704 (1024 − 320 ticks) and −876 (−1024 + 148) bring them to within 2…3° of motors 1 and 2, which is as good as a hand holds a head. Then set by eye with the motors on (`limit_check.py --jog`): the pose that looks straight read roll +0.5°, yaw +0.5°, pitch +6.5°, and the head reached its end at pitch −27.6 instead of −35. The offsets that make that pose neutral, with motors 1, 2 and 6 left alone, are 624, −830 and 1048 for motors 3, 4 and 5 (−35°, +17° and +2° against Pollen's); with them the end that was reached lies at pitch −37. **1048 does not work: an offset must lie within −1024…1024.** The motor stored it, read 90° off and drove its arm into the end on wake-up, the head hung far to one side (the script now refuses such a value). Motor 5 therefore stays at Pollen's 1024, and the straight pose reads roll +0.8°, pitch +0.7°, yaw −1.2°. Reachy Mini Control had rewritten the offsets of motors 3 to 6 at its first start after the repair, so the repair's own values are lost (not in the log).
+
+```bash
+python scripts/patch_daemon_motors.py stewart_3=624 stewart_4=-830 stewart_6=1024   # once on every Mac that runs Reachy Mini Control with our robot
+python scripts/patch_daemon_motors.py --revert         # after the arm is mounted the right way round again
+```
+
+It remembers the value in `~/.config/reachy-meetings/motor_offsets.json`. An update of Reachy Mini Control replaces the file; the Mac app puts the patch back before it opens Reachy Mini Control (`Supervisor.fix_motors`) and says *Do not wake Reachy up yet* when a daemon is already running without it. **Only for our robot:** on a Reachy with the arm mounted as Pollen does, it puts motor 6 half a turn off. A Mac without the patch sets the motor back to −1024 as soon as its Reachy Mini Control starts.
+
+`scripts/limit_check.py` drives slowly to every limit our code can command (headset app: pitch −35/+20, roll ±15, head yaw ±100 with the body at ±40, antennas ±40; `--bridge` adds the Python bridge's yaw ±180, body ±160, z ±20 mm), one step at a time, and stops on Ctrl+C or when a head motor is more than 5° from where it was sent (the head's pose is no measure for that: one degree at the motors is about three degrees of head yaw). `--head-only` holds the body and the antennas where they are (both are broken on our robot) and raises the head itself instead of the daemon's wake-up. `--jog` runs no steps: it goes to neutral and the arrow keys (pitch, yaw) and `a`/`d` (roll) move the head half a degree per key press, to find the pose that looks straight on a robot whose motors read wrong.
+
+## Our robot with a broken motor: the motors stay off (`~/.config/reachy-meetings/motors_off`)
+
+Since 2026-12-04 motor 5 (`stewart_5`, ID 15) reports `Electrical Shock Error` in the second the motors are switched on and has no force. A wake-up then moves the head on five motors and drives it into the body. Until the motor is replaced the head rests (prop it up or let it lie) and only video, sound and the measured pose are used, e.g. for latency measurements.
+
+Two things switch the motors on by themselves: **Reachy Mini Control**, at its start (motors on, then the wake-up move; closing its window also stops any daemon), and the **headset app**, when it starts to follow (`RobotControl.Wake`). So, on the Mac the robot is plugged into:
+
+```bash
+git fetch origin && git checkout motor-offset
+# 1. our robot's motor offsets, or this Mac's daemon writes Pollen's back into the motors (Reachy Mini Control closed)
+python robot/scripts/patch_daemon_motors.py stewart_3=624 stewart_4=-830 stewart_6=1024
+# 2. the switch: while this file exists the motors stay off
+touch ~/.config/reachy-meetings/motors_off
+# 3. the Mac app FROM THIS CHECKOUT (the thin shell, laptop-app/build_app.sh; an installed standalone app has the old
+#    code until a release). Reachy Mini Control stays closed, also afterwards.
+```
+
+With the file there, the Mac app does not open Reachy Mini Control: it starts Pollen's daemon itself, asleep (`reachy_mini.daemon.app.main --no-wake-up-on-start --no-goto-sleep-on-stop` with the Python of Reachy Mini Control, log `~/Library/Logs/reachy-meetings/daemon.log`), stops it when the app quits, and says in its window that the motors are kept off. The gateway answers a headset's `POST /api/motors/set_mode/enabled`, `/api/move/…` (wake-up, sleep, goto) and `/api/daemon/…` (restart) itself with `200` and does not pass them on; everything else passes, also the head targets, which motors that are off do not follow. The file is read at every request, no restart needed.
+
+Check before the headset connects: `curl http://127.0.0.1:8000/api/motors/status` must say `{"mode":"disabled"}`. To switch the motors off by hand: `curl -X POST http://127.0.0.1:8000/api/motors/set_mode/disabled` (the head drops: hold it).
+
+The daemon without the Mac app, by hand:
+
+```bash
+"$HOME/Library/Application Support/com.pollen-robotics.reachy-mini/.venv/bin/python" -m reachy_mini.daemon.app.main \
+    --no-wake-up-on-start --no-goto-sleep-on-stop
+```
+
+It needs the robot's power supply, not only USB (`No motors detected` otherwise), although the motors stay off. Not covered: anything on the Mac itself that talks to the daemon on port 8000 directly (Reachy Mini Control, `axis_check.py`, `limit_check.py`, the Python bridge) goes past the gateway.
+
+**When the motor is replaced:** `rm ~/.config/reachy-meetings/motors_off`, and once the arms are remounted on their marks `python robot/scripts/patch_daemon_motors.py --revert`.
+
 ## Fake camera for headset tests: `scripts/fake_camera.py`
 
 Stand-in for the daemon's video when no robot is at hand: a 1080p60 test pattern through `webrtcsink` with the same signalling (`ws://<laptop>:8443`, producer `reachymini`, VP8), so the Unity app (`xr-client/unity`) connects to it exactly as to the daemon. Each frame carries the Mac's clock as a black/white strip along the top edge, and `ws://<laptop>:8444` answers with the same clock, so the headset measures the video latency itself (`VideoLatency.cs`). Run it with the Reachy Mini Control app's Python, which has GStreamer:
