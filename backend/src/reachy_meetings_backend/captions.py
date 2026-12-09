@@ -445,6 +445,11 @@ class Pipeline:
         self.me_speak = True        # Reachy speaks the remote user's words ({"type": "me_mode"})
         self.me_until = 0.0         # the remote user talks through Reachy's speaker (transcribe-only mode)
         self.said: deque[tuple[float, float, str]] = deque(maxlen=8)   # (start, end, text) Reachy spoke (echo_of)
+        self.live_voice = None
+        if args.voice_live and args.voice_out != "none":
+            from .voice import LiveVoice
+
+            self.live_voice = LiveVoice(args.voice_out)
         if args.voice_out != "none":
             from .voice import VoiceOut
 
@@ -820,6 +825,28 @@ class Pipeline:
             except Exception:
                 log.exception("Translate me: sentence failed")
 
+    async def _reachy2_camera(self, daemon: str) -> None:
+        """Reachy 2: where a face in the picture is depends on its camera, and every robot has its own calibration.
+        Asked from r2_daemon.py until it answers; face directions use the Mini's camera until then."""
+        import urllib.request
+
+        from . import people
+
+        def ask() -> dict:
+            with urllib.request.urlopen(daemon + "/api/r2/camera", timeout=3) as r:
+                return json.loads(r.read())
+
+        while True:
+            try:
+                cam = await asyncio.to_thread(ask)
+                eye = cam["left"]
+                people.use_camera(cam["width"], cam["height"], eye["fx"], eye["fy"], eye["cx"], eye["cy"])
+                log.info("Vision: Reachy 2 camera %dx%d, fx %.0f", cam["width"], cam["height"], eye["fx"])
+                return
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                log.warning("Vision: Reachy 2 camera not known yet (%s), asking again", e)
+                await asyncio.sleep(5)
+
     async def _me_loop(self) -> None:
         """The remote user's voice -> sentences. Work on a sentence starts at the tentative end (early_s of
         silence) and is kept if the sentence really ends there (silence_s), so Whisper, DeepL and the synthesis
@@ -872,6 +899,8 @@ class Pipeline:
                     self.me_out.put_nowait((task, t_end))
 
     def _me_voice(self, frame: bytes | None) -> None:
+        if frame is not None and self.live_voice and not self.me_speak:   # Translate me: the translation is spoken
+            self.live_voice.push(frame)
         self.me_queue.put_nowait(None if frame is None else np.frombuffer(frame, "<i2").astype(np.float32) / 32768)
 
     async def run(self) -> None:
@@ -891,6 +920,8 @@ class Pipeline:
 
             self.people = People()
             self.fusion.people = self.roster.people = self.people
+            if self.args.vision_camera.startswith("http") and "/api/r2/" in self.args.vision_camera:
+                tasks.append(asyncio.create_task(self._reachy2_camera(self.args.vision_camera.split("/api/r2/")[0])))
 
             def faces(people: list, t: float) -> None:
                 yaw, pitch, roll, steady = self.doa.pose_at(t) if self.doa else (0.0, 0.0, 0.0, True)
@@ -1020,6 +1051,9 @@ def cli() -> None:
                          "restored on exit)")
     ap.add_argument("--voice-out", default="Reachy",
                     help="speaker for the remote user's translated voice (device name substring); 'none' = off")
+    ap.add_argument("--voice-live", action="store_true",
+                    help="also play the remote user's own voice on --voice-out as it comes in from the headset "
+                         "(Reachy 2: the headset cannot send it to the robot's speaker itself)")
     ap.add_argument("--voice", default="", help="macOS voice per language, e.g. de=Markus,en=Ava; 'system' = "
                                                 "the system voice (Siri), '*=system' for all languages "
                                                 "(default: Viktor for German, else the best installed one)")
@@ -1034,7 +1068,8 @@ def cli() -> None:
     ap.add_argument("--meeting-lang", help="language Reachy speaks for the remote user (default: the one most "
                                            "spoken in the room lately)")
     ap.add_argument("--vision-camera", default="Reachy Mini Camera",
-                    help="camera (name substring) for the face detection sent to the page; 'none' = off")
+                    help="camera (name substring) for the face detection sent to the page; 'none' = off; "
+                         "Reachy 2: http://127.0.0.1:8000/api/r2/camera.mjpg (robot/scripts/r2_daemon.py)")
     ap.add_argument("--vision-hz", type=float, default=20, help="face detections per second sent to the page")
     ap.add_argument("--tunnel", action="store_true",
                     help="wireless headset: Cloudflare quick tunnel, address published for the page (tunnel.py)")

@@ -24,6 +24,13 @@ public class CameraModel
         992.076281828573, 992.8403520277743, 946.0789017717469, 548.5234281247938,
         new[] { -0.05038947568459324, 0.08391509940058939, 0.0018669674758364737, 0.0008246953938521169, -0.04830911465110975 });
 
+    /// <summary>The camera of the robot in use: the Mini's until RobotVideo finds a Reachy 2 (its left camera then).</summary>
+    public static CameraModel Current { get; set; } = Calibrated();
+
+    /// <summary>A camera without lens distortion, as the Reachy 2 streams its two (rectified on the robot).</summary>
+    public static CameraModel Pinhole(double width, double height, double fx, double fy, double cx, double cy) =>
+        new CameraModel(width, height, fx, fy, cx, cy, new double[0]);
+
     /// <summary>Undistorted normalized coords (x = X/Z, y = Y/Z) to distorted normalized coords.</summary>
     public void Distort(double x, double y, out double xd, out double yd)
     {

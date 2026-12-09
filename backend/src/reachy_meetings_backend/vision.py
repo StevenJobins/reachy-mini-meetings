@@ -111,6 +111,36 @@ def find_camera(name: str) -> int | None:
     return None
 
 
+class MjpegStream:
+    """Pictures from an MJPEG address (multipart, every part with its Content-Length), with the two calls of
+    cv2.VideoCapture that FaceStream uses. OpenCV's own reader does not open such an address on every build."""
+
+    def __init__(self, url: str) -> None:
+        self.response = urllib.request.urlopen(url, timeout=5)
+
+    def read(self):
+        import cv2
+        import numpy as np
+
+        try:
+            length = 0
+            while True:
+                line = self.response.readline()
+                if not line:
+                    return False, None
+                if line.lower().startswith(b"content-length:"):
+                    length = int(line.split(b":")[1])
+                elif line in (b"\r\n", b"\n") and length:
+                    break
+            frame = cv2.imdecode(np.frombuffer(self.response.read(length), np.uint8), cv2.IMREAD_COLOR)
+            return frame is not None, frame
+        except (OSError, ValueError):
+            return False, None
+
+    def release(self) -> None:
+        self.response.close()
+
+
 class FaceStream:
     def __init__(self, camera: str, hz: float = 20, max_faces: int = 6) -> None:
         self.camera, self.period, self.max_faces = camera, 1 / hz, max_faces
@@ -140,6 +170,18 @@ class FaceStream:
         cap = None
         while True:
             if cap is None:
+                if self.camera.startswith(("http://", "https://")):
+                    # a camera that is not plugged into this computer: an MJPEG stream (the Reachy 2's left camera
+                    # from robot/scripts/r2_daemon.py, http://127.0.0.1:8000/api/r2/camera.mjpg)
+                    try:
+                        cap = MjpegStream(self.camera)
+                    except OSError as e:
+                        log.warning("Vision: no pictures from %s (%s), retrying", self.camera, e)
+                        cap = None
+                        time.sleep(5)
+                        continue
+                    log.info("Vision: faces from %s", self.camera)
+                    continue
                 index = find_camera(self.camera)
                 if index is None:
                     log.warning("Vision: no camera matching %r, retrying", self.camera)

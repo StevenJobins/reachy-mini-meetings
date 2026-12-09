@@ -52,12 +52,21 @@ public class VideoWindow : MonoBehaviour
     {
         if (double.TryParse(RobotVideo.ReadIntentExtra("lagms"), System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out var ms)) blend = new PoseBlend(ms / 1000);
-        SphereMesh = BuildSphere(CameraModel.Calibrated());
+        SphereMesh = new Mesh { name = "Video Sphere" };
+        BuildSphere(SphereMesh, CameraModel.Current);
         GetComponent<MeshFilter>().sharedMesh = SphereMesh;
     }
 
+    /// <summary>Another robot, another camera (RobotVideo): the same mesh object is filled again, so everything
+    /// that shows it (the room panorama's patches) follows.</summary>
+    public void SetCamera(CameraModel cam)
+    {
+        CameraModel.Current = cam;
+        BuildSphere(SphereMesh, cam);
+    }
+
     /// <summary>N x M grid over the image, each vertex in the direction its pixel sees. Unity frame: x right, y up, z forward.</summary>
-    static Mesh BuildSphere(CameraModel cam)
+    static void BuildSphere(Mesh mesh, CameraModel cam)
     {
         int stride = GridX + 1;
         var vertices = new Vector3[stride * (GridY + 1)];
@@ -80,10 +89,11 @@ public class VideoWindow : MonoBehaviour
             if (!(ok[a] && ok[b] && ok[c] && ok[e])) continue;
             triangles.AddRange(new[] { a, b, c, b, e, c });
         }
-        var mesh = new Mesh { name = "Video Sphere", vertices = vertices, uv = uv };
+        mesh.Clear();
+        mesh.vertices = vertices;
+        mesh.uv = uv;
         mesh.SetTriangles(triangles, 0);
         mesh.RecalculateBounds();
-        return mesh;
     }
 
     static Quaternion ToUnity(Quat q) => new Quaternion(-(float)q.X, -(float)q.Y, (float)q.Z, (float)q.W);   // its own inverse

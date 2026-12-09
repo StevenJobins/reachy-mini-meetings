@@ -2,6 +2,11 @@
 // No HF sign-in / Pollen central: the headset talks to the laptop next to Reachy through its gateway
 // (robot/scripts/gateway.py, Endpoints.cs); the video itself goes straight between the two.
 //
+// Two robots: the Reachy Mini (producer "reachymini", one picture) and the Reachy 2 (producer "robot", streamed by
+// the robot itself: two pictures, left and right camera, shown one to each eye; robot/scripts/r2_daemon.py on the
+// laptop passes the signalling on and tells us the cameras). Which one it is shows in the producer's name.
+// For tests: adb ... -e stereo off (left picture to both eyes), -e eyes swap (if left and right are the wrong way).
+//
 // The laptop's address and this headset's token are remembered on the headset. They come from the pairing pad
 // (Pairing.cs: the six-digit code the laptop shows), or once from intent extras; on the laptop,
 // `python3 robot/scripts/gateway.py add <name>` prints the line:
@@ -10,6 +15,7 @@
 using System.Collections;
 using Unity.WebRTC;
 using UnityEngine;
+using UnityEngine.Networking;
 
 public class RobotVideo : MonoBehaviour
 {
@@ -63,8 +69,20 @@ public class RobotVideo : MonoBehaviour
     }
     /// <summary>Age of the shown frame relative to the pose stream, live from the WebRTC stats (see CaptureDefaultMs).</summary>
     public double VideoDelayS { get; private set; } = 0.12;
-    /// <summary>The received video (a RenderTexture the WebRTC package updates), null until the first frame.</summary>
+    /// <summary>The received video (a RenderTexture the WebRTC package updates), null until the first frame.
+    /// Reachy 2: its left camera.</summary>
     public Texture VideoTexture { get; private set; }
+    /// <summary>The robot is a Reachy 2 (known from the first answer of the signalling).</summary>
+    public bool Reachy2 { get; private set; }
+
+    [System.Serializable] class Eye { public double fx, fy, cx, cy; }
+    [System.Serializable] class R2Camera { public double width, height, baseline_m; public Eye left, right; }
+
+    Texture rightTexture;      // Reachy 2: its right camera
+    int videoTracks;           // of this connection, in the order they came
+    bool robotKnown, fetchingCamera, swapEyes, mono;
+    float rightUShift;         // how far the right picture is shifted against the left one, in picture widths
+    string statsId;            // the one video stream the delay is read from (the Reachy 2 has two)
 
     GstSignalling signalling;
     string logged;
@@ -87,6 +105,8 @@ public class RobotVideo : MonoBehaviour
     void Start()
     {
         keepAudio = ReadIntentExtra("audio") == "on";
+        swapEyes = ReadIntentExtra("eyes") == "swap";
+        mono = ReadIntentExtra("stereo") == "off";
         var showHud = ReadIntentExtra("hud");
         if (!string.IsNullOrEmpty(showHud)) { PlayerPrefs.SetString("hud", showHud); PlayerPrefs.Save(); }
         // The status text is for development: off unless asked for once (adb ... -e hud on; -e hud off hides it again)
@@ -126,6 +146,8 @@ public class RobotVideo : MonoBehaviour
         pc = null;
         sessionId = null;
         VideoTexture = null;
+        rightTexture = null;
+        ApplyStereo();
         signalling?.Dispose();
         signalling = null;
     }
@@ -162,14 +184,17 @@ public class RobotVideo : MonoBehaviour
         switch (m.type)
         {
             case "list":
+                // The Reachy 2 has more producers than its cameras (its command channel, the operator's microphone)
                 var producer = System.Array.Find(m.producers, p => p.meta?.name == "reachymini") ??
-                               (m.producers.Length > 0 ? m.producers[0] : null);
+                               System.Array.Find(m.producers, p => p.meta?.name == "robot") ??
+                               System.Array.Find(m.producers, p => p.meta?.name != "grpc_webrtc_bridge" && p.meta?.name != "UnityClient");
                 if (producer == null)
                 {
                     state = "no producer yet (daemon running?)";
                     retryAt = Time.time + RetryS;
                     return;
                 }
+                SetRobot(producer.meta?.name == "robot");
                 state = $"producer {producer.id.Substring(0, 8)}";
                 signalling.StartSession(producer.id);
                 break;
@@ -206,6 +231,8 @@ public class RobotVideo : MonoBehaviour
             iceServers = new[] { new RTCIceServer { urls = new[] { "stun:stun.l.google.com:19302" } } },
         };
         pc = new RTCPeerConnection(ref config);
+        videoTracks = 0;
+        statsId = null;
         offerIn = false;
         early.Clear();
         pc.OnIceCandidate = c => signalling?.SendIce(sessionId, c.Candidate, c.SdpMLineIndex ?? 0);
@@ -217,9 +244,83 @@ public class RobotVideo : MonoBehaviour
         };
         pc.OnTrack = e =>
         {
-            if (e.Track is VideoStreamTrack video)
-                video.OnVideoReceived += tex => window.material.mainTexture = VideoTexture = tex;
+            if (!(e.Track is VideoStreamTrack video)) return;
+            // Reachy 2: the first video line of the offer is the left camera, the second the right one
+            int n = videoTracks++;
+            if (n > 1) return;
+            bool right = Reachy2 && (n == 1) != swapEyes;
+            Debug.Log($"[video] video track {n} (mid {e.Transceiver?.Mid}): {(right ? "right eye" : Reachy2 ? "left eye" : "the picture")}");
+            if (right) video.OnVideoReceived += tex => { rightTexture = tex; ApplyStereo(); };
+            else video.OnVideoReceived += tex => { window.material.mainTexture = VideoTexture = tex; ApplyStereo(); };
         };
+    }
+
+    /// <summary>Mini or Reachy 2: camera model, play of the head, one picture or two.</summary>
+    void SetRobot(bool reachy2)
+    {
+        if (robotKnown && reachy2 == Reachy2) return;
+        robotKnown = true;
+        Reachy2 = reachy2;
+        Debug.Log($"[video] robot: {(reachy2 ? "Reachy 2" : "Reachy Mini")}");
+        if (reachy2)
+        {
+            HeadModel.SetPlay(HeadModel.Reachy2Play, HeadModel.Reachy2Play, HeadModel.Reachy2Play);
+            if (!fetchingCamera) StartCoroutine(FetchCamera());
+        }
+        else
+        {
+            HeadModel.SetPlay(HeadModel.MiniYawPlay, HeadModel.MiniPitchPlay, HeadModel.MiniRollPlay);
+            rightUShift = 0;
+            if (view != null) view.SetCamera(CameraModel.Calibrated());
+        }
+        ApplyStereo();
+    }
+
+    /// <summary>The Reachy 2's cameras as it streams them, from r2_daemon.py on the laptop (it asks the robot: every
+    /// robot has its own calibration). Until it answers the sphere keeps the shape it had.</summary>
+    IEnumerator FetchCamera()
+    {
+        fetchingCamera = true;
+        while (Reachy2 && Laptop != null)
+        {
+            using (var r = UnityWebRequest.Get(Laptop.DaemonHttp + "/api/r2/camera"))
+            {
+                r.SetRequestHeader("Authorization", Laptop.Authorization);
+                r.timeout = 5;
+                yield return r.SendWebRequest();
+                R2Camera c = null;
+                if (r.result == UnityWebRequest.Result.Success)
+                {
+                    try { c = JsonUtility.FromJson<R2Camera>(r.downloadHandler.text); }
+                    catch (System.Exception e) { Debug.LogWarning($"[video] Reachy 2 camera: {e.Message}"); }
+                }
+                if (c != null && c.left != null && c.left.fx > 0 && c.width > 0 && c.height > 0)
+                {
+                    if (Reachy2 && view != null)
+                        view.SetCamera(CameraModel.Pinhole(c.width, c.height, c.left.fx, c.left.fy, c.left.cx, c.left.cy));
+                    rightUShift = c.right != null && c.right.fx > 0 ? (float)((c.right.cx - c.left.cx) / c.width) : 0;
+                    double fov = 2 * System.Math.Atan(c.width / (2 * c.left.fx)) * 180 / System.Math.PI;
+                    Debug.Log($"[video] Reachy 2 camera {c.width:0}x{c.height:0}, {fov:0} degrees wide, baseline " +
+                              $"{c.baseline_m * 1000:0} mm, right picture shifted by {rightUShift * c.width:0.0} px");
+                    ApplyStereo();
+                    break;
+                }
+                Debug.LogWarning($"[video] Reachy 2 camera not known yet ({r.error ?? "empty answer"}): is r2_daemon.py running on the laptop?");
+            }
+            yield return new WaitForSecondsRealtime(3f);
+        }
+        fetchingCamera = false;
+    }
+
+    /// <summary>Two pictures, one to each eye (VideoSphere.shader), once both are there; else one for both.</summary>
+    void ApplyStereo()
+    {
+        if (window == null) return;
+        bool on = Reachy2 && !mono && rightTexture != null && VideoTexture != null;
+        var m = window.material;
+        if (rightTexture != null) m.SetTexture("_RightTex", rightTexture);
+        m.SetFloat("_Stereo", on ? 1 : 0);
+        m.SetFloat("_RightUShift", on ? rightUShift : 0);
     }
 
     IEnumerator Answer(string offerSdp)
@@ -271,6 +372,9 @@ public class RobotVideo : MonoBehaviour
                     lastMicT = at; lastMicBytes = o.bytesSent;
                 }
                 if (!(s is RTCInboundRTPStreamStats v) || v.kind != "video") continue;
+                // Reachy 2: two video streams. The numbers below are differences to the last reading of one stream
+                if (statsId == null) statsId = v.Id;
+                if (v.Id != statsId) continue;
                 var codec = op.Value.Stats.TryGetValue(v.codecId ?? "", out var c) ? ((RTCCodecStats)c).mimeType : "?";
                 double t = v.Timestamp / 1e6, dt = t - lastStatsT;
                 double jbCount = v.jitterBufferEmittedCount - lastJbCount, decoded = v.framesDecoded - lastDecoded;

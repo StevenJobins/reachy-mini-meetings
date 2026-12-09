@@ -79,6 +79,53 @@ def find_output_device(name: str) -> int | None:
     return None
 
 
+class LiveVoice:
+    """The remote user's own voice on a speaker of this computer, as it comes in from the headset (16 kHz, 16 bit,
+    mono; `captions.py --voice-live`). For a robot whose speaker is not reached over the video connection: with the
+    Reachy Mini the headset sends the voice there itself, with the Reachy 2 it cannot. Frames come in from the
+    event loop and are played by a thread of their own; what does not fit (1 s) is dropped, not played late."""
+
+    RATE = 16000
+
+    def __init__(self, device_name: str) -> None:
+        import queue
+        import threading
+
+        self.device_name = device_name
+        self.frames: queue.Queue = queue.Queue(maxsize=25)   # 40 ms each
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def push(self, frame: bytes) -> None:
+        try:
+            self.frames.put_nowait(frame)
+        except Exception:   # queue.Full: the speaker does not keep up
+            pass
+
+    def _run(self) -> None:
+        import queue
+        import time
+
+        stream = None
+        while True:
+            try:
+                frame = self.frames.get(timeout=2.0)
+            except queue.Empty:
+                if stream is not None:   # quiet: give the device back (it may be unplugged meanwhile)
+                    stream.close()
+                    stream = None
+                continue
+            try:
+                if stream is None:
+                    stream = sd.RawOutputStream(samplerate=self.RATE, channels=1, dtype="int16", latency="low",
+                                                device=find_output_device(self.device_name))
+                    stream.start()
+                stream.write(frame[:len(frame) // 2 * 2])
+            except Exception as e:   # PortAudio raises its own kinds; the voice must come back by itself
+                log.warning("Live voice: %s", e)
+                stream = None
+                time.sleep(1.0)
+
+
 def read_aiff(data: bytes) -> tuple[np.ndarray, int]:
     """16-bit PCM AIFF / AIFF-C (what NSSpeechSynthesizer writes) -> (float32 mono-or-first-channel, rate)."""
     if data[:4] != b"FORM" or data[8:12] not in (b"AIFF", b"AIFC"):

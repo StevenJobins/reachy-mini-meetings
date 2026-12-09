@@ -20,6 +20,21 @@ and the headset is on adb (USB, or Wireless debugging: `adb pair` / `adb connect
 C and D need the camera and the mic for themselves: **stop the caption backend** (quit the Mac app or Ctrl+C
 `start_meeting.sh`); Reachy Mini Control keeps running.
 
+## With the Reachy 2 (branch `reachy-r2`, while the Mini is broken)
+
+Start with `./start_meeting.sh --r2 <robot address>` instead of Reachy Mini Control ([docs/reachy2.md](../../docs/reachy2.md));
+the headset needs the APK built from that branch. The numbers are then the Reachy 2's, not the Mini's: say so on the poster.
+
+- **A** runs unchanged. Somebody keeps a hand at the robot's emergency stop while the head turns.
+- **B**: the video goes from the robot to the headset directly, so robot, laptop and headset must be on the network
+  that is being measured (the robot on Wi-Fi or on a cable to that network's router); *phone hotspot* means the
+  robot joins the hotspot too. `flash_clock.py` runs with the backend's Python
+  (`~/.venvs/reachy-backend/bin/python robot/scripts/flash_clock.py`); the screen goes in front of the robot's
+  **left** head camera, which is the picture the app measures on.
+- **C** cannot be done with the Reachy 2 as planned: it has no microphone array, so there is no microphone
+  direction and the sets *mouth + mic* and *all three* have nothing to add. It needs camera, microphone array and
+  daemon of the Mini, not its motors (Reachy looks straight ahead): try it with the broken Mini on USB.
+
 ## A. Head sweep
 
 ```bash

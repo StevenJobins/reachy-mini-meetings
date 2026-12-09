@@ -89,6 +89,14 @@ LIPS_GAIN = 2.0       # vision.py's "lips" (lip gap / face height) is used when 
                       # 0.005-0.015 (glasses: more jitter); jawOpen of the reader with little jaw movement 0.006-0.011
 
 
+def use_camera(width: float, height: float, fx: float, fy: float, cx: float, cy: float) -> None:
+    """Another camera than the Mini's, without lens distortion: the Reachy 2's left camera as its robot/scripts/
+    r2_daemon.py gives it (GET /api/r2/camera). image_to_angles() works with it from then on."""
+    global FX, FY, CX, CY, DIST, WIDTH, HEIGHT
+    FX, FY, CX, CY, WIDTH, HEIGHT = float(fx), float(fy), float(cx), float(cy), float(width), float(height)
+    DIST = np.zeros(5)
+
+
 def image_to_angles(u: float, v: float) -> tuple[float, float]:
     """Normalized image point (0..1, origin top left) to (yaw, pitch) relative to the camera axis."""
     import cv2

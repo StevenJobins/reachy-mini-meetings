@@ -62,7 +62,7 @@ public class SpeakerBubbles : MonoBehaviour
     public bool Hidden;
 
     readonly Dictionary<int, Tag> tags = new Dictionary<int, Tag>();   // by participant
-    readonly CameraModel cam = CameraModel.Calibrated();
+    CameraModel cam => CameraModel.Current;
     Material text;
     double heardAt = double.NegativeInfinity;
 

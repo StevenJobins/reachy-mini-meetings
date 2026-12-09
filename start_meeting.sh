@@ -7,6 +7,9 @@
 #   ./start_meeting.sh            # headsets on the same Wi-Fi
 #   ./start_meeting.sh --remote   # also headsets on other networks (at home): a Cloudflare quick tunnel gives this
 #                                 # laptop a public address and posts it for the paired headsets (gateway.py)
+#   ./start_meeting.sh --r2 192.168.1.42   # a Reachy 2 at this address instead of the Mini: robot/scripts/r2_daemon.py
+#                                 # stands in for Reachy Mini Control (docs/reachy2.md); the headset must be on the
+#                                 # robot's network, so not together with --remote
 #
 # The headset only has to open the app. A headset that has never been used with this laptop asks for the six-digit
 # code shown below, once (it finds the laptop on the Wi-Fi by itself and gets its token for the code).
@@ -19,7 +22,20 @@ mkdir -p $logs
 daemon() { curl -s -m 2 localhost:8000/api/daemon/status }
 field() { python3 -c "import sys, json; print(json.load(sys.stdin).get('$1') or '')" 2>/dev/null }
 
-if [[ -z "$(daemon)" ]]; then
+r2= robot= who="Reachy Mini Control"
+if (( ${argv[(I)--r2]} )); then i=${argv[(I)--r2]}; r2=${argv[i+1]}; argv[i,i+1]=(); fi
+if [[ -n $r2 ]]; then
+  r2py=~/.venvs/reachy-r2/bin/python
+  [[ -x $r2py ]] || { echo "No $r2py. Once: uv venv ~/.venvs/reachy-r2 --python 3.12 && uv pip install -p $r2py reachy2-sdk aiohttp"; exit 1 }
+  [[ -n "$(daemon)" ]] && { echo "Port 8000 answers already: quit Reachy Mini Control (or an older r2_daemon.py) first."; exit 1 }
+  echo "Connecting to the Reachy 2 at $r2 ..."
+  who="r2_daemon.py (Reachy 2 at $r2)"
+  $r2py -u robot/scripts/r2_daemon.py --host $r2 > $logs/r2.log 2>&1 &
+  robot=$!
+  for i in {1..15}; do [[ -n "$(daemon)" ]] && break; sleep 1; done
+  # faces from the robot's left camera; the remote user's voice on this laptop's speaker (the robot's is not reached)
+  set -- --vision-camera http://127.0.0.1:8000/api/r2/camera.mjpg --voice-live "$@"
+elif [[ -z "$(daemon)" ]]; then
   echo "Starting Reachy Mini Control ..."
   open -a "Reachy Mini Control"
   for i in {1..40}; do [[ -n "$(daemon)" ]] && break; sleep 2; done
@@ -43,7 +59,7 @@ if (( share )); then
   "$HOME/Library/Application Support/com.pollen-robotics.reachy-mini/.venv/bin/python" -u robot/scripts/share_screen.py > $logs/screen.log 2>&1 &
   screen=$!
 fi
-trap 'kill $gateway $backend $screen 2>/dev/null; echo; echo "Stopped. Reachy Mini Control keeps running."; exit' INT TERM
+trap 'kill $gateway $backend $screen $robot 2>/dev/null; echo; [[ -n $r2 ]] && echo "Stopped. The Reachy 2 stays as it was: if its head is still stiff, press its emergency stop or switch it off." || echo "Stopped. Reachy Mini Control keeps running."; exit' INT TERM
 
 mark() { [[ $1 == 1 ]] && print -n "  ok    " || print -n "  --    " }
 while true; do
@@ -63,7 +79,7 @@ while true; do
   clear
   echo "Reachy Mini Meetings     $(date +%H:%M:%S)     Ctrl+C stops"
   echo
-  mark $(( ${+state} && ${#state} && 1 )) ; [[ $state == running ]] && echo "Robot: running" || echo "Robot: ${state:-Reachy Mini Control does not answer}  $error"
+  mark $(( ${+state} && ${#state} && 1 )) ; [[ $state == running ]] && echo "Robot: running" || echo "Robot: ${state:-$who does not answer}  $error"
   mark $video; echo "Camera stream for the headset (port 8443)"
   mark $back;  echo "Captions, translation, faces (port 8766)${faces:+: $faces}"
   mark $door;  echo "Door for headsets (port 8790${ip:+, this laptop: $ip}): $known headset(s) known"
@@ -73,6 +89,7 @@ while true; do
   fi
   mark $(( heads > 0 )); echo "Headset connected"
   kill -0 $backend 2>/dev/null || { echo; echo "  The backend stopped. Last lines of $logs/backend.log:"; tail -5 $logs/backend.log | cut -c1-160 }
+  [[ -n $robot ]] && ! kill -0 $robot 2>/dev/null && { echo; echo "  r2_daemon.py stopped. Last lines of $logs/r2.log:"; tail -5 $logs/r2.log | cut -c1-160 }
   kill -0 $gateway 2>/dev/null || { echo; echo "  The gateway stopped. Last lines of $logs/gateway.log:"; tail -5 $logs/gateway.log | cut -c1-160 }
   if (( heads <= 0 )); then
     echo

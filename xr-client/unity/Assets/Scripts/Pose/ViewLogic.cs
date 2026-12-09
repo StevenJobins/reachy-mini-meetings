@@ -102,12 +102,32 @@ public class Backlash
 /// <summary>Where the head should be for a command, without the lag: the play on each axis.</summary>
 public class HeadModel
 {
-    const double YawPlay = 3, PitchPlay = 2, RollPlay = 1.5;   // degrees, half the gap, fitted to the recording
+    // degrees, half the gap. The Mini's, fitted to the recording; SetPlay for another robot
+    public const double MiniYawPlay = 3, MiniPitchPlay = 2, MiniRollPlay = 1.5;
+    // Reachy 2: Pollen gives 0.5-1 degree of slack for the Orbita neck; not measured by us yet (the head sweep does)
+    public const double Reachy2Play = 0.5;
+    static double yawPlay = MiniYawPlay, pitchPlay = MiniPitchPlay, rollPlay = MiniRollPlay;
+    static int version;
 
-    readonly Backlash roll = new Backlash(RollPlay), pitch = new Backlash(PitchPlay), yaw = new Backlash(YawPlay);
+    /// <summary>The play of the robot in use, for every HeadModel from its next step on.</summary>
+    public static void SetPlay(double yaw, double pitch, double roll)
+    {
+        yawPlay = yaw; pitchPlay = pitch; rollPlay = roll;
+        version++;
+    }
 
-    public RobotAngles Step(RobotAngles command) =>
-        new RobotAngles(roll.Step(command.Roll), pitch.Step(command.Pitch), yaw.Step(command.Yaw));
+    Backlash roll, pitch, yaw;
+    int built = -1;
+
+    public RobotAngles Step(RobotAngles command)
+    {
+        if (built != version)
+        {
+            roll = new Backlash(rollPlay); pitch = new Backlash(pitchPlay); yaw = new Backlash(yawPlay);
+            built = version;
+        }
+        return new RobotAngles(roll.Step(command.Roll), pitch.Step(command.Pitch), yaw.Step(command.Yaw));
+    }
 }
 
 /// <summary>

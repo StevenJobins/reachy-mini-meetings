@@ -1,9 +1,15 @@
 // The robot video on its piece of sphere. ZTest Always: the sphere is further away than the floor below it.
+// Reachy 2 (_Stereo = 1): its left camera to the left eye, its right camera to the right eye. The sphere is then
+// centred on each eye instead of between them: what is far away in the two pictures (the same place in both) is then
+// seen far away, and what is near gets its depth from the two cameras alone, not from the sphere's 3 m.
 Shader "Reachy/VideoSphere"
 {
     Properties
     {
         _MainTex ("Video", 2D) = "white" {}
+        _RightTex ("Video, right eye (Reachy 2)", 2D) = "white" {}
+        _Stereo ("Two pictures, one per eye", Float) = 0
+        _RightUShift ("Right picture shifted by (picture widths)", Float) = 0
         _Color ("Color", Color) = (1, 1, 1, 1)
         _Sharpen ("Sharpen", Range(0, 2)) = 0.7
     }
@@ -23,6 +29,12 @@ Shader "Reachy/VideoSphere"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+            #if defined(USING_STEREO_MATRICES)
+                #define EYE_INDEX unity_StereoEyeIndex
+            #else
+                #define EYE_INDEX 0
+            #endif
+
             struct Attributes
             {
                 float4 positionOS : POSITION;
@@ -33,11 +45,13 @@ Shader "Reachy/VideoSphere"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float2 uv : TEXCOORD0;
+                float2 uv : TEXCOORD0;      // in this eye's picture
+                float2 uvMesh : TEXCOORD1;  // on the sphere piece, for its soft edge
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
             TEXTURE2D(_MainTex);
+            TEXTURE2D(_RightTex);
             SAMPLER(sampler_MainTex);
 
             CBUFFER_START(UnityPerMaterial)
@@ -45,6 +59,8 @@ Shader "Reachy/VideoSphere"
                 half4 _Color;
                 float4 _MainTex_TexelSize;
                 half _Sharpen;
+                float _Stereo;
+                float _RightUShift;
             CBUFFER_END
 
             Varyings vert(Attributes v)
@@ -52,23 +68,34 @@ Shader "Reachy/VideoSphere"
                 Varyings o;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+                float3 positionWS = TransformObjectToWorld(v.positionOS.xyz);
+                float3 centreWS = TransformObjectToWorld(float3(0, 0, 0));
+                positionWS += _Stereo * (GetCameraPositionWS() - centreWS);   // this eye's own sphere
+                o.positionCS = TransformWorldToHClip(positionWS);
+                o.uvMesh = v.uv;
                 o.uv = TRANSFORM_TEX(v.uv, _MainTex);
+                o.uv.x += _Stereo * EYE_INDEX * _RightUShift;
                 return o;
+            }
+
+            half3 Video(float2 uv, bool right)
+            {
+                if (right) return SAMPLE_TEXTURE2D(_RightTex, sampler_MainTex, uv).rgb;
+                return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).rgb;
             }
 
             half4 frag(Varyings i) : SV_Target
             {
-                float2 e = min(i.uv, 1 - i.uv);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                bool right = _Stereo > 0.5 && EYE_INDEX == 1;
+                float2 e = min(min(i.uvMesh, 1 - i.uvMesh), min(i.uv, 1 - i.uv));
                 float edge = smoothstep(0, 0.03, e.x) * smoothstep(0, 0.04, e.y);
-                // Unsharp mask: the 1080p picture is spread over a wide angle and softened by the video coding; adding
+                // Unsharp mask: the picture is spread over a wide angle and softened by the video coding; adding
                 // back the difference to the four neighbours makes edges (faces, text on a screen) crisper.
                 float2 d = _MainTex_TexelSize.xy;
-                half3 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb;
-                half3 around = (SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + float2(d.x, 0)).rgb
-                              + SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv - float2(d.x, 0)).rgb
-                              + SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + float2(0, d.y)).rgb
-                              + SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv - float2(0, d.y)).rgb) * 0.25;
+                half3 c = Video(i.uv, right);
+                half3 around = (Video(i.uv + float2(d.x, 0), right) + Video(i.uv - float2(d.x, 0), right)
+                              + Video(i.uv + float2(0, d.y), right) + Video(i.uv - float2(0, d.y), right)) * 0.25;
                 c = saturate(c + _Sharpen * (c - around));
                 return half4(c * _Color.rgb, edge);
             }
