@@ -142,7 +142,8 @@ class MjpegStream:
 
 
 class FaceStream:
-    def __init__(self, camera: str, hz: float = 20, max_faces: int = 6) -> None:
+    def __init__(self, camera: str, hz: float = 20, max_faces: int = 6, tiles=None, confidence: float = CONFIDENCE) -> None:
+        self.tiles, self.confidence = tiles, confidence
         self.camera, self.period, self.max_faces = camera, 1 / hz, max_faces
         self.fps = 0.0
 
@@ -155,7 +156,7 @@ class FaceStream:
         return vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(
             base_options=BaseOptions(model_asset_path=str(MODEL_PATH)),
             running_mode=vision.RunningMode.IMAGE, num_faces=self.max_faces, output_face_blendshapes=True,
-            min_face_detection_confidence=CONFIDENCE, min_face_presence_confidence=CONFIDENCE,
+            min_face_detection_confidence=self.confidence, min_face_presence_confidence=self.confidence,
             min_tracking_confidence=0.4))
 
     def start(self, publish) -> None:
@@ -209,7 +210,7 @@ class FaceStream:
         except Exception as e:   # no download, an OpenCV without it: people are told apart by their place only
             log.warning("Vision: no face model (%s), people are known by where they sit only", e)
             face_id = None
-        finder = FaceFinder(self._landmarker(), face_id)
+        finder = FaceFinder(self._landmarker(), face_id, self.tiles)
         self.lock, self.latest = threading.Lock(), None
         threading.Thread(target=self._grab, daemon=True, name="camera").start()
         n, t_fps, last_t, seen = 0, time.time(), 0.0, 0
@@ -237,7 +238,16 @@ class FaceStream:
 # the picture is searched piece by piece, one piece per frame (the whole, then six overlapping parts), and a face
 # once found is followed in a close crop around it, where it is large: found more often, and the mouth is measured
 # on many more pixels. Regions as fractions of the picture: x, y, width, height.
-TILES = [(0.0, 0.0, 1.0, 1.0)] + [(x, y, 0.4, 0.6) for y in (0.0, 0.4) for x in (0.0, 0.3, 0.6)]
+def pieces(across: int = 3, down: int = 2) -> list:
+    """The whole picture, then across x down overlapping parts of it. 3 x 2 for the Mini's camera. The Reachy 2's
+    is wider and its faces smaller: on 110 pictures of it (2026-12-10, two people at laptops 2 to 3 m away) 3 x 2
+    found no face at all, 6 x 4 both people."""
+    w, h = 1.2 / across, 1.2 / down
+    return [(0.0, 0.0, 1.0, 1.0)] + [(i * (1 - w) / (across - 1), j * (1 - h) / (down - 1), w, h)
+                                     for j in range(down) for i in range(across)]
+
+
+TILES = pieces()
 CROP = 2.4        # the crop around a followed face, in face sizes
 LOST = 8          # frames without the face in its crop before it is given up
 INPUT = 640       # longer side of what goes into the landmarker
@@ -278,10 +288,11 @@ def turn(xs, ys, W: int) -> float | None:
 class FaceFinder:
     """Faces in a frame (RGB), as vision.py publishes them. Needs a landmarker in IMAGE mode."""
 
-    def __init__(self, landmarker, face_id=None) -> None:
+    def __init__(self, landmarker, face_id=None, tiles=None) -> None:
         import numpy as np
 
         self.landmarker = landmarker
+        self.tiles = tiles or TILES
         self.face_id = face_id         # FaceId or None: faces without "emb"
         self.brighten = np.clip(255 * (np.arange(256) / 255.0) ** GAMMA, 0, 255).astype(np.uint8)
         self.tracks: list[dict] = []   # {"face": the last answer, "missed": frames, "id", "emb", "n", "t"}
@@ -389,7 +400,7 @@ class FaceFinder:
             if not any(self._same(k["face"], tr["face"]) for k in kept):
                 kept.append(tr)
         self.tracks = kept
-        tile = TILES[self.k % len(TILES)]   # and look for new ones in one piece of the picture
+        tile = self.tiles[self.k % len(self.tiles)]   # and look for new ones in one piece of the picture
         self.k += 1
         for g in self._detect(frame, *tile):
             if not any(self._same(tr["face"], g) for tr in self.tracks):

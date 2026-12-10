@@ -37,6 +37,8 @@ Protocol (server -> headset, one JSON per message; keep in sync with xr-client):
            lasts; directions = the mic over the last second (headset: "someone is speaking over there")
   study_saved, study_board, lang_board, level   the poster study (study.py): a result was kept, the leaderboard,
            the language station's counts, and the room loudness once a second; headsets other than the study ignore them
+  demo, demo_state   {"mode": "challenge" | "with" | "without" | null}   the stand's switch, passed on from a
+           client (see below)
   binary   the room audio itself: int16 little-endian PCM, 16 kHz mono, ~40 ms per frame. The robot's own
            WebRTC audio drops ~55 % of the sound (daemon bug, 0 packets lost); the page plays this instead.
            Between utterances it is turned down by --pause-db (noise gate driven by the neural VAD).
@@ -57,6 +59,9 @@ every (re)connect, applies to everyone connected;
 {"type": "log", "lines": [str]} appends the page's log to ~/Library/Logs/reachy-headset.log;
 {"type": "new_meeting"} drops the transcript and the notes (summary.py; also after 20 min without speech);
 {"type": "study_result" | "study_board_request" | "study_name" | "lang_rating", ...} = the poster study (study.py);
+{"type": "demo", "mode": "challenge" | "with" | "without"} from demo.sh on this computer = what the headsets show at
+the stand (docs/demo-2026-12-14.md; without a mode it only asks); a headset answers {"type": "demo_state", "mode"}.
+Both go to every client (type and mode only), so demo.sh sees the answer;
 {"type": "time", "id": any} -> {"type": "time", "id", "t": server wall clock in ms}, answered at once: clock sync
 for the latency test across devices (QR shown on one computer, decoded in the headset, xr-client/pages/qr.html);
 {"type": "depth", "id": str, "w": int, "h": int, "jpeg": base64} = a room-scan frame: answered (to that client
@@ -126,6 +131,7 @@ ECHO_S = 0.6   # the remote user's voice from Reachy's speaker: room captions pa
 SAID_TAIL_S = 2.0   # Reachy's own sentence may come back through the headset mic until this long after it ended
 SAID_MATCH = 0.7    # share of the words heard that are, in this order, in what Reachy just said
 HEADSET_LOG = Path.home() / "Library/Logs/reachy-headset.log"   # the page's log lines ({"type": "log"})
+DEMO_MODES = ("challenge", "with", "without")   # the stand's switch ({"type": "demo"}, DemoSwitch.cs in the Unity app)
 
 
 class NoiseGate:
@@ -313,6 +319,10 @@ class CaptionServer:
                         await ws.send(json.dumps({"type": "time", "id": data.get("id"), "t": time.time() * 1000}))
                     elif data.get("type") == "depth":
                         asyncio.create_task(self._depth(ws, data))   # don't block this client's audio
+                    elif data.get("type") in ("demo", "demo_state"):
+                        # the stand's switch (demo.sh, docs/demo-2026-12-14.md): on to the headsets, their answer back
+                        mode = data.get("mode")
+                        self.broadcast({"type": data["type"], "mode": mode if mode in DEMO_MODES else None})
                     elif self.on_message:
                         self.on_message(data)
         finally:
@@ -917,6 +927,7 @@ class Pipeline:
         if self.args.vision_camera != "none" and not self.args.file:
             from .people import People
             from .vision import FaceStream
+            from .vision import pieces as vision_pieces
 
             self.people = People()
             self.fusion.people = self.roster.people = self.people
@@ -935,7 +946,9 @@ class Pipeline:
                     self.server.send_people(self._people_message(time.time()), t)
 
             loop = asyncio.get_running_loop()
-            FaceStream(self.args.vision_camera, self.args.vision_hz).start(
+            across, down = (int(n) for n in self.args.vision_pieces.split("x"))
+            FaceStream(self.args.vision_camera, self.args.vision_hz, tiles=vision_pieces(across, down),
+                       confidence=self.args.vision_confidence).start(
                 lambda people, t: loop.call_soon_threadsafe(faces, people, t))
         if self.args.tunnel:
             from . import tunnel
@@ -1071,6 +1084,11 @@ def cli() -> None:
                     help="camera (name substring) for the face detection sent to the page; 'none' = off; "
                          "Reachy 2: http://127.0.0.1:8000/api/r2/camera.mjpg (robot/scripts/r2_daemon.py)")
     ap.add_argument("--vision-hz", type=float, default=20, help="face detections per second sent to the page")
+    ap.add_argument("--vision-pieces", default="3x2",
+                    help="the parts of the picture searched for new faces, across x down; Reachy 2 (wider camera): 6x4")
+    ap.add_argument("--vision-confidence", type=float, default=0.2,
+                    help="how sure the face detector must be; 0.2 finds faces in dim rooms, 0.4 takes fewer things "
+                         "for a face (Reachy 2 in the hall, 2026-12-10)")
     ap.add_argument("--tunnel", action="store_true",
                     help="wireless headset: Cloudflare quick tunnel, address published for the page (tunnel.py)")
     ap.add_argument("--allow-hf", default="",
