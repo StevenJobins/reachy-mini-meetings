@@ -9,7 +9,8 @@ label is right. For comparing versions of people.py / fusion.py / roster.py on r
 prepare runs the slow, version-independent parts and caches them next to the recording (replay/):
   faces.jsonl   vision.py FaceFinder on the video at --hz (20, as live), with the frame times of frames.csv
   voices.npz    the utterances found by the segmenter (Silero VAD) in room.wav, with their CAM++ voice embedding
-ablation runs `run` with each cue set (voice, mouth, voice + mouth, mouth + mic, all) and writes the poster's table:
+ablation runs `run` with each cue set (voice, mouth, voice + mouth, mouth + mic, all; without the two with the mic
+for a recording that has no mic direction, the Reachy 2's) and writes the poster's table:
     python scripts/replay_meeting.py ablation DIR --out ../presentation/poster/data/ablation.csv
 run feeds faces (with the head pose of state.jsonl at their time) and finished utterances (with the mic direction)
 to People / Fusion / Roster in time order, as captions.py does, and prints one line per utterance and a score for the
@@ -63,14 +64,15 @@ def read_states(rec: Path) -> list[dict]:
 
 
 # ---------------------------------------------------------------- prepare
-def prepare(rec: Path, hz: float) -> None:
+def prepare(rec: Path, hz: float, pieces: str | None = None, confidence: float | None = None) -> None:
     sys.path.insert(0, str(SRC))
     import cv2
 
     from reachy_meetings_backend.segmenter import SAMPLE_RATE, Segmenter, SegmenterCfg
     from reachy_meetings_backend.speakers import VoiceIds
     from reachy_meetings_backend.vad import SileroVad
-    from reachy_meetings_backend.vision import FaceFinder, FaceId, FaceStream
+    from reachy_meetings_backend.vision import CONFIDENCE, FaceFinder, FaceId, FaceStream
+    from reachy_meetings_backend.vision import pieces as vision_pieces
 
     out = rec / "replay"
     out.mkdir(exist_ok=True)
@@ -100,8 +102,13 @@ def prepare(rec: Path, hz: float) -> None:
     np.savez(out / "voices.npz", emb=np.array(embs, np.float32), rows=json.dumps(rows))
     print(f"{len(rows)} utterances, {sum(r['voice'] for r in rows)} with a voice")
 
-    # faces
-    finder = FaceFinder(FaceStream("x", hz)._landmarker(), FaceId())
+    # faces, searched as live: the Reachy 2's wide camera needs more pieces and a higher confidence (start_r2.sh)
+    reachy2 = "camera_model" in meta
+    pieces = pieces or ("6x4" if reachy2 else "3x2")
+    confidence = confidence if confidence is not None else 0.4 if reachy2 else CONFIDENCE
+    print(f"faces: {'Reachy 2' if reachy2 else 'Mini'} camera, searched in {pieces} pieces, confidence {confidence}")
+    across, down = (int(n) for n in pieces.split("x"))
+    finder = FaceFinder(FaceStream("x", hz, confidence=confidence)._landmarker(), FaceId(), vision_pieces(across, down))
     times = [float(line.split(",")[1]) for line in open(rec / "frames.csv").read().split("\n")[1:] if line]
     cap = cv2.VideoCapture(str(rec / "video.mp4"))
     next_t, n, t_start = 0.0, 0, time.time()
@@ -110,9 +117,9 @@ def prepare(rec: Path, hz: float) -> None:
             ok = cap.grab()
             if not ok:
                 break
-            if t < next_t:
-                continue
-            next_t = t + 1 / hz
+            if t < next_t - 0.4 / hz:   # --hz a second on average: a camera that gives just that many, a little
+                continue                # unevenly (the Reachy 2's, 20), would lose every third picture to "too early"
+            next_t = max(next_t + 1 / hz, t)
             ok, frame = cap.retrieve()
             faces = finder.step(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), t)
             f.write(json.dumps({"t": t, "faces": [{**x, "emb": None if x["emb"] is None else [round(float(v), 5) for v in x["emb"]]}
@@ -150,6 +157,11 @@ def run(rec: Path, code: str | None, verbose: bool, snap: dict | None = None, cu
     labels = [json.loads(line) for line in open(rec / "labels.jsonl")]
     states = read_states(rec)
 
+    cam = json.loads((rec / "meta.json").read_text()).get("camera_model")
+    if cam and hasattr(people_mod, "use_camera"):   # recorded with the Reachy 2: its camera, not the Mini's
+        people_mod.use_camera(cam["width"], cam["height"], cam["fx"], cam["fy"], cam["cx"], cam["cy"])
+    elif cam:
+        print("!! this code knows the Mini's camera only: the faces of this Reachy 2 recording are placed wrongly")
     doa = doa_mod.DoaTracker("", keep_s=1e9)
     people = people_mod.People()
     clusters = speakers_mod.SpeakerClusters()
@@ -275,7 +287,12 @@ def run(rec: Path, code: str | None, verbose: bool, snap: dict | None = None, cu
 def ablation(rec: Path, code: str | None, out: Path | None) -> list[dict]:
     """`run` once per cue set (ABLATION); writes cues,right,wrong,none (percent of read utterances) for the poster."""
     rows = []
-    for cues in ABLATION:
+    sets = ABLATION
+    if not any((s.get("doa") or {}).get("angle") is not None for s in read_states(rec)):
+        # the Reachy 2 has no microphone array: with the mic the sets would only repeat the ones without
+        sets = [c for c in ABLATION if "mic" not in c]
+        print("no mic direction in this recording: the sets with the mic are left out")
+    for cues in sets:
         res = run(rec, code, False, cues=cues)
         n = max(1, res["read"])
         rows.append({"cues": " + ".join(cues) if cues != CUES else "all three",
@@ -658,6 +675,9 @@ def main() -> None:
     ap.add_argument("what", choices=["prepare", "run", "video", "ablation"])
     ap.add_argument("recording")
     ap.add_argument("--hz", type=float, default=20)
+    ap.add_argument("--vision-pieces", help="prepare: search faces in this many pieces, across x down "
+                                            "(default: 3x2, for a Reachy 2 recording 6x4, as live)")
+    ap.add_argument("--vision-confidence", type=float, help="prepare: how sure a face must be (default: as live)")
     ap.add_argument("--code", help="a git revision whose people/fusion/roster to use (default: this checkout)")
     ap.add_argument("-v", "--verbose", action="store_true", help="every utterance, not only the read ones")
     ap.add_argument("--model", default="small", help="video: Whisper model for the subtitles")
@@ -669,7 +689,7 @@ def main() -> None:
     args = ap.parse_args()
     rec = Path(args.recording).expanduser()
     if args.what == "prepare":
-        prepare(rec, args.hz)
+        prepare(rec, args.hz, args.vision_pieces, args.vision_confidence)
     elif args.what == "video":
         video(rec, args.code, args.model, args.fps, args.width, args.split)
     elif args.what == "ablation":

@@ -8,10 +8,18 @@ Reads only: no motion command is ever sent to the robot.
 Stop the caption backend first if the camera or the mic is busy. Written to ~/reachy-data/<date_time>/
 (outside the repo: the recordings show people):
 
+With the Reachy 2 (started with ./start_r2.sh, sound=robot in it; the meeting may keep running):
+
+    python scripts/record_meeting.py --camera http://127.0.0.1:8000/api/r2/camera.mjpg --mic udp:8450 --mic-raw udp:8452 --people 3 --parts read
+
+Its camera comes as MJPEG from robot/scripts/r2_daemon.py, its microphones as UDP packets from r2_video.py
+--audio-port; its camera values go into meta.json for the replay. It has no mic direction ("doa" stays empty).
+
   video.mp4     robot camera, as delivered (1920x1080)
   frames.csv    frame index, wall clock of each frame
   room.wav      channel 0 of the robot mic, 16 kHz (what the caption backend hears; replay with --file)
   room_all.wav  all channels of the device, if it has more than one
+  room_raw.wav  with --mic-raw udp:8452: both of the Reachy 2's microphones as they come, before r2_sound.py
   state.jsonl   {"t", "doa": /api/state/doa, "full": /api/state/full} about 10 times a second
   labels.jsonl  {"kind": "read" | "doa_check" | "free", "person", "lang", "text", "t_start", "t_end", ...}
   meta.json     devices, start time, note
@@ -48,6 +56,16 @@ SENTENCES = {
         "We measured a delay of one hundred and forty milliseconds yesterday.",
         "Who is going to write the summary and share it with the team?",
         "That sounds good to me, as long as the customer agrees.",
+        "The train to Zurich was twenty minutes late again this morning.",
+        "Please check the numbers in the table before we print the poster.",
+        "We need two more people for the test on Friday afternoon.",
+        "The battery lasts about three hours when the camera is running.",
+        "Can everybody hear me well, or should I speak a little louder?",
+        "I will book the small room on the second floor for tomorrow.",
+        "The new version starts faster, but it still loses the connection sometimes.",
+        "Let us take a short break and continue in ten minutes.",
+        "My colleague from Basel will join us after lunch.",
+        "Nobody has answered the question about the costs so far.",
     ],
     "de": [
         "Ich finde, wir sollten den Termin auf Ende nächster Woche verschieben.",
@@ -58,6 +76,16 @@ SENTENCES = {
         "Gestern haben wir eine Verzögerung von hundertvierzig Millisekunden gemessen.",
         "Wer schreibt die Zusammenfassung und schickt sie an das Team?",
         "Das klingt gut für mich, solange der Kunde einverstanden ist.",
+        "Der Zug nach Zürich hatte heute Morgen wieder zwanzig Minuten Verspätung.",
+        "Bitte prüft die Zahlen in der Tabelle, bevor wir das Poster drucken.",
+        "Wir brauchen noch zwei Leute für den Test am Freitagnachmittag.",
+        "Der Akku hält ungefähr drei Stunden, wenn die Kamera läuft.",
+        "Hören mich alle gut, oder soll ich etwas lauter sprechen?",
+        "Ich reserviere für morgen das kleine Zimmer im zweiten Stock.",
+        "Die neue Version startet schneller, verliert aber manchmal noch die Verbindung.",
+        "Machen wir eine kurze Pause und fahren in zehn Minuten weiter.",
+        "Meine Kollegin aus Basel kommt nach dem Mittagessen dazu.",
+        "Die Frage nach den Kosten hat bisher niemand beantwortet.",
     ],
 }
 
@@ -67,19 +95,42 @@ def record_video(camera: str, out: Path, stop: threading.Event, info: dict) -> N
 
     from reachy_meetings_backend.vision import find_camera
 
-    index = find_camera(camera)
-    if index is None:
-        print(f"!! no camera matching {camera!r}: no video")
-        return
-    cap = cv2.VideoCapture(index)
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1920)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 1080)
+    remote = camera.startswith(("http://", "https://"))   # not plugged into this computer: the Reachy 2's, as MJPEG
+    if remote:
+        from reachy_meetings_backend.vision import MjpegStream
+
+        try:
+            cap = MjpegStream(camera)
+        except OSError as e:
+            print(f"!! no pictures from {camera} ({e}): no video")
+            return
+        if "/api/r2/" in camera:   # where a face in the picture is depends on the camera: kept for the replay
+            try:
+                with urllib.request.urlopen(camera.split("/api/r2/")[0] + "/api/r2/camera", timeout=3) as r:
+                    cam = json.loads(r.read())
+                info["camera_model"] = {"width": cam["width"], "height": cam["height"], **cam["left"]}
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                print(f"!! the Reachy 2's camera values are not known ({e}): the replay would place faces with the Mini's")
+    else:
+        index = find_camera(camera)
+        if index is None:
+            print(f"!! no camera matching {camera!r}: no video")
+            return
+        cap = cv2.VideoCapture(index)
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1920)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 1080)
     ok, frame = cap.read()
     if not ok:
         print("!! camera read failed (busy?): no video")
         return
     h, w = frame.shape[:2]
-    fps = cap.get(cv2.CAP_PROP_FPS) or 30
+    if remote:   # the stream does not say how fast it is: counted (only the speed of video.mp4 in a player
+        t = time.time()   # depends on it, the time of every frame is in frames.csv)
+        for _ in range(20):
+            cap.read()
+        fps = round(20 / max(time.time() - t, 0.1), 1)
+    else:
+        fps = cap.get(cv2.CAP_PROP_FPS) or 30
     # mp4v: 17 ms per 1080p frame here, avc1 33 ms (too slow for 30 frames/s in this thread)
     writer = cv2.VideoWriter(str(out / "video.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
     info["video"] = {"width": w, "height": h, "nominal_fps": fps}
@@ -99,7 +150,63 @@ def record_video(camera: str, out: Path, stop: threading.Event, info: dict) -> N
     info["video"]["frames"] = n
 
 
+GAP_S = 1.0   # sound later than this did not come at all (the robot sends in bursts, but not this far apart)
+
+
+def record_udp(port: int, out: Path, stop: threading.Event, info: dict, raw: bool = False) -> None:
+    """The Reachy 2's microphones as robot/scripts/r2_video.py --audio-port sends them: 16 kHz mono float32 in UDP
+    packets on 127.0.0.1. room.wav must stay on the wall clock (labels and frames are): when no sound came for
+    over GAP_S (the robot's video service starts again now and then, 20 s), silence of that length is written.
+    raw: both microphones as they come (--raw-audio-port, stereo), into room_raw.wav, kept the same way."""
+    import socket
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.bind(("127.0.0.1", port))
+    except OSError as e:
+        print(f"!! udp port {port} is taken ({e}): no sound. The caption backend listens on 8449, a recording on 8450")
+        return
+    sock.settimeout(0.2)
+    ch = 2 if raw else 1
+    f = wave.open(str(out / ("room_raw.wav" if raw else "room.wav")), "wb")
+    f.setnchannels(ch)
+    f.setsampwidth(2)
+    f.setframerate(SAMPLE_RATE)
+    audio = info["audio_raw" if raw else "audio"] = {
+        "device": f"udp:{port} (the robot's microphones{', both, as they come' if raw else ''})", "channels": ch,
+        "rate": SAMPLE_RATE, "gaps": []}
+    t_open, t0, written, warned = time.time(), None, 0, False
+    while not stop.is_set():
+        try:
+            data = sock.recv(65536)
+        except TimeoutError:
+            if t0 is None and not warned and time.time() - t_open > 1.5:
+                print(f"!! no sound on udp port {port} yet: does r2_video.py run with "
+                      f"{'--raw-audio-port' if raw else '--audio-port ...'} {port} (sound=robot in start_r2.sh)?")
+                warned = True
+            continue
+        x = np.frombuffer(data[:len(data) // (4 * ch) * 4 * ch], "<f4")
+        now, n = time.time(), len(x) // ch
+        if t0 is None:
+            t0 = now - n / SAMPLE_RATE
+            audio["t_first_block_end"], audio["block"] = now, n
+        missing = int((now - t0) * SAMPLE_RATE) - written - n
+        if missing > GAP_S * SAMPLE_RATE:
+            f.writeframes(bytes(2 * ch * missing))
+            written += missing
+            audio["gaps"].append({"t": round(now, 3), "s": round(missing / SAMPLE_RATE, 2)})
+            if not raw:
+                print(f"\n!! {missing / SAMPLE_RATE:.1f} s without sound from the robot (silence in room.wav): read that sentence again")
+        f.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+        written += n
+    f.close()
+    sock.close()
+    audio["seconds"] = round(written / SAMPLE_RATE, 2)
+
+
 def record_audio(mic: str, out: Path, stop: threading.Event, info: dict) -> None:
+    if mic.startswith("udp:"):
+        return record_udp(int(mic[4:]), out, stop, info)
     import sounddevice as sd
 
     from reachy_meetings_backend.audio import find_input_device
@@ -161,14 +268,18 @@ def ask(prompt: str) -> bool:
     return input(prompt).strip().lower() != "q"
 
 
-def item(labels, kind: str, show: str, **more) -> bool:
-    if not ask(f"\n  {show}\n  Enter = start (q = end this part) "):
+def item(labels, kind: str, show: str, quiet_s: float = 0.0, **more) -> bool:
+    if not ask(f"\n  {show}\n  Enter, THEN read (q = end this part) "):
         return False
     t0 = time.time()
     ok = ask("  ... recording, Enter when done ")
     labels.write(json.dumps({"kind": kind, "t_start": round(t0, 3), "t_end": round(time.time(), 3), **more},
                             ensure_ascii=False) + "\n")
     labels.flush()
+    if ok and quiet_s > 0:   # 0.8 s of silence end an utterance: without it two readings become one (2026-12-10)
+        print(f"  ... everybody quiet for {quiet_s:g} s", end="", flush=True)
+        time.sleep(quiet_s)
+        print("\r" + " " * 40, end="\r")
     return ok
 
 
@@ -181,7 +292,7 @@ def run_parts(args, labels) -> None:
         for lang, p in todo:
             s = SENTENCES[lang][used[lang] % len(SENTENCES[lang])]
             used[lang] += 1
-            if not item(labels, "read", f"Person {p} [{lang}]:  {s}", person=p, lang=lang, text=s):
+            if not item(labels, "read", f"Person {p} [{lang}]:  {s}", quiet_s=args.quiet_s, person=p, lang=lang, text=s):
                 break
     if "doa_check" in args.parts:
         print("\n=== Mic direction: ONE person stays at ONE spot and counts aloud; turn the head yourself ===")
@@ -197,14 +308,19 @@ def run_parts(args, labels) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=str(Path.home() / "reachy-data" / time.strftime("%Y-%m-%d_%H%M%S")))
-    ap.add_argument("--mic", default="Reachy", help="input device (name substring); 'none' = off")
-    ap.add_argument("--camera", default="Reachy Mini Camera", help="camera (name substring); 'none' = off")
+    ap.add_argument("--mic", default="Reachy", help="input device (name substring); udp:<port> = the Reachy 2's "
+                                                    "microphones from r2_video.py --audio-port; 'none' = off")
+    ap.add_argument("--camera", default="Reachy Mini Camera",
+                    help="camera (name substring), or the Reachy 2's as http://127.0.0.1:8000/api/r2/camera.mjpg; 'none' = off")
     ap.add_argument("--daemon", default="http://localhost:8000", help="Reachy Mini daemon; '' = off")
     ap.add_argument("--people", type=int, default=3, help="people in the room (A, B, ...)")
     ap.add_argument("--langs", default="en,de", type=lambda s: s.split(","))
     ap.add_argument("--rounds", type=int, default=2, help="reading rounds (each: one sentence per person and language)")
     ap.add_argument("--parts", default="read,doa_check,free", type=lambda s: s.split(","))
     ap.add_argument("--free-s", type=float, default=180)
+    ap.add_argument("--quiet-s", type=float, default=2.0, help="silence after each reading, before the next sentence is shown")
+    ap.add_argument("--mic-raw", default="", help="udp:<port>: also both of the Reachy 2's microphones as they come "
+                    "(r2_video.py --raw-audio-port), into room_raw.wav")
     ap.add_argument("--note", default="", help="seating, room, distance: anything worth knowing later")
     args = ap.parse_args()
 
@@ -220,6 +336,9 @@ def main() -> None:
         if on:
             threads.append(threading.Thread(target=fn, args=(arg, out, stop, info), daemon=True))
             threads[-1].start()
+    if args.mic_raw.startswith("udp:"):
+        threads.append(threading.Thread(target=record_udp, args=(int(args.mic_raw[4:]), out, stop, info, True), daemon=True))
+        threads[-1].start()
     time.sleep(2.0)   # devices open, warnings printed
     print(f"Recording to {out}")
     try:
