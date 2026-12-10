@@ -914,9 +914,10 @@ class Pipeline:
         self.me_queue.put_nowait(None if frame is None else np.frombuffer(frame, "<i2").astype(np.float32) / 32768)
 
     async def run(self) -> None:
-        from .audio import FileSource, MicSource
+        from .audio import FileSource, MicSource, UdpSource
 
-        source = FileSource(self.args.file) if self.args.file else MicSource(self.args.mic)
+        source = (FileSource(self.args.file) if self.args.file
+                  else UdpSource(int(self.args.mic[4:])) if self.args.mic.startswith("udp:") else MicSource(self.args.mic))
         chunks: asyncio.Queue = asyncio.Queue()
         tasks = [asyncio.create_task(self.server.run())]
         if self.doa:
@@ -1025,7 +1026,8 @@ class Pipeline:
 def cli() -> None:
     ap = argparse.ArgumentParser(description="Reachy Mini Meetings – live captions")
     ap.add_argument("--mic", default="Reachy",
-                    help="input device name (substring); falls back to the default mic")
+                    help="input device name (substring); falls back to the default mic. udp:<port> = the Reachy 2's "
+                         "microphones, as robot/scripts/r2_video.py --audio-port <port> sends them")
     ap.add_argument("--file", help="WAV file instead of the mic (played in real time)")
     ap.add_argument("--model",
                     help="Whisper model for final text: tiny/base/small/medium/large-v3/large-v3-turbo"
@@ -1118,7 +1120,7 @@ def cli() -> None:
 
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    if args.require_mic and not args.file:
+    if args.require_mic and not args.file and not args.mic.startswith("udp:"):
         from .audio import find_input_device
 
         if find_input_device(args.mic) is None:

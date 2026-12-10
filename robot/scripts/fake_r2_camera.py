@@ -9,6 +9,8 @@ view without the robot. Run it with the Python of the Reachy Mini Control app (G
     "$PY" robot/scripts/r2_video.py --host 127.0.0.1 --robot-port 8452            # its pictures on 127.0.0.1:8443
     ~/.venvs/reachy-r2/bin/python robot/scripts/r2_daemon.py --fake --signalling-port 0
 
+With --sound the stream also carries a sound (a tick every second, Opus, stereo), as the robot's carries its
+microphones: for r2_video.py --audio-port.
 --burst-ms 150 holds the pictures back and lets them go in bursts, every 150 ms, with their own times, as the
 robot's own stream reached the laptop (for trying r2_video.py's --pace).
 """
@@ -26,6 +28,7 @@ from gi.repository import GLib, Gst  # noqa: E402
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--port", type=int, default=8452, help="signalling, on 127.0.0.1")
+    ap.add_argument("--sound", action="store_true", help="also a sound, like the robot's microphones: a tick every second")
     ap.add_argument("--burst-ms", type=int, default=0, help="send the pictures in bursts, every so many ms")
     args = ap.parse_args()
     Gst.init(None)
@@ -36,7 +39,8 @@ def main() -> None:
     pipeline = Gst.parse_launch(
         f"webrtcsink name=ws run-signalling-server=true signalling-server-host=127.0.0.1 "
         f"signalling-server-port={args.port} video-caps=video/x-h264 congestion-control=disabled "
-        + eye.format(pattern="ball", i=0) + eye.format(pattern="smpte", i=1))
+        + eye.format(pattern="ball", i=0) + eye.format(pattern="smpte", i=1)
+        + ("audiotestsrc is-live=true wave=ticks ! audio/x-raw,rate=48000,channels=2 ! opusenc ! ws.audio_0" if args.sound else ""))
     pipeline.get_by_name("ws").set_property("meta", Gst.Structure.new_from_string("meta,name=robot"))
     if args.burst_ms:
         every = args.burst_ms * 1_000_000

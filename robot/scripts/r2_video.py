@@ -28,6 +28,14 @@ Run it with the Python of the Reachy Mini Control app, which ships GStreamer wit
 
 and r2_daemon.py with --signalling-port 0, so that port 8443 on this laptop is this script's.
 The headset sees a producer named "robot", like the robot's own, with the left picture first.
+
+The robot sends the sound of its microphones in the same stream (Opus, stereo). With --audio-port it is decoded
+here, made into one sound that favours a voice in front of the robot (r2_sound.py) and sent on to those UDP ports
+on 127.0.0.1 as 16 kHz mono float32: one for the caption backend
+(captions.py --mic udp:<port>), a second one for a recording at the same time (record_meeting.py --mic udp:<port>).
+--raw-audio-port sends both microphones as they come (16 kHz stereo float32) as well: record_meeting.py --mic-raw
+keeps them, so another way of making the one sound can be tried on a recording afterwards.
+Without, it is thrown away and the backend listens to the laptop's microphone.
 """
 
 import argparse
@@ -39,12 +47,19 @@ import signal
 import socket
 
 import gi
+import numpy as np
 
 gi.require_version("Gst", "1.0")
 from gi.repository import GLib, Gst  # noqa: E402
 
+from r2_sound import FrontVoice  # noqa: E402
+
 log = logging.getLogger("r2video")
 NAME = "robot"
+# the robot's microphones for the caption backend (backend/.../audio.py, UdpSource reads exactly this)
+SOUND = ("queue ! rtpopusdepay ! opusdec ! audioconvert ! audioresample "
+         "! audio/x-raw,format=F32LE,rate=16000,channels=2,layout=interleaved "
+         "! appsink name=mics sync=false emit-signals=true max-buffers=100 drop=true")
 
 
 async def producer_id(host: str, port: int, name: str = NAME) -> str:
@@ -169,6 +184,11 @@ def main() -> None:
                     help="send the pictures evenly, a little after the robot took them (default); --no-pace: as they come")
     ap.add_argument("--pace-most-ms", type=int, default=120, help="with --pace: at most this much delay for it")
     ap.add_argument("--kbit", type=int, default=3500, help="with --encode: most kbit/s for one picture; starts at half")
+    ap.add_argument("--audio-port", type=int, nargs="+", default=[],
+                    help="send the robot's microphones to these UDP ports on 127.0.0.1, one for each listener "
+                         "(captions.py --mic udp:<port>, record_meeting.py --mic udp:<port>); not given = not")
+    ap.add_argument("--raw-audio-port", type=int, nargs="+", default=[],
+                    help="with --audio-port: both microphones as they come, 16 kHz stereo float32, to these UDP ports")
     ap.add_argument("--producer", default="", help="the robot stream's id, if it is known (else it is looked up)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s", datefmt="%H:%M:%S")
@@ -215,8 +235,25 @@ def main() -> None:
         name = pad.get_name()                    # video_0 is the first video in the robot's offer: its left camera
         target = pipeline.get_by_name("in" + name[6:]) if name.startswith("video_") else None
         if target is None:
-            sink = Gst.ElementFactory.make("fakesink")      # the robot's microphones: not passed on yet
-            sink.set_property("sync", False)
+            if name.startswith("audio_") and args.audio_port and not pipeline.get_by_name("sound"):
+                sink = Gst.parse_bin_from_description(SOUND, True)
+                sink.set_name("sound")
+                front, out = FrontVoice(), socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+                def on_sound(mics):
+                    buf = mics.emit("pull-sample").get_buffer()
+                    both = buf.extract_dup(0, buf.get_size())
+                    for port in args.raw_audio_port:
+                        out.sendto(both, ("127.0.0.1", port))
+                    one = front(np.frombuffer(both, "<f4").reshape(-1, 2)).tobytes()
+                    for port in args.audio_port if one else ():
+                        out.sendto(one, ("127.0.0.1", port))
+                    return Gst.FlowReturn.OK
+                sink.get_by_name("mics").connect("new-sample", on_sound)
+                log.info("%s from the robot: its microphones go on to udp port %s", name, ", ".join(map(str, args.audio_port)))
+            else:                                           # the right picture with --mono, the sound without --audio-port
+                sink = Gst.ElementFactory.make("fakesink")
+                sink.set_property("sync", False)
             pipeline.add(sink)
             sink.sync_state_with_parent()
             pad.link(sink.get_static_pad("sink"))

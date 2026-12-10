@@ -2,6 +2,8 @@
 
 MicSource:  any input device. The Reachy Mini (Lite) shows up as a USB audio device on the Mac,
             so we read the room audio directly; macOS lets the robot process record in parallel.
+UdpSource:  the Reachy 2's microphones. It is on the network, not a sound device of this computer:
+            robot/scripts/r2_video.py --audio-port takes them out of the robot's stream and sends them here.
 FileSource: a WAV file played in real time, for testing without a room.
 """
 
@@ -9,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import socket
 import threading
 import time
 import wave
@@ -82,6 +85,40 @@ class MicSource:
                 while time.time() - last[0] < self.silent_s and not RESTART.is_set():
                     await asyncio.sleep(0.5)
             log.warning("Mic %r stopped delivering audio (unplugged?) or restart requested: reopening", name)
+
+
+class UdpSource:
+    """16 kHz mono float32 (little-endian) in UDP packets of any size on 127.0.0.1, passed on in blocks like
+    MicSource's. Nothing to connect: the sender may start later or start again."""
+
+    def __init__(self, port: int, block_s: float = 0.04, silent_s: float = 2.0) -> None:
+        self.port = port
+        self.block = int(block_s * SAMPLE_RATE)
+        self.silent_s = silent_s
+
+    async def run(self, out: asyncio.Queue) -> None:
+        loop = asyncio.get_running_loop()
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.bind(("127.0.0.1", self.port))
+            sock.setblocking(False)
+            log.info("Listening to the robot's microphones on udp port %d", self.port)
+            pending, heard = np.zeros(0, np.float32), None
+            while True:
+                try:
+                    data = await asyncio.wait_for(loop.sock_recv(sock, 65536), self.silent_s)
+                except asyncio.TimeoutError:
+                    if heard is not False:
+                        log.warning("No sound from the robot on udp port %d (r2_video.py --audio-port %d?)",
+                                    self.port, self.port)
+                    heard, pending = False, pending[:0]
+                    continue
+                if not heard:
+                    log.info("Sound from the robot's microphones")
+                heard = True
+                pending = np.concatenate([pending, np.frombuffer(data[:len(data) // 4 * 4], "<f4")])
+                while len(pending) >= self.block:
+                    out.put_nowait(pending[:self.block].copy())
+                    pending = pending[self.block:]
 
 
 class FileSource:
