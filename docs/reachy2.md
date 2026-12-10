@@ -18,9 +18,9 @@ there was no Unity on the machine it was written on. Nothing here has been tried
 | Video signalling (port 8443) | on the laptop | on the robot; `r2_daemon.py` passes the laptop's 8443 on to it |
 | Way of the video | laptop to headset | **robot to headset directly**: both on the same network, no `--remote` |
 | Camera model | our calibration (`camera.json`) | per robot, read from the robot (`GET /api/r2/camera`); pictures have no lens distortion left |
-| Microphone for captions | Mini's microphone array on USB | **the laptop's** (or a USB conference microphone on it) |
+| Microphone for captions | Mini's microphone array on USB | **the robot's own**, out of its video stream (`sound=robot` in `start_r2.sh`: `r2_video.py --audio-port`, `captions.py --mic udp:<port>`); with `sound=mac` the laptop's |
 | Direction of a voice | from the microphone array | **none**; who speaks is decided by face and voice only |
-| Speaker in the room | Mini's, on USB | **the laptop's** (or a USB speaker on it); `captions.py --voice-live` plays the remote user's voice there |
+| Speaker in the room | Mini's, on USB | **the robot's own** (`sound=robot`: `captions.py --voice-out udp:<port>`, `r2_speaker.py` passes it on as the stream `UnityClient`, which the robot plays); with `sound=mac` the laptop's. `--voice-live` sends the remote user's own voice the same way |
 | Body turning | yes | no (the mobile base stays off); the head turns up to 90 degrees to each side |
 | Head level | pitch 0 | pitch joint at -10; `r2_daemon.py` hides that |
 

@@ -103,14 +103,20 @@ Raise `--max-speed` (default 200) only when following looks right at 60.
 - **B, latency per network:** `~/.venvs/reachy-backend/bin/python robot/scripts/flash_clock.py`, screen in front
   of the left head camera, then `measure.py latency "<network>"`. The robot must be on the measured network too.
   The median minus jitter buffer and decode time (the `[stats]` line) minus about 30 ms is the new `-e capturems`.
-- **C, cue ablation:** not with the Reachy 2 (no microphone array). Try the broken Mini on USB: it needs camera,
-  microphone array and daemon, not the motors.
+- **C, cue ablation:** three of the five sets with the Reachy 2 (voice, mouth, voice + mouth; no microphone
+  array, so no mic direction): `record_meeting.py --camera http://127.0.0.1:8000/api/r2/camera.mjpg --mic udp:8450`,
+  see MEASUREMENTS.md. All five need the Mini on USB: camera, microphone array and daemon, not the motors.
 
 ## Open decisions
 
 - **Sound.** Now: the Mac next to the robot is microphone and speaker. Better for the demo: a USB conference
-  speakerphone on the Mac (`--mic <name> --voice-out <name>`). The robot's own microphones and speaker are only
-  reachable over its WebRTC streams; not built.
+  speakerphone on the Mac (`--mic <name> --voice-out <name>`). Since 2026-12-10 the robot's own microphones and
+  speaker are used instead (`sound=robot` in `start_r2.sh`, the default; `sound=mac` goes back): the microphones
+  come in its video stream (`r2_video.py --audio-port`, `captions.py --mic udp:8449`), what Reachy says goes back
+  as a stream named `UnityClient` (`captions.py --voice-out udp:8451`, `robot/scripts/r2_speaker.py`), which the
+  robot's service plays. Tried with tones: it plays, its microphones hear it 0.4 s later, and the robot cancels
+  most of it out of its microphones. Not yet tried in a whole meeting. `r2_speaker.py --host <address> --test 5`
+  beeps on the robot: the check that its speaker is plugged in. Logs: `r2-speaker.log`, `r2-video.log`.
 - **Mac app** (`laptop-app/`): unchanged, it still opens Reachy Mini Control. With the Reachy 2 use
   `start_meeting.sh --r2`.
 - **Texts in the headset** that say "Reachy Mini Control" (`Curtain.cs`, `Pairing.cs`) are unchanged.

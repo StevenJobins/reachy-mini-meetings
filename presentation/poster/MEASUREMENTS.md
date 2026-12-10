@@ -41,9 +41,47 @@ the headset needs the APK built from that branch. The numbers are then the Reach
   picture the app measures on. Not known whether the app logs its `[flash]` line on the Galaxy XR: none was seen
   that day, try one run first. Read on the laptop alone, the flash test gave 164 and 186 ms (1440x1080, 36 pictures
   a second), without the headset's buffer and decoder.
-- **C** cannot be done with the Reachy 2 as planned: it has no microphone array, so there is no microphone
-  direction and the sets *mouth + mic* and *all three* have nothing to add. It needs camera, microphone array and
-  daemon of the Mini, not its motors (Reachy looks straight ahead): try it with the broken Mini on USB.
+- **C** with the Reachy 2 gives three of the five sets: voice, mouth, voice + mouth. It has no microphone array, so
+  there is no microphone direction, and `ablation` leaves the two sets with the mic out by itself. All five need the
+  Mini (camera, microphone array and daemon, not its motors).
+  The meeting may keep running: started with `./start_r2.sh <address>` and `sound=robot` in it, the robot's
+  microphones go to the backend on UDP port 8449 and to a recording on 8450 (and, as they come, on 8452), and the
+  robot's camera takes several readers. Set up as the first run on 2026-12-10 was not (60 % right of 10 readings
+  that counted, [COORDINATION.md](../../docs/COORDINATION.md)):
+
+  1. Readers **1 m** from the robot, next to each other in the middle of the picture, faces towards the robot
+     (at 1.5 m a face is 40-49 px wide and its track breaks). **Nobody else in the picture**, also not at its edge.
+  2. **Headset off and lying still**, so the head does not move: its motors are as loud as a voice in its microphones.
+  3. One reader has the laptop and presses Enter, **then** the sentence is read, Enter again when it is over. The
+     script then asks for 2 s of quiet before it shows the next sentence (without a pause two readings become one
+     utterance and neither counts).
+  4. Before the first Enter one reader claps three times in view (checks picture against sound: 80 ms on 2026-12-10).
+
+  ```bash
+  cd backend
+  ~/.venvs/reachy-backend/bin/python scripts/record_meeting.py --camera http://127.0.0.1:8000/api/r2/camera.mjpg --mic udp:8450 --mic-raw udp:8452 --people 3 --parts read --rounds 6 --note "Reachy 2, its microphones, 3 people, 1 m"
+  ```
+
+  With two readers `--people 2 --rounds 9` (the same 36 readings, no sentence comes twice). Then, besides `prepare`
+  and `ablation`:
+
+  ```bash
+  ~/.venvs/reachy-backend/bin/python scripts/r2_sound_check.py ~/reachy-data/<date_time>
+  ```
+
+  It tries other ways of making one sound out of the two microphones on `room_raw.wav` and says, for each, how well
+  the voice prints tell the readers apart and how many words Whisper gets wrong. On 2026-12-10 two readers were 0.56
+  alike in the robot's sound and one reader with himself 0.63; fusion.py takes a voice for a new one below 0.25, so
+  both became one voice. If no way gets two readers well below one reader, the thresholds in fusion.py do not fit
+  the Reachy 2's sound (Kevin's file).
+
+  `prepare` and `ablation` as in C below: `prepare` searches the faces as the live backend does with the Reachy 2
+  (6x4 pieces, confidence 0.4), `run` places them with the robot's camera values, which the recording keeps in
+  `meta.json`. If "... s without sound from the robot" appears during a sentence, read that sentence again (the
+  robot's video service started again). `--mic MacBook` records the laptop's microphone instead. On the poster:
+  Reachy 2, its camera and its microphones, no microphone direction.
+  State 2026-12-10: one run with the robot, two readers at about 1.5 m: voice 50 %, mouth 40 %, voice + mouth 60 %
+  right of 10 readings (chance 50 %); not written to `data/`. The robot's sound is 80 ms after its pictures.
 
 ## A. Head sweep
 
@@ -57,8 +95,10 @@ both files and prints how far Reachy turned; if it hardly turned, run it again.
 
 ## B. Latency on three networks
 
-**Done on 2026-12-10 with the Reachy 2, one network:** 358 ms median (p10 343, p90 387, 120 flips) from the camera to
-the decoded picture in the headset, row "own 5 GHz router" in `data/latency_networks.csv`. The video now goes robot →
+**Done on 2026-12-10 with the Reachy 2, one network, two runs:** 380 ms median (p10 353, p90 409, 120 flips) from the
+camera to the decoded picture in the headset, steady over 90 s at 14:39: row "own 5 GHz router" in
+`data/latency_networks.csv`. The first run at 11:21 gave 358 ms (p10 343, p90 387) while the headset's buffer was still
+shrinking. The video now goes robot →
 cable → laptop → Wi-Fi → headset, so the robot stays on the cable and other networks only change the last leg. Method,
 its code, the sources and why the value fell during the run: [docs/measurements/latency.md](../../docs/measurements/latency.md).
 For a valid run: somebody wears the headset the whole time, head and screen still, flashing window visible, start a
