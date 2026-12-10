@@ -57,6 +57,14 @@ both files and prints how far Reachy turned; if it hardly turned, run it again.
 
 ## B. Latency on three networks
 
+**Done on 2026-12-10 with the Reachy 2, one network:** 358 ms median (p10 343, p90 387, 120 flips) from the camera to
+the decoded picture in the headset, row "own 5 GHz router" in `data/latency_networks.csv`. The video now goes robot →
+cable → laptop → Wi-Fi → headset, so the robot stays on the cable and other networks only change the last leg. Method,
+its code, the sources and why the value fell during the run: [docs/measurements/latency.md](../../docs/measurements/latency.md).
+For a valid run: somebody wears the headset the whole time, head and screen still, flashing window visible, start a
+minute after the app's start, and with the Reachy 2 start the clock with `~/.venvs/reachy-backend/bin/python` or the
+Python below.
+
 On the robot laptop, a screen in Reachy's view (laptop display turned towards it, window in front, Reachy still):
 
 ```bash

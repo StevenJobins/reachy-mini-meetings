@@ -30,8 +30,106 @@ spread ±3 ms (that offset is the fake camera's own video path).
 | 2026-10-28 17:02 | 591afb1+ (Unity) | 46 | 39–54 | 33/203 | 300 | – | – | 1920x1080 | **Unity app on the Galaxy XR** (`xr-client/unity`, `VideoLatency.cs`), **fake camera** (`robot/scripts/fake_camera.py`: test pattern + time strip through `webrtcsink`, VP8 software encoding as in the stock daemon) on Kevin's Mac, over Wi-Fi to the headset. Clock sync ±12 ms. **No camera in the loop** (no exposure/readout, no daemon), so not comparable to the rows above: this is encode + Wi-Fi + jitter buffer (~25 ms) + decode (4.5 ms, libvpx) + texture copy. A run right before: median 43, p10–p90 35–65. VR stayed at 72 fps with 1080p60 arriving. |
 | 2026-10-30 15:46 | 4111c2a+ (Unity) | 141 | 126–183 | 110/708 | 120 | – | – | 1920x1080 | **Unity app on the Galaxy XR with the real camera**, no WebRTC audio track. Reachy Mini Lite on Kevin's Apple-silicon Mac, stock daemon 1.8.0 (VP8 software, 8.5 Mbit/s), direct to the daemon on :8443 over Wi-Fi. Method: flash test (below), not the QR method. Clock sync ±13 ms. VR 72 fps, video 60 fps, jitter buffer ~35 ms, decode ~6 ms (libvpx). |
 | 2026-10-30 15:48 | 4111c2a+ (Unity) | 302 | 233–316 | 177/581 | 120 | – | – | 1920x1080 | Same setup, **with the robot's audio track accepted** (`-e audio on`): jitter buffer ~185 ms. libwebrtc holds video back to stay in sync with audio. Not playing that audio and declining it saves ~160 ms, so the app declines it by default. |
+| 2026-12-10 11:21 | 2ac7d4e+ (Unity) | 358 | 343–387 | 303/816 | 120 | – | – | 1440x1080 | **Reachy 2, whole way to the headset** (poster measurement B, `measure.py latency`, flash test): left head camera at 1440x1080 and 36 pictures a second, H.264 9 Mbit/s → cable → laptop (`r2_video.py` passes the stream on, one eye) → own 5 GHz router (channel 140) → Galaxy XR. Clock sync ±13 ms. Headset during the run: 36 pictures a second, jitter buffer 56–88 ms, decode 64–67 ms (`c2.qti.avc.decoder`). The median fell during the run (485 after 40 s, 403, 376, 363, 358 at the end of 2.5 min) while the jitter buffer settled after the app's start, so the settled value may be a little lower. `FlashLatency.cs` changed on this day (cells must swing 70 % as much as the strongest one, see COORDINATION 2026-12-10 12:15); the laptop alone measured 164 and 186 ms at the relay that morning. |
 
 **Flash test** (`robot/scripts/flash_clock.py` + `.html`, `FlashLatency.cs`, Unity app only): a screen flips black/white on exact clock ticks (Mac clock), Reachy films it, and the app finds the flipping cells in a 64×36 copy of the video, so no aiming is needed. Latency = Mac clock when the mean of those cells crosses the middle − the tick. Same scope as the QR method (screen, camera, encoder, network, buffer, decoder; no display), and no extra library in the app, but it is a different method: compare it with the QR rows with care. Clock sync as in `clocksync.js`. The robot must hold still.
 
 Removed: two earlier rows (1840 ms, 381 ms, 2026-10-16) came from the fake-camera test page in Claude's browser pane,
 not from Reachy.
+
+## How video latency is measured elsewhere (state of the art)
+
+The quantity is the **glass-to-glass delay**: from light entering the camera's lens to light leaving the display.
+In VR the related quantity is motion-to-photon (from a head movement to the changed picture).
+
+| Method | How | Includes the display | Needs | Typical accuracy |
+|---|---|---|---|---|
+| Light source and light sensor | An LED in the camera's view is switched on, a phototransistor on the display sees it come up, a microcontroller times the two (Bachhuber & Steinbach, ICIP 2016) | yes | LED, phototransistor, microcontroller | 0.5 ms at 2 kHz sampling in their system |
+| Filming a running clock | The camera under test films a clock; a second camera photographs the clock and the display together; the difference of the two readings is the delay | yes | a second camera | limited by one display refresh and one exposure |
+| Time in the picture, read by software | The scene carries the sender's time (a QR code, a time strip, or a flip on a known clock tick); the receiver decodes it from the received frame and compares it with a synchronised clock | no, ends at the decoded frame | nothing extra | clock sync plus one camera frame |
+| VR end to end | A tracked object and its virtual image are filmed and the phase shift of the two motions is fitted (Steed, VRST 2008), or photodiodes follow an object moved across a gradient (Di Luca, Presence 2010); compared against a mechanical reference by Friston & Steed (2014) | yes | camera or photodiodes | see the papers |
+| Receiver statistics | WebRTC reports per stream how long frames wait in the jitter buffer and how long decoding takes (`jitterBufferDelay` / `jitterBufferEmittedCount` in the W3C statistics) | no | nothing | exact, but only for that part of the way: not camera, encoder or network |
+
+Ours are of the third kind (QR method in the web page, flash test in the Unity app), with the receiver statistics
+logged next to them (`[stats]` line). They need no hardware, give two samples a second without anybody reading
+anything off, and run inside the app that is measured. What they do not see is rendering and the display itself:
+about one headset frame (14 ms at 72 Hz) comes on top for glass to glass. The light-sensor method would be the
+reference to check them against; we have not built it.
+
+Sources: Bachhuber & Steinbach, "A System for High Precision Glass-to-Glass Delay Measurements in Video
+Communication", ICIP 2016, <https://arxiv.org/abs/1510.01134>. Steed, "A simple method for estimating the latency of
+interactive, real-time graphics simulations", VRST 2008, pp. 123-129. Di Luca, "New method to measure end-to-end delay
+of virtual reality", Presence 19(6), 2010, pp. 569-584, doi:10.1162/pres_a_00023. Friston & Steed, "Measuring Latency
+in Virtual Environments", 2014,
+<https://veiv.cs.ucl.ac.uk/105-publications/publications-2014/408-measuring-latency-in-virtual-environments.html>. W3C, "Identifiers for WebRTC's
+Statistics API", <https://www.w3.org/TR/webrtc-stats/>.
+
+## Our method in detail: the flash test and its code
+
+1. **A screen flips on the laptop's clock.** `robot/scripts/flash_clock.html` is white while `floor(now / 500 ms)` is
+   odd and black while it is even: white starts at `t mod 1000 = 500`, black at `0`.
+2. **The headset learns the laptop's clock.** `robot/scripts/flash_clock.py` opens the page and answers every message
+   on port 8444 with the laptop's Unix time in ms. The headset reaches it through the gateway (`/time` on port 8790).
+   `xr-client/unity/Assets/Scripts/Robot/ClockSync.cs` makes 12 round trips, keeps the fastest and takes
+   `offset = laptop time - middle of the round trip`. The error is at most half that round trip (±13 ms in the run
+   below); it repeats every 60 s.
+3. **The robot films the screen, the app finds the flips in the video** (`.../Robot/FlashLatency.cs`). Every
+   headset frame (72 a second) the video texture is shrunk to 64x36 cells and read back. For every cell the app keeps
+   the brightest and darkest value of the last seconds. Cells that swing by at least 80 of 255 **and** by at least
+   70 % of the strongest cell are the screen, wherever it is in the picture, so nobody has to aim. Their mean
+   brightness, each scaled between its own dark and bright, is one number between 0 and 1; a flip is counted when it
+   crosses 0.4 going down or 0.6 going up.
+4. **Latency of one flip** = laptop time when that frame was read back − the clock tick of the flip, modulo 1 s.
+   The app keeps the last 120 flips (60 s) and logs `[flash] median .. p10 .. p90 .. min .. max .. n .. cells .. sync ..`
+   every 20 flips, and every 5 s a line `[flash] state: ...` with what it sees (cells, level, flips, errors).
+5. **Reading it out.** `presentation/poster/measure.py latency "<network>"` reads those lines over adb for 2.5 min
+   and writes the last one into `presentation/poster/data/latency_networks.csv`.
+
+**What the number includes:** the laptop screen showing the flip, camera exposure and readout, encoding on the
+robot, the cable, the relay on the laptop (`robot/scripts/r2_video.py`), Wi-Fi, the headset's jitter buffer, decoding
+and the copy into the texture. **Not included:** rendering and the display (about 14 ms more).
+
+**How exact one flip is:** the camera takes a picture every 28 ms (36 a second) and the app looks every 14 ms, so one
+flip is only known to those steps; that is the spread of about ±20 ms that stays on a steady link. Replayed on
+laptop recordings of the same morning, this way of finding the flip reads about 20 ms more than a fit that
+interpolates the crossing (187 and 206 ms against 164 and 186 ms).
+
+**To get a valid run** (all learnt on 2026-12-10):
+- Somebody wears the headset the whole time: taken off, the app closes itself ("headset asleep, closing").
+- The head and the screen stay still. While the head turns, 900 to 2000 of the 2304 cells swing, the level stays
+  between 0.3 and 0.55 and no flip is counted. `[flash] state` shows it: `flips 10` in 5 s is all of them.
+- The flashing window stays visible (Chrome slows covered or minimised windows).
+- Start measuring a minute after the app's start, not right away: see the next section.
+- If adb lists the headset twice, give `ANDROID_SERIAL=<device>` to `measure.py`.
+
+## Reachy 2 on 2026-12-10: 358 ms, and why it fell during the run
+
+Row in the table above; data in `presentation/poster/data/latency_networks.csv`. Way of the video: left head camera
+(1440x1080, 36 pictures a second, H.264) → cable → laptop → own 5 GHz router → Galaxy XR, one eye.
+
+The median of the last 60 s over the run (app started at 12:18:20, room scan over at 12:18:43), and the headset's own
+jitter buffer at about the same time:
+
+| Time | Median ms | p10-p90 ms | Jitter buffer ms |
+|---|---|---|---|
+| 12:19:01 | 485 (first 20 flips) | 444-556 | not logged yet (190 right after the start of 12:07) |
+| 12:19:21 | 444 | 401-487 | 112 |
+| 12:19:43 | 420 | 376-473 | 94-97 |
+| 12:20:08 | 403 | 362-444 | 87 |
+| 12:20:21 | 389 | 360-430 | 80 |
+| 12:20:53 | 372 | 344-399 | 56 |
+| 12:21:18 | 359 | 343-389 | 71-77 |
+| 12:21:41 | **358** (written) | 343-387 | 59 |
+| 12:22:23, after the run | 386 | 344-471 | 89, then 115-148 from 12:22:40 |
+
+**Why it fell:** the receiver's jitter buffer. libwebrtc holds frames back as long as it thinks it must to play them
+evenly, and it sets that time from how unevenly frames arrived lately. Right after the app's start the picture
+changes completely for 20 s (the room scan turns the head), frames are large and arrive in bursts, and the buffer goes
+up to 190 ms; with a still picture and a steady link it comes down again over one to two minutes, here from 112 to
+about 60 ms during the run. That alone is about 50 ms of the 86 ms between the run's first line (444) and its last (358); the
+rest is that the window is 60 s long, so early, slower flips stay in the median for a minute. Decoding stayed at
+64-67 ms the whole time. After the run the buffer went up again (115-148 ms) and the median followed (386 ms).
+
+So the delay is not one fixed number: with this link it moves between about 345 ms (buffer near 60 ms) and about
+440 ms (buffer above 110 ms). **358 ms is the settled value with a still picture.** Not checked: whether the relay on
+the laptop or the robot's encoder add a part that changes over time as well.
