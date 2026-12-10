@@ -2,6 +2,7 @@
 // otherwise the app is the meeting app as always:
 //   adb shell am start -n ch.ethz.reachymeetings/com.unity3d.player.UnityPlayerGameActivity -e study on
 // ("-e study off" switches back; remembered on the headset; "-e studylag 100" = the extra delay in ms, default 100).
+// While the app runs, the laptop switches it on and off (DemoSwitch.cs, ./demo.sh challenge).
 //
 // A visitor looks at one Christmas ball after the other, as fast as they can; a ball counts once Reachy's measured
 // head has stayed on it for a moment (Study.cs, PointingRound). Two rounds of six balls: one with the normal
@@ -113,7 +114,21 @@ public class StudyGame : MonoBehaviour
         if (float.TryParse(RobotVideo.ReadIntentExtra("studylag"), NumberStyles.Float, CultureInfo.InvariantCulture, out var lag))
             PlayerPrefs.SetFloat(LagKey, Mathf.Clamp(lag, 0, 1000));
         PlayerPrefs.Save();
-        if (!On) return;
+        if (On) Create();
+    }
+
+    /// <summary>On or off while the app runs (DemoSwitch: asked for on the laptop), remembered like "-e study".</summary>
+    public static void Switch(bool on)
+    {
+        PlayerPrefs.SetString(ModeKey, on ? "on" : "off");
+        PlayerPrefs.Save();
+        var running = FindFirstObjectByType<StudyGame>();
+        if (on && running == null) Create();
+        else if (!on && running != null) Destroy(running.gameObject);
+    }
+
+    static void Create()
+    {
         var control = FindFirstObjectByType<RobotControl>();
         var curtain = FindFirstObjectByType<Curtain>();
         if (control == null || curtain == null) { Debug.LogWarning("[study] no RobotControl / Curtain in the scene"); return; }
@@ -159,7 +174,7 @@ public class StudyGame : MonoBehaviour
     Phase phase = Phase.Idle, afterHome;
     int roundNo;              // 0 = practice, 1, 2
     int question;
-    bool worldLocked = true, panoramaOff;
+    bool worldLocked = true, panoramaOff, mutedHere;
     float phaseAt, shownAt, bothSince = -1f;
     int countdownShown;
     double lagMs;
@@ -209,7 +224,7 @@ public class StudyGame : MonoBehaviour
         lagMs = PlayerPrefs.GetFloat(LagKey, DefaultLagMs);
         control.StudyMode = true;
         control.ExtraLagS = lagMs / 1000;
-        if (!control.Muted) control.ToggleMute();   // the hall must not hear the visitor through Reachy
+        if (!control.Muted) { control.ToggleMute(); mutedHere = true; }   // the hall must not hear the visitor through Reachy
         text = Ui.TextMaterial(textMaterial, 3043);   // above the card and its buttons, below the hand cursor (3050)
         BuildCard();
         BuildHud();
@@ -220,7 +235,22 @@ public class StudyGame : MonoBehaviour
         Go(Phase.Idle);
     }
 
-    void OnDestroy() => CaptionView.Other -= FromLaptop;
+    /// <summary>Switched off while the app runs: the meeting app as it was before the study.</summary>
+    void OnDestroy()
+    {
+        CaptionView.Other -= FromLaptop;
+        if (control != null)
+        {
+            control.StudyMode = false;
+            control.ExtraLagS = 0;
+            control.study = null;
+            if (mutedHere && control.Muted) control.ToggleMute();
+        }
+        if (view != null) view.HeadLocked = false;
+        if (centre != null) Destroy(centre.gameObject);   // the setup's ring hangs on the video window, not on us
+        if (panorama != null && panoramaOff && window != null && window.enabled)
+            foreach (var r in panorama.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+    }
 
     // ---------------------------------------------------------------- drawing blocks
 

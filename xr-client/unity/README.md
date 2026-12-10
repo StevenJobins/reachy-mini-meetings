@@ -214,18 +214,22 @@ The menu is no longer on the video window: it moved whenever Reachy turned, so l
 
 ### Guided tour (first start)
 
-`Tutorial.cs`, interactive, German when the headset is set to German, otherwise English. **No picture meanwhile** (`Curtain.cs`, 2026-11-11 after a headset test: the picture behind the card distracted, and the room scan after the tour moved the picture without your head, which makes you feel sick): the background is black, and Reachy uses the time: it wakes up and scans the room, then waits looking straight ahead. It does not follow the head and the mic goes nowhere (`MicOn` stays false), so you can practise without anyone hearing you; closing the tour takes where you look as straight ahead. On later starts without the tour the picture also stays hidden until the scan is over, with one calm line, *Reachy is getting ready*, on a dark blue background (a black screen counting *3/9* felt like a loading screen for developers). With no robot within 8 s (fake camera) the picture shows as it is. Each card has a task, and the card turns green when it is done. The two dots top right are your real thumb and index finger (pinch strength from the hand tracking), so you see the pinch being recognised.
+`Tutorial.cs`, interactive, German when the headset is set to German, otherwise English. **No picture meanwhile** (`Curtain.cs`, 2026-11-11 after a headset test: the picture behind the card distracted, and the room scan after the tour moved the picture without your head, which makes you feel sick): the background is black, and Reachy uses the time: it wakes up and scans the room, then waits looking straight ahead. It does not follow the head and the mic goes nowhere (`MicOn` stays false), so you can practise without anyone hearing you; closing the tour takes where you look as straight ahead. On later starts without the tour the picture also stays hidden until the scan is over, with one calm line, *Reachy is getting ready*, on a dark blue background (a black screen counting *3/9* felt like a loading screen for developers). With no robot within 8 s (fake camera) the picture shows as it is. **In pictures, with few words** (2026-12-09; before, every card was a paragraph of text): a title of a few words, a moving picture of what to do, and one short line when it worked or what to do next; the card's edge turns amber while it guides and green when the step is done. The pictures are drawn in code from the menu's look (rounded rectangles, the menu's icons, the cursor's dot and ring, a small copy of the menu row, Reachy as on the loading screen); the hand is `Resources/Icons/pinch0` to `pinch5` and `thumb-up`, drawn by `make_hand_icons.py`. On *Point and pinch* and *Straight ahead* the drawn hand also closes with your own pinch.
 
-| Card | Task | The card answers |
-|---|---|---|
-| Sprache · Language | point at *Deutsch* or *English*, pinch | the app's own texts switch to it (`Ui.German`, kept on the headset; before the choice: the headset's language) |
-| Welcome | pinch left | next card |
-| Straight ahead | look where it should be, hold the left pinch (the card says: 1 to 2 seconds, until it turns green) | recenters, "set" |
-| Menu: the meeting's language | point at the tile with the globe (labelled *Language Deutsch*, until 2026-11-18 only *Deutsch ›*, which nobody found under the name "Language"), pinch left, pick a language | hints while you do it, then "bubbles and notes now come in …" |
-| Talking | point at *Mic* (far left in the menu), pinch to mute, pinch again | "muted: now nobody hears you", then "the mic is on again" (the tour itself stays silent) |
-| Translation | read, pinch left | |
-| Meeting notes | read (the *Notes* tile), pinch left | |
-| Ready | pinch left | Reachy wakes up, the room scan follows |
+| Card | The picture | Task | The card answers |
+|---|---|---|---|
+| Sprache · Language | the globe, a pinching hand, arrows to the two buttons | point at *Deutsch* or *English*, pinch | the app's own texts switch to it (`Ui.German`, kept on the headset; before the choice: the headset's language) |
+| Point and pinch | a hand points at a *Next* button and pinches: the cursor's ring closes, its dot turns amber, the button lights up | pinch left, or *Next* | next card |
+| Straight ahead: hold left | the left hand holds the pinch, a ring of dots around two eyes fills and turns green (your own held left pinch fills it) | look where it should be, hold the left pinch | recenters, "Set!" |
+| Raise a hand to speak | a person raises a hand, Reachy waves its antenna | a hand above your head | "Seen! Reachy waves" |
+| Reachy mirrors you | thumbs up: Reachy's antennas spring up; a nod: they nod along | pinch left, or *Next* | |
+| Pick your language | a small menu row: the globe tile is pinched, the list opens, a language is pinched | point at the globe tile, pinch, pick a language | hints while you do it, then "Good! All in …" |
+| Mic off and on | the mic tile is pinched: the mic turns red (muted); pinched again: blue | point at *Mic* (far left in the menu), pinch to mute, pinch again | "Muted. Pinch again", then "Mic on: they hear you" (the tour itself stays silent) |
+| Translated above heads | someone talks, the bubble above them says *Bonjour !*, then *Hallo!* / *Hello!* | pinch left, or *Next* | |
+| Get the notes | the *Notes* tile is pinched: the notes come up; pinched again: away | pinch left, or *Next* | |
+| Ready! | a green tick | pinch left | Reachy wakes up, the room scan follows |
+
+Pictures of every card without a headset (each card at five moments of its animation and, where it has a task, once done; German and English): `Unity -batchmode -projectPath xr-client/unity -executeMethod TutorialShots.Run -quit -shotsDir <folder>` (default `Builds/tutorial-shots`).
 
 The card stands on the menu row, right in front of you, and goes along with it (its lower edge with *Skip* and *Next* stays 9° under eye height; until 2026-11-18 it appeared where you looked and followed the gaze). Once finished it is remembered (`PlayerPrefs` `tutorial`); *Help* in the menu starts it again, and Reachy pauses again until its end.
 
