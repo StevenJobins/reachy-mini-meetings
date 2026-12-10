@@ -78,7 +78,7 @@ Unity's assemblies; the shader was not compiled (no Unity licence on the command
 this order: `r2.log` (playout line), `r2-video.log` (`paced N ms`), `adb logcat -s Unity | grep -E "robot delay|stats"`
 (the jitter buffer should fall from 56-88 ms), then the flash test for the whole delay.
 
-**Next, on the robot itself (not done):** the app shows the left camera to both eyes, but the robot still encodes
+**Done 2026-12-10 15:17:** the left camera at 16 instead of 9 Mbit/s (see COORDINATION). **Next, on the robot itself (not done):** the app shows the left camera to both eyes, but the robot still encodes
 both (`/pollen/docker/webrtc/hires/teleop.py`, 36 pictures a second because two streams of 1440x1080 are more than
 the camera's encoder manages at 60). Encoding the left camera only would free the encoder for a higher bitrate
 (now 9 Mbit/s) or more pictures a second. 36 fits the headset's 72 Hz exactly (each picture shown twice); 60 would
