@@ -2,215 +2,203 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Reachy Mini Meetings · Poster A1</title>
+<title>Reachy Meetings · Poster A1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=block" rel="stylesheet">
 <style>
-/* A1 landscape, laid out like a conference poster: numbered white panels on grey.
-   Plots come from figures.py (figures.js). Orange dashed frames = FAKE data, replaced by the measurement named on them. */
+/* A1 landscape, technical poster, with a Reachy 2 as the robot. Read from 3 m: title, the picture, four key numbers.
+   Band (ETH blue) · the picture: room → Mac → headset ·
+   four columns, one per contribution, titled with a blue bar: key number, plot, how · dark band: learned, QR codes.
+   One blue throughout; red only for what goes wrong.
+   Grid: 20 mm margins, four columns of 191.25 mm, 12 mm gutters.
+   Plots come from figures.py (figures.js). Orange dashed = placeholder, replaced by the measurement named on it. */
 @page { size: 841mm 594mm; margin: 0; }
 :root {
-  --red: #B7352D; --green: #627313; --petrol: #007894; --blue: #215CAF; --bronze: #8E6713; --purple: #A30774;
-  --ink: #1d1d1b; --soft: #4a4a48; --bg: #e4e3df; --line: #9c9b96; --head: #d6d4ce; --fake: #e8590c;
+  --c: #215CAF;
+  --red: #B7352D; --ink: #17191d; --soft: #54565b; --panel: #f3f4f6; --rule: #d5d6d9; --fake: #e8590c;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { font-family: "Barlow", "Inter", sans-serif; color: var(--ink); }
-.page { position: relative; width: 841mm; height: 594mm; overflow: hidden; background: var(--bg); }
+.page { position: relative; width: 841mm; height: 594mm; overflow: hidden; background: #fff; }
 .abs { position: absolute; }
 svg { display: block; }
 svg text { font-family: "Barlow", "Inter", sans-serif; }
 b { font-weight: 600; }
+p { margin: 0; }
 
-/* header */
-.garland { left: 0; top: 0; width: 841mm; height: 9mm; }
-.logo { left: 16mm; top: 22mm; width: 124mm; }
-.cvg { right: 16mm; top: 22mm; height: 20mm; }
-.title { left: 150mm; width: 541mm; top: 11mm; text-align: center; }
-.title h1 { margin: 0; font-size: 92pt; line-height: 1; font-weight: 700; letter-spacing: -.5pt; }
-.title .sub { margin: 2mm 0 0; font-size: 28pt; line-height: 1.12; font-weight: 500; }
-.title .auth { margin: 3.5mm 0 0; font-size: 24pt; line-height: 1.2; color: var(--soft); }
-.title .auth b { color: var(--ink); }
-.legend-fake { right: 16mm; top: 52mm; width: 122mm; font-size: 14pt; line-height: 1.2; color: var(--fake); border: .6mm dashed var(--fake); padding: 1.5mm 3mm; background: #fff; }
+/* title band */
+.band { left: 0; top: 0; width: 841mm; height: 94mm; background: var(--c); }
+.title { left: 20mm; top: 13mm; width: 660mm; color: #fff; }
+.title h1 { margin: 0; font-size: 96pt; line-height: .98; font-weight: 700; letter-spacing: -1.5pt; }
+.title .sub { margin-top: 5mm; font-size: 28pt; line-height: 1.2; font-weight: 500; }
+.title .auth { margin-top: 6mm; font-size: 20pt; line-height: 1.32; opacity: .9; }
+.title .auth b { font-weight: 700; }
+.logos { right: 20mm; top: 19mm; display: flex; flex-direction: column; align-items: flex-end; gap: 10mm; }
+.logos img { filter: brightness(0) invert(1); display: block; }
 
-/* panels */
-.panel { position: absolute; background: #fff; border: .7mm solid var(--line); border-radius: 4mm; overflow: hidden; }
-.panel > h2 { margin: 0; background: var(--head); border-bottom: .7mm solid var(--line); font-size: 29pt; font-weight: 600; padding: 2.2mm 6mm 2.4mm; line-height: 1.1; }
-.pb { padding: 4mm 5.5mm; }
-p, li { font-size: 18.5pt; line-height: 1.26; margin: 0; }
-ul { margin: 0; padding-left: 6mm; }
-li { margin-bottom: 1.3mm; }
-li::marker { color: var(--red); }
-.k { color: var(--red); font-weight: 700; }
-.cap { font-size: 14.5pt; color: var(--soft); line-height: 1.2; margin-top: 1mm; }
-.sh { font-size: 20pt; font-weight: 600; margin: 0 0 1.5mm; }
-.eq { font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif; font-size: 19pt; background: #f4f3ef; padding: 2.2mm 4mm; margin: 2mm 0; line-height: 1.45; }
-.row { display: flex; gap: 4mm; align-items: flex-start; }
+/* the picture row */
+.why { left: 20mm; top: 105mm; width: 166mm; height: 193mm; display: flex; flex-direction: column; }
+.why .big { text-wrap: balance; font-size: 42pt; line-height: 1.05; font-weight: 700; letter-spacing: -.5pt; }
+.why .lead { font-size: 23pt; line-height: 1.26; margin-top: 5mm; }
+.why .turn { margin-top: auto; border-top: .4mm solid var(--rule); padding-top: 3.5mm; }
+.why .turn .t { font-size: 19pt; font-weight: 700; margin-bottom: 2mm; }
+.why .turn svg { width: 100%; display: block; }
+.why .turn .c { font-size: 15.5pt; line-height: 1.25; color: var(--soft); margin-top: 2mm; }
+.pic { left: 197mm; top: 105mm; width: 624mm; }
+
+/* result columns */
+.col { position: absolute; top: 307mm; width: 191.25mm; height: 218mm; background: var(--panel); padding: 0 6mm; }
+.col h2 { margin: 0 -6mm 4.5mm; background: var(--c); color: #fff; font-size: 25pt; line-height: 1.1; font-weight: 700; padding: 2.6mm 6mm 2.8mm; }
+.key { display: flex; align-items: center; gap: 4.5mm; margin-top: 2mm; min-height: 22mm; }
+.key .v { font-size: 62pt; font-weight: 700; line-height: .95; color: var(--c); letter-spacing: -1.5pt; white-space: nowrap; }
+.key .v small { font-size: 30pt; font-weight: 600; letter-spacing: 0; }
+.key .w { font-size: 16pt; line-height: 1.2; color: var(--ink); }
+.key .w i { font-style: normal; color: var(--soft); }
+.key2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 2mm; min-height: 22mm; }
+.key2 .v { font-size: 44pt; font-weight: 700; line-height: 1; color: var(--c); letter-spacing: -1pt; white-space: nowrap; }
+.key2 .v small { font-size: 22pt; font-weight: 600; letter-spacing: 0; }
+.key2 .w { font-size: 14.5pt; line-height: 1.18; margin-top: .8mm; }
+.how { font-size: 17pt; line-height: 1.27; margin-top: 3mm; }
+.cap { font-size: 14pt; color: var(--soft); line-height: 1.22; margin-top: 1.2mm; }
+.fig-t { font-size: 16pt; font-weight: 700; line-height: 1.15; margin: 0 0 1mm; }
+.row .fig-t { min-height: 13.2mm; }
+
+.eq { font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif; font-size: 18.5pt; background: #fff;
+  padding: 1.8mm 4mm; margin-top: 3mm; line-height: 1.4; }
+.eq small { font-family: "Barlow", sans-serif; font-size: 13pt; color: var(--soft); display: block; line-height: 1.2; margin-top: .6mm; }
+.row { display: flex; gap: 7mm; align-items: flex-start; }
 .plot { position: relative; }
-.plot.fake { outline: .7mm dashed var(--fake); outline-offset: 1mm; }
-.plot.fake::after { content: "PLACEHOLDER · fake data → " attr(data-by); position: absolute; left: 0; top: -1mm; transform: translateY(-100%);
-  font-size: 12pt; font-weight: 600; color: #fff; background: var(--fake); padding: .4mm 2mm; white-space: nowrap; }
-.kpis { display: flex; gap: 3mm; margin-bottom: 3mm; }
-.kpi { flex: 1; background: #f4f3ef; padding: 1.8mm 3mm; }
-.kpi .v { font-size: 30pt; font-weight: 700; line-height: 1; color: var(--blue); }
-.kpi .v small { font-size: 16pt; font-weight: 500; }
-.kpi .w { font-size: 13.5pt; color: var(--soft); line-height: 1.15; margin-top: .6mm; }
-table { border-collapse: collapse; font-size: 15.5pt; width: 100%; }
-th, td { padding: .9mm 2mm; text-align: right; border-bottom: .3mm solid #ddd; }
-th:first-child, td:first-child { text-align: left; }
-th { font-weight: 600; background: #f4f3ef; }
-td.best { color: var(--blue); font-weight: 700; }
-.rates { margin-top: 2.5mm; font-size: 14.5pt; }
-.rates td { text-align: left; border: .3mm solid #ddd; background: #f8f7f4; padding: 1.4mm 2.5mm; width: 33.3%; }
-.rates b { color: var(--blue); margin-right: 1.5mm; }
-.p1 li { font-size: 20pt; }
-.ph { position: relative; outline: .7mm dashed var(--fake); outline-offset: 1mm; }
-.ph::after { content: "PLACEHOLDER · " attr(data-by); position: absolute; left: 0; top: -1mm; transform: translateY(-100%);
-  font-size: 12pt; font-weight: 600; color: #fff; background: var(--fake); padding: .4mm 2mm; white-space: nowrap; }
-.disc { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 8mm; }
-.disc p { font-size: 22pt; line-height: 1.22; }
-.disc b { color: var(--red); }
-.qr { width: 44mm; height: 44mm; }
-.qr-todo { width: 44mm; height: 44mm; border: .7mm dashed var(--fake); color: var(--fake); display: grid; place-items: center; text-align: center; font-size: 11pt; font-weight: 600; }
-.qc { font-size: 14pt; text-align: center; color: var(--soft); margin-top: .8mm; }
+.fake { outline: .6mm dashed var(--fake); outline-offset: 1mm; position: relative; }
+.fake::after { content: attr(data-by); position: absolute; right: -1mm; top: -1mm; transform: translateY(-100%);
+  font-size: 10.5pt; font-weight: 600; color: #fff; background: var(--fake); padding: .2mm 2mm; white-space: nowrap; }
+.plot.fake { margin-top: 5mm; }
+
+/* closing band */
+.foot { left: 0; top: 535mm; width: 841mm; height: 59mm; background: var(--ink); color: #fff; }
+.learn { left: 20mm; top: 542.5mm; width: 470mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 9mm; color: #fff; }
+.learn h3 { grid-column: 1 / -1; margin: 0 0 2.5mm; font-size: 15pt; font-weight: 600; letter-spacing: .6pt; text-transform: uppercase; color: #9aa0aa; }
+.learn p { font-size: 15pt; line-height: 1.23; color: #c9ccd2; }
+.learn p b { display: block; color: #fff; font-weight: 700; font-size: 16.5pt; margin-bottom: .6mm; }
+.take { left: 512mm; top: 542.5mm; width: 196mm; color: #fff; border-left: .4mm solid #4a4e57; padding-left: 9mm; height: 44mm; }
+.take .t { font-size: 25pt; line-height: 1.12; font-weight: 700; letter-spacing: -.3pt; }
+.take .n { font-size: 15pt; line-height: 1.23; color: #c9ccd2; margin-top: 2.5mm; }
+.take .n b { color: #fff; }
+.qrs { left: 721mm; top: 541.5mm; display: flex; gap: 8mm; }
+.qrs .q { width: 46mm; text-align: center; color: #c9ccd2; font-size: 13pt; line-height: 1.5; }
+.qrs img, .qrs .todo { width: 41mm; height: 41mm; margin: 0 auto; background: #fff; padding: 2mm; border-radius: 1.5mm; display: block; }
+.qrs .todo { background: none; border: .6mm dashed var(--fake); color: #ffa468; display: grid; place-items: center; font-size: 11pt; font-weight: 600; line-height: 1.2; }
+.note { left: 20mm; top: 527.3mm; font-size: 11.5pt; color: var(--fake); }
 </style>
 </head>
 <body>
 <div class="page">
-  <svg class="abs garland" id="garland" viewBox="0 0 841 9" preserveAspectRatio="none"></svg>
-  <img class="abs logo" src="img/eth-logo.svg" alt="ETH Zürich">
-  <img class="abs cvg" src="img/cvg-logo.svg" alt="Computer Vision and Geometry Lab">
+  <div class="abs band"></div>
+  <!-- a little Christmas: light snow in the band, a string of lights under it, snow outside the windows -->
+  <svg class="abs" id="snow" viewBox="0 0 841 94" style="left:0; top:0; width:841mm; height:94mm"></svg>
+  <svg class="abs" id="lights" viewBox="0 0 841 10" style="left:0; top:93.6mm; width:841mm; height:10mm"></svg>
   <div class="abs title">
-    <h1>Reachy Mini Meetings</h1>
-    <p class="sub">Telepresence through a desktop robot: latency-hidden video, translated and speaker-attributed captions</p>
-    <p class="auth"><b>Dominic Ill · Kevin Stöckli · Simon Thut</b> &nbsp;·&nbsp; supervised by Zuria Bauer, René Zurbrügg<br>ETH Zürich, Computer Vision and Geometry Lab · Mixed Reality HS 2026</p>
+    <h1>Reachy Meetings</h1>
+    <p class="sub">Telepresence through a robot in the room: stereo video that keeps up with your head, translated captions that name the speaker</p>
+    <p class="auth"><b>Dominic Ill · Kevin Stöckli · Simon Thut</b> &nbsp; supervised by Zuria Bauer and René Zurbrügg<br>Computer Vision and Geometry Lab, ETH Zürich · Mixed Reality, HS 2026</p>
   </div>
-  <div class="abs legend-fake">Orange dashed = placeholder (fake data or mockup), replaced by our measurements and screenshots before printing.</div>
+  <div class="abs logos">
+    <img src="img/eth-logo.svg" alt="ETH Zürich" style="width:112mm">
+    <img src="img/cvg-logo.svg" alt="Computer Vision and Geometry Lab" style="height:17mm">
+  </div>
 
-  <section class="panel" style="left:14mm; top:92mm; width:262mm; height:176mm">
-    <h2>1. Introduction and background</h2>
-    <div class="pb row p1">
-      <div style="flex:1">
-        <ul>
-          <li>Remote in a hybrid meeting, you are a <b>tile on a screen</b>.</li>
-          <li>We give you a <b>body at the table</b>: a robot you see through, moving with your head.</li>
-        </ul>
-        <p class="sh" style="margin-top:3mm">Background</p>
-        <ul>
-          <li><b>Reachy Mini</b> (Pollen Robotics): open-source desktop robot, camera, 4 mics, moving head, antennas.</li>
-          <li>Telepresence robots: mostly a <b>screen on wheels</b>.</li>
-          <li>In VR, a picture lagging the head causes <b>motion sickness</b>.</li>
-        </ul>
-        <p class="sh" style="margin-top:3mm">Challenges</p>
-        <p><span class="k">①</span> latency &nbsp; <span class="k">②</span> who said what &nbsp; <span class="k">③</span> language</p>
-      </div>
-      <div style="width:122mm">
-        <div class="ph" data-by="mockup → real headset screenshot"><svg id="teaser" viewBox="0 8 400 284" style="width:122mm; border-radius:2mm"></svg></div>
-        <p class="cap">The headset view: names over heads, the speaker in green, translated, pinch menu.</p>
-      </div>
+  <!-- our Reachy, in its Christmas outfit, stands on the band's lower edge -->
+  <img class="abs" src="img/reachy-xmas.png" alt="Reachy in a Santa hat and scarf" style="left:606mm; top:4mm; height:100mm">
+
+  <!-- the picture row -->
+  <div class="abs why">
+    <p class="big">Remote in a hybrid meeting, you are a tile on a screen.</p>
+    <p class="lead">We give you a <b>body in the room</b>: a robot you see through, that turns its head when you turn yours. Telepresence robots today are a screen on wheels, and in a headset a picture that lags your head makes you sick.</p>
+    <div class="turn">
+      <p class="t">What happens when you turn your head</p>
+      <svg id="turn" viewBox="0 0 332 98"></svg>
+      <p class="c">The picture is drawn where the robot's cameras pointed, so the room stands still while the robot catches up.</p>
+    </div>
+  </div>
+  <svg class="abs pic" id="pic" viewBox="0 0 1248 386"></svg>
+
+  <!-- the four results -->
+  <section class="col" style="left:20mm">
+    <h2>1 &nbsp;Stereo video, directly from the robot</h2>
+    <div class="key2">
+      <div><div class="v">2 × 720<small>p</small></div><div class="w">960 × 720 at 60 fps, one camera per eye</div></div>
+      <div class="fake" data-by="B" id="kpi-lat"><div class="v">— <small>ms</small></div><div class="w">camera → headset, median</div></div>
+    </div>
+    <svg id="stereo" viewBox="0 0 548 152" style="width:100%; margin-top:5mm"></svg>
+    <p class="cap">The robot encodes both cameras itself; the laptop is not on the way. The video sphere is centred on each eye, so far things look far and near things get depth.</p>
+    <p class="fig-t" style="margin-top:4.5mm">Latency on three networks</p>
+    <div class="plot" data-fig="latency_networks"></div>
+  </section>
+
+  <section class="col" style="left:223.25mm">
+    <h2>2 &nbsp;World-locked video</h2>
+    <div class="key" id="key-sweep">
+      <div class="v"><span data-k="ours">–</span><small>°</small></div>
+      <div class="w">median error of where a frame is drawn, ±30° head sweep<br><i>placed from the newest pose received: <span data-k="v1">–</span>°</i></div>
+    </div>
+    <p class="how">Each frame is drawn where the robot looked <i>when it took it</i>, on a sphere 3 m away. Turning your head never waits for the robot.</p>
+    <div class="eq">ŷ(<i>t</i>) = <i>H</i>[<i>c</i>](<i>t</i> − τ) + <i>e</i>(<i>t</i>), &nbsp; <i>ė</i> = ( <i>p</i> − <i>H</i>[<i>c</i>] − <i>e</i> )(<i>t</i> − τ) / <i>T</i>
+      <small><i>c</i> command · <i>H</i> head model · τ head delay · <i>p</i> measured pose · <i>T</i> = 0.25 s · frame drawn at ŷ(<i>t</i> − video delay)</small></div>
+    <div class="plot" data-fig="sweep" style="margin-top:6mm"></div>
+  </section>
+
+  <section class="col" style="left:426.5mm">
+    <h2>3 &nbsp;Who said what</h2>
+    <div class="key" id="key-abl">
+      <div class="v"><span>–</span><small> %</small></div>
+      <div class="w">of read sentences given to the right person, mouth and voice together</div>
+    </div>
+    <p class="how">A sentence goes to the person with the clearly best score, otherwise to nobody. No microphone array on the Reachy 2: two cues decide.</p>
+    <div class="eq"><i>S<sub>p</sub></i> = <i>m<sub>p</sub></i> + <i>v<sub>p</sub></i> , &nbsp; named if <i>S</i><sub>1st</sub> ≥ 1 and <i>S</i><sub>1st</sub> − <i>S</i><sub>2nd</sub> ≥ 1.5
+      <small><b>m</b> mouth: fast changes of the lip gap, +2 / +1 / −1 · <b>v</b> voice: CAM++ embedding, +1.5 / −1</small></div>
+    <div class="row" style="margin-top:5mm">
+      <div style="width:86mm"><p class="fig-t">Voice alone mixes people up when they say little</p><div class="plot" data-fig="eer"></div></div>
+      <div style="width:86mm"><p class="fig-t">Together they name the speaker</p><div class="plot" data-fig="ablation"></div></div>
     </div>
   </section>
 
-  <section class="panel" style="left:285mm; top:92mm; width:300mm; height:176mm">
-    <h2>2. System: robot, laptop, headset</h2>
-    <div class="pb">
-      <svg id="system" viewBox="0 0 600 262" style="width:100%"></svg>
-      <table class="rates">
-        <tr><td><b>video</b> WebRTC, VP8 1080p60, 8.5 Mbit/s</td><td><b>room sound</b> WebSocket, PCM 16 kHz, 32 kB/s</td><td><b>head pose</b> 72 Hz out, 60 Hz back</td></tr>
-        <tr><td><b>faces</b> SFace tracks, 20 Hz</td><td><b>your voice</b> PCM 16 kHz, 40 ms frames</td><td><b>captions</b> per utterance, with speaker</td></tr>
-      </table>
+  <section class="col" style="left:629.75mm">
+    <h2>4 &nbsp;Translation in both directions</h2>
+    <div class="key">
+      <div class="v">2.1 <small>s</small></div>
+      <div class="w">from the end of your sentence to hearing it in the room's language<br><i>before: 7.1 s</i></div>
     </div>
+    <p class="how"><b>Room → you:</b> Whisper on the Mac, then DeepL; bubbles in 5 languages. <b>You → room:</b> the same, spoken beside Reachy.</p>
+    <div class="plot" data-fig="translate" style="margin-top:4mm"></div>
+    <p class="cap"><b>Faster stages:</b> Whisper is told the language, the voice runs in-process. <b>Early start:</b> work begins after 0.3 s of silence and is redone if you go on. Median, whisker p90; 0 of 188 words wrong.</p>
   </section>
 
-  <section class="panel" style="left:594mm; top:92mm; width:233mm; height:176mm">
-    <h2>3. Video path and its latency</h2>
-    <div class="pb">
-      <div class="kpis">
-        <div class="kpi"><div class="v">72 <small>fps</small></div><div class="w">in the headset, with live 1080p60 video</div></div>
-        <div class="kpi"><div class="v">141 <small>ms</small></div><div class="w">camera → headset, Wi-Fi, median</div></div>
-        <div class="kpi"><div class="v">−161 <small>ms</small></div><div class="w">by declining the robot's audio track</div></div>
-      </div>
-      <div class="plot" data-fig="latency_budget"></div>
-      <div class="plot" data-fig="latency_networks" style="margin-top:6mm"></div>
-    </div>
-  </section>
+  <div class="abs note">Orange dashed = placeholder (fake data or mockup), replaced by our measurements before printing.</div>
 
-  <section class="panel" style="left:14mm; top:277mm; width:262mm; height:305mm">
-    <h2>4. Hiding the latency: video fixed in the room</h2>
-    <div class="pb">
-      <p>Each frame is shown where the robot looked <i>when it took it</i>, on a calibrated sphere 3 m away. Head turns never wait for the robot.</p>
-      <div class="eq">
-        ŷ(<i>t</i>) = <i>H</i>[<i>c</i>](<i>t</i> − τ) + <i>e</i>(<i>t</i>), &nbsp; <i>ė</i> = ( <i>p</i>(<i>t</i>−τ) − <i>H</i>[<i>c</i>](<i>t</i>−τ) − <i>e</i> ) / <i>T</i><br>
-        window at ŷ(<i>t</i> − <i>d</i>), &nbsp; <i>d</i> = video delay
-      </div>
-      <p class="cap" style="margin-top:0"><i>c</i> command, <i>H</i> head play model, τ = 130 ms, <i>p</i> measured pose, <i>T</i> = 0.25 s</p>
-      <div class="plot" data-fig="sweep" style="margin-top:8mm"></div>
-      <div class="row" style="margin-top:3mm; gap:5mm">
-        <div style="flex:1">
-          <table>
-            <tr><th>window placed from</th><th>±30°</th><th>±3°</th></tr>
-            <tr><td>v1: measured pose</td><td colspan="2">jitters, 200°/s spikes</td></tr>
-            <tr><td>v2: command, delayed</td><td>2.1°</td><td>1.9°</td></tr>
-            <tr><td><b>ours</b></td><td class="best">0.85°</td><td class="best">0.17°</td></tr>
-          </table>
-          <p class="cap">Placement error. Camera calibration: RMS 2.3 px, FoV 88.9° × 57.5°.</p>
-        </div>
-        <div><div class="plot" data-fig="play"></div><p class="cap">Small commands never arrive.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="panel" style="left:285mm; top:277mm; width:300mm; height:214mm">
-    <h2>5. Who said what: three cues, one score</h2>
-    <div class="pb">
-      <p>Each utterance goes to the person with the clearly best score, otherwise to nobody.</p>
-      <div class="eq">
-        <i>S<sub>p</sub></i> = <i>m<sub>p</sub></i> + <i>v<sub>p</sub></i> + <i>d<sub>p</sub></i>, &nbsp; speaker = arg max <i>S<sub>p</sub></i> &nbsp; if &nbsp; <i>S</i><sub>1st</sub> ≥ 1, &nbsp;<i>S</i><sub>1st</sub> − <i>S</i><sub>2nd</sub> ≥ 1.5
-      </div>
-      <p class="cap" style="margin-top:0"><b>m</b> mouth: lip gap from face landmarks (inner lips apart ÷ face height), only its fast changes: +2 / +1 / −1 · <b>v</b> voice (CAM++ embedding): +1.5 / −1 · <b>d</b> mic direction: −1.5 … +1.5</p>
-      <div class="row" style="margin-top:8mm; gap:8mm">
-        <div><div class="plot" data-fig="eer"></div><p class="cap">Voice model (CAM++), 40 speakers, with room echo. So mouth and mic direction must help.</p></div>
-        <div><div class="plot" data-fig="ablation"></div><p class="cap">Real meeting, 3 people.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="panel" style="left:594mm; top:277mm; width:233mm; height:200mm">
-    <h2>6. Translated both ways</h2>
-    <div class="pb">
-      <p><b>Room → you:</b> Whisper (on the Mac) → DeepL, bubbles in 5 languages.<br><b>You → room:</b> the same, spoken by Reachy.</p>
-      <div class="plot" data-fig="translate" style="margin-top:4mm"></div>
-      <p class="cap"><b>Faster stages:</b> Whisper told the language, voice synthesis in-process instead of <code>say</code>. <b>Early start:</b> work begins after 0.3 s of silence, redone if you go on. Median, whisker p90; 0 / 188 word errors.</p>
-    </div>
-  </section>
-
-  <section class="panel" style="left:285mm; top:500mm; width:300mm; height:82mm">
-    <h2>7. Discussion</h2>
-    <div class="pb disc">
-      <p><b>Head play ±3°:</b> small head moves never reach the robot, so we model it (4).</p>
-      <p><b>Audio vs. video:</b> the robot's audio track held video back 161 ms; we decline it.</p>
-      <p><b>Speaker following:</b> turning to the speaker overshot; off until the user study.</p>
-      <p><b>Limits:</b> loud rooms hide who speaks; video needs good Wi-Fi.</p>
-    </div>
-  </section>
-
-  <section class="panel" style="left:594mm; top:486mm; width:233mm; height:96mm">
-    <h2>8. Conclusion and next steps</h2>
-    <div class="pb row" style="gap:4mm; align-items:center; height:calc(100% - 15mm)">
-      <div style="flex:1">
-        <p style="font-size:19pt">No head-turn lag, and three cues to name the speaker.</p>
-        <p style="font-size:17pt; margin-top:2.5mm; color:var(--soft)"><b style="color:var(--ink)">Next:</b> user study, speaker following as a switch, emoji reactions, nicer voice.</p>
-      </div>
-      <div><div class="qr-todo">user study<br>QR</div><div class="qc">Survey</div></div>
-      <div><img class="qr" src="img/qr-website.svg" alt="QR code to the website"><div class="qc">Website</div></div>
-    </div>
-  </section>
+  <!-- closing band -->
+  <div class="abs foot"></div>
+  <div class="abs learn">
+    <h3>What we learned</h3>
+    <p><b>One app, two robots</b>The headset knows the robot by its video stream; the same code runs a Reachy Mini over USB.</p>
+    <p><b>Strong neck, tight limits</b>The Mac holds the neck to 40° tilt, 90° yaw and 200°/s, whatever a headset asks.</p>
+    <p><b>Speaker following</b>Turning to the speaker by itself overshot. It stays off until the user study.</p>
+    <p><b>Limits</b>Loud rooms hide who speaks. Robot and headset need good Wi-Fi.</p>
+  </div>
+  <div class="abs take">
+    <p class="t">No head-turn lag, depth from two cameras, a name on every sentence.</p>
+    <p class="n"><b>Next:</b> user study, the robot's own microphones and speaker, emoji reactions.</p>
+  </div>
+  <div class="abs qrs">
+    <div class="q"><div class="todo">user study<br>QR</div>Survey</div>
+    <div class="q"><img src="img/qr-website.svg" alt="QR code to the website">Website</div>
+  </div>
 </div>
 
 <script src="figures.js"></script>
 <script>
-// plots: matplotlib SVG at 1.4x its drawn size, so all plot text prints at the same size
-const PT = 0.3528, SCALE = 1.4;
+{
+// plots: matplotlib SVG at 1.4x its drawn size (figures.py SCALE), so all plot text prints at the same size
+const PT = 0.3528, SCALE = 1.4, px = mm => mm * 96 / 25.4;
 for (const el of document.querySelectorAll('.plot')) {
   const f = FIGS[el.dataset.fig];
   if (!f) { el.textContent = 'missing figure ' + el.dataset.fig; continue; }
@@ -219,126 +207,208 @@ for (const el of document.querySelectorAll('.plot')) {
   const w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height'));
   svg.style.width = (w * PT * SCALE) + 'mm'; svg.style.height = (h * PT * SCALE) + 'mm';
   svg.removeAttribute('width'); svg.removeAttribute('height');
-  if (f.fake) { el.classList.add('fake'); el.dataset.by = f.fake; }
+  if (f.fake) { el.classList.add('fake'); el.dataset.by = 'PLACEHOLDER · ' + f.fake; }
 }
-// no plot may cross its panel's inner edge (padding 5.5 mm at the side, 4 mm at the bottom): shrink it to fit
-{
-  const px = mm => mm * 96 / 25.4;
-  for (const el of document.querySelectorAll('.plot')) {
-    const svg = el.querySelector('svg'); if (!svg) continue;
-    const p = el.closest('.panel').getBoundingClientRect(), r = svg.getBoundingClientRect();
-    const k = Math.min(1, (p.right - px(5.5) - r.left) / r.width, (p.bottom - px(4) - r.top) / r.height);
-    if (k < 1) { svg.style.width = (r.width * k) + 'px'; svg.style.height = (r.height * k) + 'px'; }
-  }
+// no plot may cross its box's right edge or its column's bottom: shrink it to fit
+for (const el of document.querySelectorAll('.plot')) {
+  const svg = el.querySelector('svg');
+  const box = el.parentElement.getBoundingClientRect(), c = el.closest('.col').getBoundingClientRect(), r = svg.getBoundingClientRect();
+  const right = Math.min(box.right, c.right - px(6));
+  const k = Math.min(1, (right - r.left) / r.width, (c.bottom - px(3) - r.top) / r.height);
+  if (k < 1) { svg.style.width = (r.width * k) + 'px'; svg.style.height = (r.height * k) + 'px'; }
+}
+// key numbers come from the same data as the plots (figures.py), and are framed like them while that data is fake
+const mark = (el, f, by) => { if (f.fake) { el.classList.add('fake'); el.dataset.by = by; } };
+if (FIGS.sweep && FIGS.sweep.stats) {
+  const k = document.getElementById('key-sweep');
+  for (const s of k.querySelectorAll('[data-k]')) { const v = FIGS.sweep.stats[s.dataset.k]; s.textContent = v == null ? '–' : v.toFixed(2); }
+  mark(k, FIGS.sweep, 'A');
+}
+if (FIGS.ablation && FIGS.ablation.best != null) {
+  const k = document.getElementById('key-abl'); k.querySelector('.v span').textContent = FIGS.ablation.best; mark(k, FIGS.ablation, 'C');
+}
+if (FIGS.latency_networks && !FIGS.latency_networks.fake) {
+  const k = document.getElementById('kpi-lat'); k.classList.remove('fake');
+  k.querySelector('.v').innerHTML = `${FIGS.latency_networks.best} <small>ms</small>`;
+  k.querySelector('.w').textContent = 'camera → headset, median, best network';
 }
 
-const C = { red: '#B7352D', green: '#627313', petrol: '#007894', blue: '#215CAF', bronze: '#8E6713', purple: '#A30774',
-  ink: '#1d1d1b', soft: '#4a4a48', grey: '#6F6F6F', speak: '#3fbf6f', gold: '#e0a526' };
+const C = { c1: '#215CAF', c2: '#215CAF', c3: '#215CAF', c4: '#215CAF', red: '#B7352D', ink: '#17191d', soft: '#54565b', grey: '#7d8087',
+  rule: '#d5d6d9', panel: '#f3f4f6', speak: '#3fbf6f', wall: '#ece8e1', wood: '#b5855a', woodD: '#8f6642', sky: '#bcd3ea' };
 const $ = id => document.getElementById(id);
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const T = (x, y, s, size = 12, w = 400, c = C.ink, a = 'start') => `<text x="${x}" y="${y}" font-size="${size}" font-weight="${w}" fill="${c}" text-anchor="${a}">${s}</text>`;
 
-function reachy(x, y, s, o = {}) {
-  const aL = o.aL ?? -14, aR = o.aR ?? 14, hat = o.hat !== false;
-  const ant = (bx, a) => `<g transform="rotate(${a} ${bx} -106)"><path d="M${bx} -106 l0 -6 l-3 -2 l6 -3 l-6 -3 l6 -3 l-3 -2 L${bx} -150" fill="none" stroke="#5d5d5a" stroke-width="1.8"/><circle cx="${bx}" cy="-150" r="2.6" fill="#5d5d5a"/></g>`;
+// Christmas touches
+{
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let f = ''; for (let i = 0; i < 130; i++) { const x = rnd() * 841, y = rnd() * 94; if (x > 14 && x < 575 && y > 12 && y < 88) { rnd(); rnd(); continue; }   // not between the words
+    f += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(.35 + rnd() * .75).toFixed(2)}" fill="#fff" opacity="${(.18 + rnd() * .3).toFixed(2)}"/>`; }
+  $('snow').innerHTML = f;
+  const cols = ['#d8453a', '#f0b429', '#3f9a52', '#6fb1f0'], n = 26, w = 841 / n; let d = 'M0 .6', bulbs = '';
+  for (let i = 0; i < n; i++) {
+    d += ` Q${(i + .5) * w} 6.4 ${(i + 1) * w} .6`;
+    for (const t of [.22, .5, .78]) bulbs += `<ellipse cx="${((i + t) * w).toFixed(1)}" cy="${(.6 + 11.6 * t * (1 - t) + 1.5).toFixed(2)}" rx=".85" ry="1.25" fill="${cols[(3 * i + Math.round(t * 4)) % 4]}"/>`;
+  }
+  $('lights').innerHTML = `<path d="${d}" fill="none" stroke="#2f4a35" stroke-width=".35"/>${bulbs}`;
+}
+
+// seen from above: your view (wedge) and the video picture (blue arc) on its sphere, before, during and after a head turn
+{
+  const R = 50, rad = a => a * Math.PI / 180, P = (cx, cy, a, r = R) => `${(cx + r * Math.sin(rad(a))).toFixed(1)} ${(cy - r * Math.cos(rad(a))).toFixed(1)}`;
+  const arc = (cx, cy, a0, a1, r = R) => `M${P(cx, cy, a0, r)} A${r} ${r} 0 0 1 ${P(cx, cy, a1, r)}`;
+  const panel = (i, you, robot, t1, t2) => { const cx = 55 + i * 111, cy = 64;
+    return `<path d="${arc(cx, cy, -70, 70)}" fill="none" stroke="#c4c6cb" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <path d="M${cx} ${cy} L${P(cx, cy, you - 27, R + 7)} A${R + 7} ${R + 7} 0 0 1 ${P(cx, cy, you + 27, R + 7)} Z" fill="${C.c1}" opacity=".13"/>
+      <path d="${arc(cx, cy, robot - 24, robot + 24)}" fill="none" stroke="${C.c1}" stroke-width="5.5"/>
+      <g transform="rotate(${you} ${cx} ${cy})"><path d="M${cx - 4} ${cy - 7} L${cx} ${cy - 13} L${cx + 4} ${cy - 7}Z" fill="${C.ink || '#1b1d22'}"/><circle cx="${cx}" cy="${cy}" r="8" fill="${C.ink || '#1b1d22'}"/></g>
+      ${T(cx, 83, t1, 11, 700, undefined, 'middle')}${T(cx, 95, t2, 10, 400, C.soft, 'middle')}`; };
+  $('turn').innerHTML = panel(0, 0, 0, 'At rest', 'picture straight ahead')
+    + panel(1, 32, 6, 'You turn', 'picture stays in the room')
+    + panel(2, 32, 32, 'Moments later', 'the robot has followed');
+}
+
+// Reachy 2, head and upper body: x, y = bottom centre, s = scale (1 = about 160 units tall)
+function reachy2(x, y, s) {
   return `<g transform="translate(${x} ${y}) scale(${s})">
-    <path d="M-31 0 Q-35 -36 -25 -60 L25 -60 Q35 -36 31 0 Z" fill="#fdfdfb" stroke="#c9c7c1" stroke-width="1.6"/>
-    <path d="M-25 -60 L-17 -53 L-8 -61 L0 -53 L8 -61 L17 -53 L25 -60" fill="#ecebe6" stroke="#c9c7c1" stroke-width="1.3"/>
-    <path d="M-8 -60 L-4 -72 M8 -60 L4 -72 M0 -58 L0 -72" stroke="#8d8b86" stroke-width="2.2"/>
-    ${ant(-15, aL)}${ant(15, aR)}
-    <rect x="-31" y="-110" width="62" height="44" rx="20" fill="#fff" stroke="#c9c7c1" stroke-width="1.6"/>
-    <circle cx="-12" cy="-88" r="9.5" fill="#22252b"/><circle cx="12" cy="-88" r="9.5" fill="#22252b"/>
-    <circle cx="-9" cy="-91" r="2.8" fill="#fff"/><circle cx="15" cy="-91" r="2.8" fill="#fff"/>
-    ${hat ? `<path d="M-25 -112 Q-14 -150 18 -146 Q30 -138 24 -110 Z" fill="${C.red}"/><rect x="-29" y="-117" width="58" height="11" rx="5.5" fill="#fff"/><circle cx="25" cy="-146" r="6.5" fill="#fff"/>` : ''}</g>`;
+    <path d="M-46 0 L-42 -34 Q-40 -50 -22 -52 L22 -52 Q40 -50 42 -34 L46 0 Z" fill="#f6f6f3" stroke="#b3b2ac" stroke-width="1.4"/>
+    <path d="M-20 -52 Q0 -40 20 -52" fill="none" stroke="#b3b2ac" stroke-width="1.2"/><circle cx="0" cy="-30" r="5" fill="#dcdbd5"/>
+    <rect x="-9" y="-66" width="18" height="16" rx="3" fill="#3a3d44"/>
+    <path d="M-12 -138 Q-20 -150 -26 -160 M12 -138 Q20 -150 26 -160" fill="none" stroke="#4a4d55" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="-26" cy="-160" r="3" fill="#4a4d55"/><circle cx="26" cy="-160" r="3" fill="#4a4d55"/>
+    <rect x="-38" y="-140" width="76" height="76" rx="30" fill="#fcfcfa" stroke="#b3b2ac" stroke-width="1.4"/>
+    <rect x="-31" y="-122" width="62" height="38" rx="19" fill="#1f2228"/>
+    <circle cx="-15" cy="-103" r="11" fill="#353a44"/><circle cx="15" cy="-103" r="11" fill="#353a44"/>
+    <circle cx="-15" cy="-103" r="6" fill="#0c0e12"/><circle cx="15" cy="-103" r="6" fill="#0c0e12"/>
+    <circle cx="-17.5" cy="-106" r="2" fill="#8fb4ea"/><circle cx="12.5" cy="-106" r="2" fill="#8fb4ea"/></g>`;
 }
 function person(x, y, s, o) {
-  const { skin = '#e9b896', hair = '#4b3426', shirt = C.green, sweater = false, speaking = false, hairStyle = 'short', hat = false } = o;
+  const { skin = '#e9b896', hair = '#4b3426', shirt = '#4d6a8f', speaking = false, hairStyle = 'short' } = o;
   const hairPath = {
     short: `<path d="M-15 -62 Q-15 -80 0 -80 Q16 -80 15 -61 Q8 -72 -15 -62 Z" fill="${hair}"/>`,
     long: `<path d="M-16 -58 Q-18 -81 0 -81 Q18 -81 16 -58 L17 -40 L10 -42 Q12 -62 0 -70 Q-12 -62 -10 -42 L-17 -40 Z" fill="${hair}"/>`,
     bun: `<circle cx="0" cy="-82" r="7" fill="${hair}"/><path d="M-15 -62 Q-15 -80 0 -80 Q16 -80 15 -62 Q4 -70 -15 -62 Z" fill="${hair}"/>`,
   }[hairStyle];
-  const knit = sweater ? `<path d="M-24 -24 l4 -4 l4 4 l4 -4 l4 4 l4 -4 l4 4 l4 -4 l4 4 l4 -4 l4 4 l4 -4 l4 4" fill="none" stroke="#fff" stroke-width="2"/><path d="M0 -38 l2.5 5 l5 .5 l-4 3.5 l1.5 5 l-5 -3 l-5 3 l1.5 -5 l-4 -3.5 l5 -.5 Z" fill="${C.gold}"/>` : '';
-  const mouth = speaking ? `<ellipse cx="0" cy="-54" rx="3.4" ry="2.6" fill="#7a2e2a"/>` : `<path d="M-4 -55 Q0 -52 4 -55" fill="none" stroke="#7a2e2a" stroke-width="1.4"/>`;
-  const santa = hat ? `<path d="M-15 -70 Q-6 -100 16 -94 Q22 -86 15 -70 Z" fill="${C.red}"/><rect x="-17" y="-74" width="34" height="8" rx="4" fill="#fff"/><circle cx="17" cy="-94" r="4.5" fill="#fff"/>` : '';
-  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-27 0 L-27 -24 Q-27 -44 -9 -44 L9 -44 Q27 -44 27 -24 L27 0 Z" fill="${shirt}"/>${knit}
+  const mouth = speaking ? `<ellipse cx="0" cy="-54" rx="3.4" ry="2.6" fill="#7a2e2a"/>` : `<path d="M-4 -55 Q0 -52 4 -55" fill="none" stroke="#7a2e2a" stroke-width="1.4" stroke-linecap="round"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-27 0 L-27 -24 Q-27 -44 -9 -44 L9 -44 Q27 -44 27 -24 L27 0 Z" fill="${shirt}"/>
+    <path d="M-9 -44 L0 -34 L9 -44" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.6"/>
     <rect x="-5" y="-48" width="10" height="7" fill="${skin}"/><circle cx="0" cy="-62" r="16" fill="${skin}"/>${hairPath}
-    <circle cx="-5.5" cy="-62" r="1.8" fill="#2b2b2b"/><circle cx="5.5" cy="-62" r="1.8" fill="#2b2b2b"/>${mouth}${santa}</g>`;
+    <circle cx="-5.5" cy="-62" r="1.8" fill="#2b2b2b"/><circle cx="5.5" cy="-62" r="1.8" fill="#2b2b2b"/>${mouth}</g>`;
 }
-function tree(x, y, s) {
-  const balls = [[-14, -34, C.red], [12, -30, C.gold], [-6, -58, C.gold], [9, -66, C.red], [-2, -88, C.red], [-22, -18, C.blue], [20, -14, C.red]];
-  return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-5" y="-10" width="10" height="12" fill="#6b4a2f"/>
-    <path d="M-34 -8 L0 -52 L34 -8 Z M-28 -36 L0 -80 L28 -36 Z M-20 -64 L0 -106 L20 -64 Z" fill="#2f6b3a"/>
-    ${balls.map(([bx, by, c]) => `<circle cx="${bx}" cy="${by}" r="3.4" fill="${c}"/>`).join('')}
-    <path d="M0 -118 l3 7 l7.5 .6 l-5.8 4.8 l2 7.4 l-6.7 -4.2 l-6.7 4.2 l2 -7.4 l-5.8 -4.8 l7.5 -.6 Z" fill="${C.gold}"/></g>`;
-}
-function garland(x1, x2, y, sag, n, r = 3.2) {
-  const cols = [C.red, C.gold, '#3f9a52', '#4a8fe0']; let d = '', bulbs = ''; const w = (x2 - x1) / n;
-  for (let i = 0; i < n; i++) {
-    const a = x1 + i * w; d += `${i ? '' : `M${a} ${y}`} Q${a + w / 2} ${y + sag * 2} ${a + w} ${y} `;
-    for (const t of [0.3, 0.7]) { const bx = a + t * w, by = y + 4 * sag * t * (1 - t);
-      bulbs += `<ellipse cx="${bx}" cy="${by + r * 1.4}" rx="${r}" ry="${r * 1.3}" fill="${cols[(2 * i + (t > .5 ? 1 : 0)) % 4]}"/>`; }
-  }
-  return `<path d="${d}" fill="none" stroke="#2f5a33" stroke-width="${r * .5}"/>${bulbs}`;
-}
-function snowWindow(x, y, w, h) {
-  let f = ''; for (let i = 0; i < w * h / 160; i++) f += `<circle cx="${x + rnd() * w}" cy="${y + rnd() * h * .8}" r="${.8 + rnd() * 1.4}" fill="#fff"/>`;
-  return `<rect x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${h + 8}" fill="#f7f4ee" stroke="#d6d0c4"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#26406b"/>
-    <path d="M${x} ${y + h * .78} Q${x + w * .3} ${y + h * .62} ${x + w * .6} ${y + h * .76} T${x + w} ${y + h * .7} V${y + h} H${x} Z" fill="#eef3f8"/>${f}
-    <path d="M${x + w / 2} ${y} V${y + h} M${x} ${y + h / 2} H${x + w}" stroke="#f7f4ee" stroke-width="3"/>`;
+const people = (y, s, xs) => person(xs[0], y, s, { shirt: '#c26a4a', hairStyle: 'long', hair: '#7a4a28' })
+  + person(xs[1], y, s, { shirt: '#3f6f7d', speaking: true, skin: '#c98d68', hair: '#2c2220' })
+  + person(xs[2], y, s, { shirt: '#4d6a8f', hairStyle: 'bun', hair: '#2c2220', skin: '#f1c9a8' });
+function windowPane(x, y, w, h) {
+  return `<rect x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${h + 8}" fill="#fbfaf7" stroke="#d2cec5"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C.sky}"/>
+    <path d="M${x} ${y + h * .8} Q${x + w * .3} ${y + h * .55} ${x + w * .55} ${y + h * .72} T${x + w} ${y + h * .6} V${y + h} H${x} Z" fill="#f6f9fc"/>
+    ${[[.12, .2], [.3, .42], [.44, .14], [.62, .34], [.8, .18], [.9, .46], [.22, .62], [.7, .58]].map(([a, b]) => `<circle cx="${x + w * a}" cy="${y + h * b}" r="1.5" fill="#fff"/>`).join('')}
+    <path d="M${x + w / 2} ${y} V${y + h} M${x} ${y + h / 2} H${x + w}" stroke="#fbfaf7" stroke-width="3"/>`;
 }
 function laptop(x, y, s) {
   return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-26 0 L26 0 L22 -4 L-22 -4 Z" fill="#b9bcc2"/><rect x="-21" y="-34" width="42" height="30" rx="2" fill="#2a2f38"/>
     <rect x="-18" y="-31" width="36" height="24" fill="#3a4250"/><circle cx="0" cy="-20" r="6" fill="#fff"/></g>`;
 }
-function headsetIcon(x, y, s) {
-  return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-22" y="-12" width="44" height="24" rx="11" fill="#2a2f38"/><rect x="-18" y="-8" width="36" height="16" rx="8" fill="#4a5568"/>
-    <path d="M-22 -2 Q-34 -2 -34 10 M22 -2 Q34 -2 34 10" fill="none" stroke="#2a2f38" stroke-width="3"/></g>`;
+function headset(x, y, s) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-30 -2 Q-44 -2 -44 12 M30 -2 Q44 -2 44 12" fill="none" stroke="#2a2f38" stroke-width="4" stroke-linecap="round"/>
+    <rect x="-32" y="-16" width="64" height="32" rx="15" fill="#2a2f38"/><rect x="-27" y="-11" width="54" height="22" rx="11" fill="#4a5568"/>
+    <circle cx="-12" cy="0" r="6" fill="#8fb4ea" opacity=".55"/><circle cx="12" cy="0" r="6" fill="#8fb4ea" opacity=".55"/></g>`;
 }
 
-$('garland').innerHTML = garland(-5, 846, 0, 2.2, 24, 1.6);
-
-// teaser: the headset view (mockup)
-{
-  const tile = (y, icon, bg = 'rgba(22,26,34,.86)') => `<rect x="12" y="${y}" width="34" height="34" rx="9" fill="${bg}"/><image href="img/icons/${icon}.png" x="19" y="${y + 7}" width="20" height="20"/>`;
-  const tag = (x, y, n, on) => `<rect x="${x - 23}" y="${y - 11}" width="46" height="20" rx="10" fill="${on ? C.speak : 'rgba(22,26,34,.86)'}"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="${on ? '#0b1220' : '#fff'}">${n}</text>`;
-  $('teaser').innerHTML = `<defs><radialGradient id="vig" cx="50%" cy="48%" r="70%"><stop offset=".6" stop-opacity="0"/><stop offset="1" stop-opacity=".42"/></radialGradient></defs>
-    <rect width="400" height="300" fill="#e8dece"/>${snowWindow(150, 26, 120, 96)}${tree(392, 226, 1.45)}${garland(-10, 410, 12, 8, 6, 3.6)}
-    ${person(92, 246, 1.55, { shirt: C.red, sweater: true, hairStyle: 'long', hair: '#7a4a28' })}
-    ${person(210, 246, 1.55, { shirt: '#2f6b3a', sweater: true, speaking: true, skin: '#c98d68' })}
-    ${person(322, 246, 1.55, { shirt: C.blue, hairStyle: 'bun', hair: '#2c2220', skin: '#f1c9a8', hat: true })}
-    <path d="M-10 236 L410 236 L410 300 L-10 300 Z" fill="#9c6b45"/><rect width="400" height="300" fill="url(#vig)"/>
-    <circle cx="210" cy="150" r="27" fill="none" stroke="${C.speak}" stroke-width="3.5"/>
-    ${tag(92, 104, 'Anna', false)}${tag(210, 104, 'Ben', true)}${tag(322, 104, 'Clara', false)}
-    <path d="M203 88 L210 96 L217 88 Z" fill="rgba(22,26,34,.9)"/><rect x="102" y="34" width="216" height="55" rx="12" fill="rgba(22,26,34,.9)"/>
-    <text x="114" y="55" font-size="14" font-weight="600" fill="#fff">Christmas dinner on Friday?</text><text x="114" y="74" font-size="11" fill="#b9c2d0">Weihnachtsessen am Freitag?</text>
-    ${tile(60, 'mic')}${tile(100, 'hand')}${tile(140, 'translate', 'rgba(33,92,175,.92)')}${tile(180, 'globe')}${tile(220, 'power', 'rgba(205,60,60,.92)')}`;
+// the meeting room, 400 x 272
+function room() {
+  return `<rect width="400" height="272" fill="${C.wall}"/><rect y="196" width="400" height="76" fill="#d8d1c4"/>
+    ${windowPane(34, 34, 104, 84)}
+    <rect x="178" y="34" width="132" height="78" rx="3" fill="#fff" stroke="#cfcbc2" stroke-width="2"/>
+    <path d="M192 52 h52 M192 64 h76 M192 76 h40" stroke="${C.c1}" stroke-width="2.4" stroke-linecap="round"/><path d="M262 92 l10 -14 l10 8 l14 -22" fill="none" stroke="${C.red}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    ${people(196, 1.05, [84, 160, 236])}
+    <path d="M18 194 L382 194 L398 250 L2 250 Z" fill="${C.wood}"/><rect x="2" y="250" width="396" height="10" fill="${C.woodD}"/>
+    ${laptop(62, 236, 1)}<rect x="118" y="218" width="12" height="14" rx="2" fill="#fff"/><rect x="206" y="216" width="12" height="14" rx="2" fill="#fff"/>
+    <ellipse cx="322" cy="243" rx="36" ry="5" fill="rgba(0,0,0,.16)"/>${reachy2(322, 242, .74)}`;
+}
+// what the remote person sees, 400 x 284 (mockup until img/shots/headset-view.png exists)
+function view() {
+  const tile = (y, icon, bg = 'rgba(22,26,34,.86)') => `<rect x="12" y="${y}" width="34" height="34" rx="9" fill="${bg}" stroke="rgba(255,255,255,.25)"/><image href="img/icons/${icon}.png" x="19" y="${y + 7}" width="20" height="20"/>`;
+  const tag = (x, y, n, on) => `<rect x="${x - 25}" y="${y - 12}" width="50" height="22" rx="11" fill="${on ? C.speak : 'rgba(22,26,34,.86)'}"/>${T(x, y + 4, n, 12.5, 600, on ? '#0b1220' : '#fff', 'middle')}`;
+  return `<defs><radialGradient id="vig" cx="50%" cy="48%" r="72%"><stop offset=".62" stop-opacity="0"/><stop offset="1" stop-opacity=".4"/></radialGradient></defs>
+    <rect width="400" height="284" fill="${C.wall}"/>${windowPane(146, 22, 124, 92)}
+    ${people(238, 1.55, [92, 210, 322])}
+    <path d="M-10 228 H410 V284 H-10 Z" fill="${C.wood}"/><rect width="400" height="284" fill="url(#vig)"/>
+    <circle cx="210" cy="142" r="28" fill="none" stroke="${C.speak}" stroke-width="3.5"/>
+    ${tag(92, 96, 'Anna', false)}${tag(210, 96, 'Ben', true)}${tag(322, 96, 'Clara', false)}
+    <path d="M203 78 L210 86 L217 78 Z" fill="rgba(22,26,34,.92)"/><rect x="122" y="22" width="216" height="57" rx="12" fill="rgba(22,26,34,.92)" stroke="rgba(255,255,255,.3)"/>
+    ${T(135, 45, 'Shall we ship on Friday?', 14.5, 600, '#fff')}${T(135, 65, 'Liefern wir am Freitag aus?', 11.5, 400, '#b9c2d0')}
+    <rect x="300" y="126" width="90" height="72" rx="8" fill="rgba(250,250,248,.96)"/>
+    ${T(309, 143, 'Notes', 11, 700)}${T(309, 158, '• Ship on Friday', 8.8, 400, C.soft)}${T(309, 171, '• Ben tests the build', 8.8, 400, C.soft)}${T(309, 184, '• Demo on Monday', 8.8, 400, C.soft)}
+    ${tile(52, 'mic')}${tile(92, 'hand')}${tile(132, 'translate', 'rgba(33,92,175,.92)')}${tile(172, 'globe')}${tile(212, 'power', 'rgba(205,60,60,.92)')}`;
 }
 
-// system diagram
+// the picture: room → Mac → headset (viewBox 1248 x 412, 2 units = 1 mm)
 {
-  const box = (x, y, w, h, fill = '#f4f3ef', stroke = '#bdbbb4') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`;
-  const t = (x, y, s, size = 12.5, w = 400, c = C.ink, a = 'start') => `<text x="${x}" y="${y}" font-size="${size}" font-weight="${w}" fill="${c}" text-anchor="${a}">${s}</text>`;
-  const mod = (x, y, w, col, title, sub) => `<rect x="${x}" y="${y}" width="${w}" height="40" rx="4" fill="#fff" stroke="${col}" stroke-width="1.4"/><rect x="${x}" y="${y}" width="5" height="40" fill="${col}"/>
-    ${t(x + 12, y + 16, title, 12.5, 600)}${t(x + 12, y + 32, sub, 11, 400, C.soft)}`;
-  $('system').innerHTML = `
-    <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${C.grey}"/></marker></defs>
-    ${box(0, 0, 128, 262)}${t(64, 20, 'Reachy Mini', 15, 700, C.ink, 'middle')}${t(64, 36, 'at the table', 11, 400, C.soft, 'middle')}
-    ${reachy(64, 148, .62, { hat: true })}
-    ${t(10, 172, 'camera 1080p, 60 fps', 11.2)}${t(10, 190, '4-mic array + direction', 11.2)}${t(10, 208, 'head: 6 DoF platform', 11.2)}${t(10, 226, '2 antennas', 11.2)}${t(10, 244, 'speaker', 11.2)}
-    ${box(162, 0, 290, 262)}${laptop(190, 30, .7)}${t(212, 20, 'Mac app (Apple silicon)', 15, 700)}${t(212, 36, 'next to the robot, one window', 11, 400, C.soft)}
-    ${mod(172, 50, 270, C.blue, 'Robot daemon', 'WebRTC video, VP8 1080p, 8.5 Mbit/s; head targets')}
-    ${mod(172, 96, 270, C.purple, 'Speech', 'Silero VAD → Whisper large-v3-turbo (MLX)')}
-    ${mod(172, 142, 270, C.green, 'Who said it', 'CAM++ voice · SFace + lip gap · mic DoA → score')}
-    ${mod(172, 188, 132, C.bronze, 'Translation', 'DeepL · macOS voice')}${mod(310, 188, 132, C.petrol, 'Notes', 'Gemini summary')}
-    ${t(172, 248, 'Gateway: pairing code, one token per headset', 11, 400, C.soft)}
-    ${box(486, 0, 114, 262)}${headsetIcon(543, 62, 1)}${t(543, 20, 'Headset app', 15, 700, C.ink, 'middle')}${t(543, 36, 'Galaxy XR · Unity', 11, 400, C.soft, 'middle')}
-    ${t(494, 104, 'video sphere,', 11.2)}${t(494, 120, 'world-locked (4)', 11.2)}${t(494, 144, 'name tags +', 11.2)}${t(494, 160, 'bubbles (5, 6)', 11.2)}
-    ${t(494, 184, 'pinch menu', 11.2)}${t(494, 208, 'hands, nods →', 11.2)}${t(494, 224, 'antennas', 11.2)}
-    <line x1="130" y1="120" x2="160" y2="120" stroke="${C.grey}" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>${t(145, 112, 'USB', 10, 600, C.grey, 'middle')}
-    <line x1="454" y1="80" x2="484" y2="80" stroke="${C.grey}" stroke-width="2" marker-end="url(#ah)"/>${t(469, 72, 'video', 9.5, 600, C.grey, 'middle')}
-    <line x1="454" y1="150" x2="484" y2="150" stroke="${C.grey}" stroke-width="2" marker-end="url(#ah)"/>${t(469, 142, 'captions', 9.5, 600, C.grey, 'middle')}
-    <line x1="484" y1="215" x2="454" y2="215" stroke="${C.grey}" stroke-width="2" marker-end="url(#ah)"/>${t(469, 207, 'pose 72 Hz', 9.5, 600, C.grey, 'middle')}
-    ${t(469, 232, 'voice', 9.5, 600, C.grey, 'middle')}`;
+  const RX = 0, MX = 470, MW = 300, HX = 840, HS = 1.02, Y = 62, PH = 272;
+  const mod = (y, title, sub) => `<rect x="${MX + 12}" y="${y}" width="${MW - 24}" height="53" fill="#fff" stroke="#c4c6cb" stroke-width="1.1"/>
+    ${T(MX + 26, y + 23, title, 14, 700)}${T(MX + 26, y + 41, sub, 11.2, 400, C.soft)}`;
+  const flow = (x, y, back, ...lab) => `<line x1="${back ? x + 62 : x + 8}" y1="${y}" x2="${back ? x + 8 : x + 62}" y2="${y}" stroke="${C.grey}" stroke-width="2.4" marker-end="url(#ag)"/>
+    ${lab.map((l, i) => T(x + 35, y - 9 - (lab.length - 1 - i) * 12.5, l, 10.5, 600, C.soft, 'middle')).join('')}`;
+  const label = (x, s) => T(x, Y - 10, s, 14.5, 700);
+  $('pic').innerHTML = `
+    <defs><marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${C.grey}"/></marker>
+      <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="${C.c1}"/></marker>
+      <clipPath id="cr"><rect x="${RX}" y="${Y}" width="400" height="272" rx="2"/></clipPath><clipPath id="ch"><rect x="${HX}" y="${Y}" width="${400 * HS}" height="${PH}" rx="2"/></clipPath></defs>
+
+    <path d="M103 ${Y + 26} V24 H${HX + 204} V${Y - 8}" fill="none" stroke="${C.c1}" stroke-width="5" stroke-linejoin="round" marker-end="url(#ab)"/>
+    <rect x="398" y="8" width="512" height="32" fill="#fff"/>
+    ${T(654, 29.5, 'stereo video, H.264 over WebRTC: robot → headset, not through the Mac', 14.5, 700, C.c1, 'middle')}
+
+    <image href="img/meeting-room.jpg" x="${RX}" y="${Y}" width="400" height="272" preserveAspectRatio="xMidYMid slice" clip-path="url(#cr)"/>${T(RX + 400, Y - 10, 'In the meeting room', 14.5, 700, undefined, 'end')}
+    <path d="M103 ${Y + 26} V${Y - 2}" stroke="${C.c1}" stroke-width="5"/><circle cx="103" cy="${Y + 28}" r="6" fill="${C.c1}" stroke="#fff" stroke-width="2"/>
+
+    <rect x="${MX}" y="${Y}" width="${MW}" height="272" rx="2" fill="${C.panel}"/>${label(MX, 'On the Mac, next to the robot')}
+    ${mod(Y + 12, 'Robot bridge', 'head targets at 100 Hz, neck limits')}
+    ${mod(Y + 77, 'Speech', 'Mac mic → Silero VAD → Whisper turbo')}
+    ${mod(Y + 142, 'Who said it', 'face tracks + lip gap · voice embedding')}
+    ${mod(Y + 207, 'Translation, notes', 'DeepL, Mac voice · Gemini summary')}
+
+    ${flow(400, Y + 122, false, 'sound', 'faces')}${flow(400, Y + 196, true, 'head')}
+    ${flow(770, Y + 122, false, 'names', 'captions')}${flow(770, Y + 196, true, 'head pose', 'voice')}
+
+    <g id="viewbox"><g clip-path="url(#ch)"><g id="view" transform="translate(${HX} ${Y}) scale(${HS})">${view()}</g></g>
+      <rect id="view-ph" x="${HX - 3}" y="${Y - 3}" width="${400 * HS + 6}" height="${PH + 6}" rx="3" fill="none" stroke="#e8590c" stroke-width="1.6" stroke-dasharray="6 5"/></g>
+    ${label(HX, 'In the headset')}
+
+    ${T(RX, 360, '<tspan font-weight="700">Reachy 2</tspan> (Pollen Robotics), an open-source humanoid. We use', 12.5)}
+    ${T(RX, 377, 'only its head: two cameras 65 mm apart, a 3-axis neck, antennas.', 12.5)}
+    ${T(MX, 360, '<tspan font-weight="700">One Mac</tspan> runs everything but the video.', 12.5)}
+    ${T(MX, 377, 'Headsets join with a pairing code.', 12.5)}
+    ${T(HX, 360, '<tspan font-weight="700">Galaxy XR</tspan>, Unity, 72 fps. Names over heads, the speaker in green,', 12.5)}
+    ${T(HX, 377, 'each sentence in your language. Hands and nods move the antennas.', 12.5)}`;
+  // a real screenshot replaces the mockup when it exists
+  const im = new Image();
+  im.onload = () => {
+    $('view').outerHTML = `<image href="img/shots/headset-view.png" x="${HX}" y="${Y}" width="${400 * HS}" height="${PH}" preserveAspectRatio="xMidYMid slice"/>`;
+    $('view-ph').remove();
+  };
+  im.src = 'img/shots/headset-view.png';
+}
+
+// stereo: two cameras → two video tracks → one picture per eye
+{
+  const frame = (x, y, dx, lab) => `<rect x="${x}" y="${y}" width="92" height="56" rx="4" fill="#fff" stroke="${C.c1}" stroke-width="1.6"/>
+    <circle cx="${x + 32 + dx}" cy="${y + 24}" r="9" fill="#9aa6b8"/><path d="M${x + 16 + dx} ${y + 56} q16 -26 32 0 Z" fill="#9aa6b8"/>
+    <rect x="${x + 64}" y="${y + 12}" width="14" height="44" fill="#cdd5e1"/>${T(x + 104, y + 33, lab, 13, 600, C.soft)}`;
+  $('stereo').innerHTML = `<defs><marker id="as" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${C.c1}"/></marker></defs>
+    <g transform="translate(62 0)">
+      <rect x="-50" y="12" width="100" height="100" rx="40" fill="#fcfcfa" stroke="#b3b2ac" stroke-width="1.4"/>
+      <rect x="-41" y="36" width="82" height="50" rx="25" fill="#1f2228"/>
+      <circle cx="-20" cy="61" r="14" fill="#353a44"/><circle cx="20" cy="61" r="14" fill="#353a44"/>
+      <circle cx="-20" cy="61" r="7" fill="#0c0e12"/><circle cx="20" cy="61" r="7" fill="#0c0e12"/>
+      <path d="M-20 126 H20 M-20 121 V131 M20 121 V131" stroke="${C.soft}" stroke-width="1.4"/>${T(0, 146, '65 mm apart', 13, 600, C.soft, 'middle')}
+    </g>
+    <path d="M84 50 Q130 22 178 34" fill="none" stroke="${C.c1}" stroke-width="2.6" marker-end="url(#as)"/>
+    <path d="M84 72 Q130 112 178 108" fill="none" stroke="${C.c1}" stroke-width="2.6" marker-end="url(#as)"/>
+    ${frame(186, 6, 0, 'left camera')}${frame(186, 80, -9, 'right camera')}
+    <path d="M374 34 Q420 36 446 58" fill="none" stroke="${C.c1}" stroke-width="2.6" marker-end="url(#as)"/>
+    <path d="M374 108 Q420 106 446 84" fill="none" stroke="${C.c1}" stroke-width="2.6" marker-end="url(#as)"/>
+    ${headset(494, 68, 1.2)}${T(494, 116, 'one picture', 13, 600, C.soft, 'middle')}${T(494, 132, 'per eye', 13, 600, C.soft, 'middle')}`;
+}
 }
 </script>
 </body>

@@ -4,21 +4,24 @@ const C = { red: '#B7352D', green: '#627313', petrol: '#007894', blue: '#215CAF'
   ink: '#1d1d1b', soft: '#4a4a48', grey: '#6F6F6F', speak: '#3fbf6f', gold: '#e0a526' };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-// Reachy Mini: x, y = bottom centre; s = scale (1 = 150 units tall with antennas)
+// Reachy 2, head and upper body: x, y = bottom centre; s = scale (1 = about 160 units tall with antennas).
+// o.aL, o.aR tilt the antennas (degrees); o.hat = false leaves the Santa hat off.
 function reachy(x, y, s, o = {}) {
   const aL = o.aL ?? -14, aR = o.aR ?? 14, hat = o.hat !== false;
-  const ant = (bx, a) => `<g transform="rotate(${a} ${bx} -106)"><path d="M${bx} -106 l0 -6 l-3 -2 l6 -3 l-6 -3 l6 -3 l-3 -2 L${bx} -150" fill="none" stroke="#5d5d5a" stroke-width="1.8" stroke-linejoin="round"/><circle cx="${bx}" cy="-150" r="2.6" fill="#5d5d5a"/></g>`;
+  const ant = (bx, a) => `<g transform="rotate(${a} ${bx} -136)"><path d="M${bx} -136 Q${bx * 1.3} -150 ${bx * 1.7} -162" fill="none" stroke="#4a4d55" stroke-width="2.2" stroke-linecap="round"/><circle cx="${bx * 1.7}" cy="-162" r="3" fill="#4a4d55"/></g>`;
   return `<g transform="translate(${x} ${y}) scale(${s})">
-    <ellipse cx="0" cy="1" rx="34" ry="4" fill="rgba(0,0,0,.12)"/>
-    <path d="M-31 0 Q-35 -36 -25 -60 L25 -60 Q35 -36 31 0 Z" fill="#fdfdfb" stroke="#c9c7c1" stroke-width="1.6"/>
-    <path d="M-25 -60 L-17 -53 L-8 -61 L0 -53 L8 -61 L17 -53 L25 -60" fill="#ecebe6" stroke="#c9c7c1" stroke-width="1.3" stroke-linejoin="round"/>
-    <path d="M-8 -60 L-4 -72 M8 -60 L4 -72 M0 -58 L0 -72" stroke="#8d8b86" stroke-width="2.2"/>
-    ${ant(-15, aL)}${ant(15, aR)}
-    <rect x="-31" y="-110" width="62" height="44" rx="20" fill="#fff" stroke="#c9c7c1" stroke-width="1.6"/>
-    <circle cx="-12" cy="-88" r="9.5" fill="#22252b"/><circle cx="12" cy="-88" r="9.5" fill="#22252b"/>
-    <circle cx="-9" cy="-91" r="2.8" fill="#fff"/><circle cx="15" cy="-91" r="2.8" fill="#fff"/>
-    ${hat ? `<path d="M-25 -112 Q-14 -150 18 -146 Q30 -138 24 -110 Z" fill="${C.red}"/><path d="M-6 -134 Q8 -150 22 -144" fill="none" stroke="#9b2b25" stroke-width="1.2"/>
-      <rect x="-29" y="-117" width="58" height="11" rx="5.5" fill="#fff" stroke="#e6e3dc"/><circle cx="25" cy="-146" r="6.5" fill="#fff" stroke="#e6e3dc"/>` : ''}</g>`;
+    <ellipse cx="0" cy="1" rx="48" ry="4" fill="rgba(0,0,0,.12)"/>
+    <path d="M-46 0 L-42 -34 Q-40 -50 -22 -52 L22 -52 Q40 -50 42 -34 L46 0 Z" fill="#f4f4f1" stroke="#b9b8b2" stroke-width="1.4"/>
+    <path d="M-20 -52 Q0 -40 20 -52" fill="none" stroke="#b9b8b2" stroke-width="1.2"/><circle cx="0" cy="-30" r="5" fill="#dcdbd5"/>
+    <rect x="-9" y="-66" width="18" height="16" rx="3" fill="#3a3d44"/>
+    ${hat ? '' : `${ant(-12, aL)}${ant(12, aR)}`}
+    <rect x="-38" y="-140" width="76" height="76" rx="30" fill="#fbfbf9" stroke="#b9b8b2" stroke-width="1.4"/>
+    <rect x="-31" y="-122" width="62" height="38" rx="19" fill="#1f2228"/>
+    <circle cx="-15" cy="-103" r="11" fill="#353a44"/><circle cx="15" cy="-103" r="11" fill="#353a44"/>
+    <circle cx="-15" cy="-103" r="6" fill="#0c0e12"/><circle cx="15" cy="-103" r="6" fill="#0c0e12"/>
+    <circle cx="-17.5" cy="-106" r="2" fill="#8fb4ea"/><circle cx="12.5" cy="-106" r="2" fill="#8fb4ea"/>
+    ${hat ? `${ant(-12, aL)}${ant(12, aR)}<path d="M-30 -136 Q-16 -178 22 -172 Q34 -162 28 -134 Z" fill="${C.red}"/><path d="M-6 -158 Q8 -176 26 -170" fill="none" stroke="#9b2b25" stroke-width="1.2"/>
+      <rect x="-34" y="-142" width="68" height="12" rx="6" fill="#fff" stroke="#e6e3dc"/><circle cx="29" cy="-172" r="7" fill="#fff" stroke="#e6e3dc"/>` : ''}</g>`;
 }
 
 function person(x, y, s, o) {

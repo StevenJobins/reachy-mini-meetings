@@ -3,6 +3,35 @@
 Three measurements replace the orange placeholder plots (D is skipped for now). Each one writes a file into `presentation/poster/data/`;
 then `figures.py` + `build.sh` redraw the poster and the orange frame goes away by itself.
 
+## Status, 10 Dec: the poster is now about the Reachy 2
+
+The Mini's head motors are broken, so the poster (`poster-a1.pdf`) shows the Reachy 2 and **all three measurements
+are still open**; nothing was recorded on the Mini either. Everything in an orange dashed frame on the poster is fake.
+
+| # | On the poster | What to measure on the Reachy 2 | Ready? |
+|---|---|---|---|
+| A | column 2: the big error number (now a fake 0.20°) and the sweep plot | head sweep ±30° | script ready; needs the `reachy-r2` branch running |
+| B | column 1: "— ms" and the latency plot | camera → headset delay on 3 networks | script ready; needs the `reachy-r2` branch running |
+| C | column 3: the big % (now a fake 87 %) and the stacked bars | who said what with voice, mouth, voice + mouth | **not yet:** `record_meeting.py` cannot read the Reachy 2's camera |
+| – | column 1/hero: the view in the headset (now a drawing) | a screenshot, see *Real app pictures* | needs the `reachy-r2` branch running |
+
+Not to be redone: translation times (column 4) and the voice mix-up plot (column 3) are real and do not involve the robot.
+
+Before A and B (all on branch `reachy-r2`, which has never been compiled in Unity or run on the robot):
+
+1. Build the headset app from `reachy-r2` and install it.
+2. Start with `./start_meeting.sh --r2 <robot address>` and check that video and head following work.
+3. Somebody keeps a hand at the robot's emergency stop while the head turns.
+4. For B the video goes robot → headset directly: robot, laptop **and** headset must be on the measured network
+   (*phone hotspot* means the robot joins the hotspot too). `flash_clock.py` runs with
+   `~/.venvs/reachy-backend/bin/python robot/scripts/flash_clock.py`, its screen in front of the robot's **left** head camera.
+
+For C the poster no longer shows the microphone direction (the Reachy 2 has no microphone array): only the rows
+*voice*, *mouth* and *voice + mouth* of `ablation.csv` are drawn. The people sit or stand 1–1.5 m in front of the
+robot; no table is needed.
+
+The commands below are unchanged.
+
 ```bash
 cd ~/Documents/Coding/reachy-mini-meetings
 python3 presentation/poster/measure.py status        # headset on adb? which plots are still fake?

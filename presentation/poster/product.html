@@ -82,10 +82,10 @@ b { font-weight: 600; }
   <img class="abs eth" src="img/eth-logo.svg" alt="ETH Zürich">
   <img class="abs cvg" src="img/cvg-logo.svg" alt="Computer Vision and Geometry Lab">
 
-  <h1 class="abs ask">What if you could sit at the table <span>from anywhere?</span></h1>
+  <h1 class="abs ask">What if you could be in the room <span>from anywhere?</span></h1>
   <div class="abs brand">
     <div class="name">Reachy Meetings</div>
-    <div class="tag">A small robot takes your seat in the meeting room.<br>You put on a headset, and you are there.</div>
+    <div class="tag">A robot stands in for you in the meeting room.<br>You put on a headset, and you are there.</div>
   </div>
 
   <div class="abs feats">
@@ -113,7 +113,7 @@ b { font-weight: 600; }
   <div class="abs how">
     <h2>Ready in ten minutes</h2>
     <div class="steps">
-      <div class="step"><span class="n">1</span><svg id="s1" viewBox="0 0 160 84"></svg><h3>Reachy at the table</h3><p>Plug the robot into the Mac.</p></div>
+      <div class="step"><span class="n">1</span><svg id="s1" viewBox="0 0 160 84"></svg><h3>Reachy in the room</h3><p>Robot and Mac on the same network.</p></div>
       <div class="step"><span class="n">2</span><svg id="s2" viewBox="0 0 160 84"></svg><h3>Open the Mac app</h3><p>It translates, writes the notes, shows a code.</p></div>
       <div class="step"><span class="n">3</span><svg id="s3" viewBox="0 0 160 84"></svg><h3>Put on the headset</h3><p>Type the code once. From anywhere.</p></div>
     </div>
@@ -142,7 +142,7 @@ const $ = id => document.getElementById(id);
 $('garland').innerHTML = garland(-5, 846, 0, 3, 22, 2.2);
 $('hero').innerHTML = headsetView();
 $('pip').innerHTML = roomView();
-$('s1').innerHTML = `<path d="M10 74 L150 74 L156 84 L4 84 Z" fill="#9c6b45"/>${reachy(80, 76, .44)}
+$('s1').innerHTML = `<path d="M10 74 L150 74 L156 84 L4 84 Z" fill="#9c6b45"/>${reachy(80, 76, .4)}
   <path d="M104 62 q14 0 22 8" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="3 3"/>`;
 $('s2').innerHTML = `${laptop(80, 78, 2)}<rect x="104" y="18" width="34" height="14" rx="3" fill="${C.blue}"/><text x="121" y="28" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">493 201</text>`;
 $('s3').innerHTML = `${headsetIcon(80, 44, 2)}<path d="M20 18 q8 -8 16 0 M124 18 q8 -8 16 0" fill="none" stroke="${C.speak}" stroke-width="2.5" stroke-linecap="round"/>`;
