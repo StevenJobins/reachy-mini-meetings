@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import socket
 import struct
 import subprocess
 import tempfile
@@ -126,6 +127,37 @@ class LiveVoice:
                 time.sleep(1.0)
 
 
+class UdpVoice:
+    """Both voices for a speaker that is not on this computer: 16 kHz, 16 bit, mono in UDP packets of 40 ms to a
+    port on 127.0.0.1 (`captions.py --voice-out udp:<port>`). robot/scripts/r2_speaker.py listens there and passes
+    them on to the Reachy 2, which plays them."""
+
+    RATE = 16000
+    BLOCK = 640
+
+    def __init__(self, port: int) -> None:
+        from scipy.signal import resample_poly   # here, not at the first sentence: loading it takes over a second
+
+        self.resample = resample_poly
+        self.to = ("127.0.0.1", port)
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+    def push(self, frame: bytes) -> None:
+        self.sock.sendto(frame, self.to)
+
+    def play(self, audio: np.ndarray, sr: int) -> None:
+        """A sentence, sent at the pace it is spoken; returns when the last of it is out."""
+        if sr != self.RATE:
+            from math import gcd
+
+            audio = self.resample(audio, self.RATE // gcd(self.RATE, sr), sr // gcd(self.RATE, sr))
+        pcm = (np.clip(audio, -1, 1) * 32767).astype("<i2")
+        start = time.monotonic()
+        for i in range(0, len(pcm), self.BLOCK):
+            self.sock.sendto(pcm[i:i + self.BLOCK].tobytes(), self.to)
+            time.sleep(max(0.0, start + (i + self.BLOCK) / self.RATE - time.monotonic()))
+
+
 def read_aiff(data: bytes) -> tuple[np.ndarray, int]:
     """16-bit PCM AIFF / AIFF-C (what NSSpeechSynthesizer writes) -> (float32 mono-or-first-channel, rate)."""
     if data[:4] != b"FORM" or data[8:12] not in (b"AIFF", b"AIFC"):
@@ -190,6 +222,7 @@ class VoiceOut:
 
     def __init__(self, device: str = "Reachy", overrides: str = "") -> None:
         self.device_name = device
+        self.udp = UdpVoice(int(device[4:])) if device.startswith("udp:") else None
         self.voices = installed_voices()
         self.overrides = dict(kv.split("=", 1) for kv in overrides.split(",") if "=" in kv)
         self.lock = asyncio.Lock()   # one sentence at a time
@@ -242,6 +275,11 @@ class VoiceOut:
     async def play(self, audio: np.ndarray, sr: int, on_start=None) -> float:
         """Plays on the robot speaker, one sound at a time; on_start(duration) right before playback."""
         async with self.lock:
+            if self.udp:
+                if on_start:
+                    on_start(len(audio) / sr)
+                await asyncio.to_thread(self.udp.play, audio, sr)
+                return len(audio) / sr
             dev = find_output_device(self.device_name)   # looked up each time (after a re-init the index can change)
             if dev is None:
                 log.warning("No output device matching %r, using the default speaker", self.device_name)

@@ -30,3 +30,30 @@ def test_udp_source_blocks():
     blocks = asyncio.run(one_round())
     assert [len(b) for b in blocks] == [640, 640, 640]
     assert np.array_equal(np.concatenate(blocks), sound[:1920])
+
+
+def test_voice_over_udp():
+    """--voice-out udp:<port>: a sentence leaves as 16 kHz 16 bit mono in 40 ms packets, at the pace it is spoken;
+    a frame of the live voice goes through unchanged."""
+    import time
+
+    from reachy_meetings_backend.voice import UdpVoice
+
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as got:
+        got.bind(("127.0.0.1", 0))
+        got.settimeout(1.0)
+        voice = UdpVoice(got.getsockname()[1])
+        tone = (0.5 * np.sin(2 * np.pi * 440 * np.arange(11025) / 22050)).astype(np.float32)   # 0.5 s at 22050 Hz
+        start = time.monotonic()
+        voice.play(tone, 22050)
+        took = time.monotonic() - start
+        packets = [got.recv(65536) for _ in range(13)]
+        voice.push(b"\x01\x02" * 640)
+        frame = got.recv(65536)
+    assert 0.45 < took < 0.7
+    assert [len(p) for p in packets] == [1280] * 12 + [640]
+    heard = np.frombuffer(b"".join(packets), "<i2") / 32767
+    assert len(heard) == 8000 and 0.45 < np.abs(heard[800:7200]).max() < 0.55
+    spectrum = np.abs(np.fft.rfft(heard))
+    assert abs(np.argmax(spectrum) * 16000 / len(heard) - 440) < 3
+    assert frame == b"\x01\x02" * 640

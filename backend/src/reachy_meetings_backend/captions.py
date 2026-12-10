@@ -460,6 +460,12 @@ class Pipeline:
             from .voice import LiveVoice
 
             self.live_voice = LiveVoice(args.voice_out)
+        if self.live_voice and args.voice_out.startswith("udp:"):
+            from .voice import UdpVoice
+
+            self.live_voice = UdpVoice(int(args.voice_out[4:]))
+        # through the Reachy 2's speaker and back through its microphones a sound is 0.4 s late (2026-12-10)
+        self.echo_late = 0.4 if args.voice_out.startswith("udp:") else 0.0
         if args.voice_out != "none":
             from .voice import VoiceOut
 
@@ -977,7 +983,7 @@ class Pipeline:
                 lag_logged = time.time()
                 log.warning("Audio processing %.1f s behind", chunks.qsize() * len(chunk) / 16000)
             # Reachy is talking (the remote user's words, synthesized or their own voice): no room speech
-            reachy_talks = time.time() < max(self.speaking_until, self.me_until)
+            reachy_talks = time.time() < max(self.speaking_until, self.me_until) + self.echo_late
             if reachy_talks:
                 segs = self.segmenter.push(np.zeros_like(chunk))
             else:
@@ -1065,7 +1071,9 @@ def cli() -> None:
                     help="leave the robot's mic array as it is (default: stronger noise suppression, "
                          "restored on exit)")
     ap.add_argument("--voice-out", default="Reachy",
-                    help="speaker for the remote user's translated voice (device name substring); 'none' = off")
+                    help="speaker for the remote user's translated voice (device name substring); 'none' = off; "
+                         "udp:<port>: as 16 kHz mono to that port on 127.0.0.1 instead (Reachy 2: "
+                         "robot/scripts/r2_speaker.py passes it on to the robot's speaker)")
     ap.add_argument("--voice-live", action="store_true",
                     help="also play the remote user's own voice on --voice-out as it comes in from the headset "
                          "(Reachy 2: the headset cannot send it to the robot's speaker itself)")
