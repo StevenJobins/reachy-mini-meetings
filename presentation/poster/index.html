@@ -38,14 +38,14 @@ p { margin: 0; }
 .logos img { filter: brightness(0) invert(1); display: block; }
 
 /* the picture row */
-.why { left: 20mm; top: 105mm; width: 166mm; height: 193mm; display: flex; flex-direction: column; }
-.why .big { text-wrap: balance; font-size: 42pt; line-height: 1.05; font-weight: 700; letter-spacing: -.5pt; }
-.why .lead { font-size: 23pt; line-height: 1.26; margin-top: 5mm; }
+.why { left: 20mm; top: 105mm; width: 244mm; height: 193mm; display: flex; flex-direction: column; }
+.why .big { text-wrap: balance; font-size: 46pt; line-height: 1.05; font-weight: 700; letter-spacing: -.5pt; }
+.why .lead { font-size: 25pt; line-height: 1.27; margin-top: 5mm; }
 .why .turn { margin-top: auto; border-top: .4mm solid var(--rule); padding-top: 3.5mm; }
 .why .turn .t { font-size: 19pt; font-weight: 700; margin-bottom: 2mm; }
 .why .turn svg { width: 100%; display: block; }
 .why .turn .c { font-size: 15.5pt; line-height: 1.25; color: var(--soft); margin-top: 2mm; }
-.pic { left: 197mm; top: 105mm; width: 624mm; }
+.pic { left: 274.5mm; top: 110mm; width: 546.5mm; }
 
 /* result columns */
 .col { position: absolute; top: 307mm; width: 191.25mm; height: 218mm; background: var(--panel); padding: 0 6mm; }
@@ -99,7 +99,7 @@ p { margin: 0; }
   <svg class="abs" id="lights" viewBox="0 0 841 10" style="left:0; top:93.6mm; width:841mm; height:10mm"></svg>
   <div class="abs title">
     <h1>Reachy Meetings</h1>
-    <p class="sub">Telepresence through a robot in the room: stereo video that keeps up with your head, translated captions that name the speaker</p>
+    <p class="sub">Telepresence through a robot in the room: video that keeps up with your head, translated captions that name the speaker</p>
     <p class="auth"><b>Dominic Ill · Kevin Stöckli · Simon Thut</b> &nbsp; supervised by Zuria Bauer and René Zurbrügg<br>Computer Vision and Geometry Lab, ETH Zürich · Mixed Reality, HS 2026</p>
   </div>
   <div class="abs logos">
@@ -117,20 +117,20 @@ p { margin: 0; }
     <div class="turn">
       <p class="t">What happens when you turn your head</p>
       <svg id="turn" viewBox="0 0 332 98"></svg>
-      <p class="c">The picture is drawn where the robot's cameras pointed, so the room stands still while the robot catches up.</p>
+      <p class="c">The picture is drawn where the robot's camera pointed, so the room stands still until the robot has followed.</p>
     </div>
   </div>
-  <svg class="abs pic" id="pic" viewBox="0 0 1248 386"></svg>
+  <svg class="abs pic" id="pic" viewBox="0 0 1093 340"></svg>
 
   <!-- the four results -->
   <section class="col" style="left:20mm">
-    <h2>1 &nbsp;Stereo video, directly from the robot</h2>
+    <h2>1 &nbsp;Video through the laptop</h2>
     <div class="key2">
-      <div><div class="v">2 × 720<small>p</small></div><div class="w">960 × 720 at 60 fps, one camera per eye</div></div>
+      <div><div class="v">1440 × 1080</div><div class="w">one head camera, H.264</div></div>
       <div class="fake" data-by="B" id="kpi-lat"><div class="v">— <small>ms</small></div><div class="w">camera → headset, median</div></div>
     </div>
-    <svg id="stereo" viewBox="0 0 548 152" style="width:100%; margin-top:5mm"></svg>
-    <p class="cap">The robot encodes both cameras itself; the laptop is not on the way. The video sphere is centred on each eye, so far things look far and near things get depth.</p>
+    <svg id="stereo" viewBox="0 0 548 132" style="width:100%; margin-top:5mm"></svg>
+    <p class="cap">The robot's own Wi-Fi stream never sends a lost packet again: with 6 % lost, the headset got no picture at all. So the laptop takes the robot's H.264 over the cable and passes it on unchanged over WebRTC, which resends what is lost.</p>
     <p class="fig-t" style="margin-top:4.5mm">Latency on three networks</p>
     <div class="plot" data-fig="latency_networks"></div>
   </section>
@@ -142,9 +142,10 @@ p { margin: 0; }
       <div class="w">median error of where a frame is drawn, ±30° head sweep<br><i>placed from the newest pose received: <span data-k="v1">–</span>°</i></div>
     </div>
     <p class="how">Each frame is drawn where the robot looked <i>when it took it</i>, on a sphere 3 m away. Turning your head never waits for the robot.</p>
-    <div class="eq">ŷ(<i>t</i>) = <i>H</i>[<i>c</i>](<i>t</i> − τ) + <i>e</i>(<i>t</i>), &nbsp; <i>ė</i> = ( <i>p</i> − <i>H</i>[<i>c</i>] − <i>e</i> )(<i>t</i> − τ) / <i>T</i>
-      <small><i>c</i> command · <i>H</i> head model · τ head delay · <i>p</i> measured pose · <i>T</i> = 0.25 s · frame drawn at ŷ(<i>t</i> − video delay)</small></div>
-    <div class="plot" data-fig="sweep" style="margin-top:6mm"></div>
+    <div class="eq">ŷ(<i>t</i>) = <i>H</i>[<i>c</i>](<i>t</i> − τ) + <i>e</i>(<i>t</i>)
+      <small><i>c</i> head command · <i>H</i> head model · τ head delay · <i>e</i> slow correction towards the measured pose</small></div>
+    <div class="plot" data-fig="sweep" style="margin-top:4mm"></div>
+    <p class="cap"><b>Top:</b> the robot's head swings ±30° (black). Red is where the video would be drawn from the newest pose that has arrived; it trails the head. Blue is where we draw it. <b>Bottom:</b> how far each is from the head's true direction.</p>
   </section>
 
   <section class="col" style="left:426.5mm">
@@ -173,7 +174,7 @@ p { margin: 0; }
     <p class="cap"><b>Faster stages:</b> Whisper is told the language, the voice runs in-process. <b>Early start:</b> work begins after 0.3 s of silence and is redone if you go on. Median, whisker p90; 0 of 188 words wrong.</p>
   </section>
 
-  <div class="abs note">Orange dashed = placeholder (fake data or mockup), replaced by our measurements before printing.</div>
+  <div class="abs note">Orange dashed = placeholder (fake data), replaced by our measurements before printing.</div>
 
   <!-- closing band -->
   <div class="abs foot"></div>
@@ -185,8 +186,8 @@ p { margin: 0; }
     <p><b>Limits</b>Loud rooms hide who speaks. Robot and headset need good Wi-Fi.</p>
   </div>
   <div class="abs take">
-    <p class="t">No head-turn lag, depth from two cameras, a name on every sentence.</p>
-    <p class="n"><b>Next:</b> user study, the robot's own microphones and speaker, emoji reactions.</p>
+    <p class="t">No head-turn lag, a name on every sentence, your words in their language.</p>
+    <p class="n"><b>Next:</b> user study, stereo video, the robot's own microphones and speaker, emoji reactions.</p>
   </div>
   <div class="abs qrs">
     <div class="q"><div class="todo">user study<br>QR</div>Survey</div>
@@ -343,71 +344,58 @@ function view() {
 
 // the picture: room → Mac → headset (viewBox 1248 x 412, 2 units = 1 mm)
 {
-  const RX = 0, MX = 470, MW = 300, HX = 840, HS = 1.02, Y = 62, PH = 272;
-  const mod = (y, title, sub) => `<rect x="${MX + 12}" y="${y}" width="${MW - 24}" height="53" fill="#fff" stroke="#c4c6cb" stroke-width="1.1"/>
-    ${T(MX + 26, y + 23, title, 14, 700)}${T(MX + 26, y + 41, sub, 11.2, 400, C.soft)}`;
+  const RX = 0, PW = 320, MX = 390, MW = 300, HX = 760, HW = 333, Y = 36, PH = 240;
+  const mod = (y, title, sub, blue) => `<rect x="${MX + 12}" y="${y}" width="${MW - 24}" height="38" fill="#fff" stroke="${blue ? C.c1 : '#c4c6cb'}" stroke-width="${blue ? 1.8 : 1.1}"/>
+    ${T(MX + 24, y + 24, title, 13.5, 700)}${T(MX + MW - 24, y + 24, sub, 10.6, 400, C.soft, 'end')}`;
+  const vid = (x, y, a, b) => `<line x1="${x + 6}" y1="${y}" x2="${x + 60}" y2="${y}" stroke="${C.c1}" stroke-width="5" marker-end="url(#ab)"/>
+    ${T(x + 35, y - 29, a, 11.5, 700, C.c1, 'middle')}${T(x + 35, y - 16.5, b, 10.5, 600, C.c1, 'middle')}`;
   const flow = (x, y, back, ...lab) => `<line x1="${back ? x + 62 : x + 8}" y1="${y}" x2="${back ? x + 8 : x + 62}" y2="${y}" stroke="${C.grey}" stroke-width="2.4" marker-end="url(#ag)"/>
     ${lab.map((l, i) => T(x + 35, y - 9 - (lab.length - 1 - i) * 12.5, l, 10.5, 600, C.soft, 'middle')).join('')}`;
   const label = (x, s) => T(x, Y - 10, s, 14.5, 700);
   $('pic').innerHTML = `
     <defs><marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${C.grey}"/></marker>
       <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="${C.c1}"/></marker>
-      <clipPath id="cr"><rect x="${RX}" y="${Y}" width="400" height="272" rx="2"/></clipPath><clipPath id="ch"><rect x="${HX}" y="${Y}" width="${400 * HS}" height="${PH}" rx="2"/></clipPath></defs>
+      <clipPath id="cr"><rect x="${RX}" y="${Y}" width="${PW}" height="${PH}" rx="2"/></clipPath><clipPath id="ch"><rect x="${HX}" y="${Y}" width="${HW}" height="${PH}" rx="2"/></clipPath></defs>
 
-    <path d="M103 ${Y + 26} V24 H${HX + 204} V${Y - 8}" fill="none" stroke="${C.c1}" stroke-width="5" stroke-linejoin="round" marker-end="url(#ab)"/>
-    <rect x="398" y="8" width="512" height="32" fill="#fff"/>
-    ${T(654, 29.5, 'stereo video, H.264 over WebRTC: robot → headset, not through the Mac', 14.5, 700, C.c1, 'middle')}
+    <image href="img/meeting-room.jpg" x="${RX}" y="${Y}" width="${PW}" height="${PH}" preserveAspectRatio="xMidYMid slice" clip-path="url(#cr)"/>
+    ${label(RX, 'In the meeting room')}
+    <rect x="${MX}" y="${Y}" width="${MW}" height="${PH}" rx="2" fill="${C.panel}"/>${label(MX, 'On the Mac, next to the robot')}
+    ${mod(Y + 9, 'Video relay', 'H.264 passed on, lost packets resent', true)}
+    ${mod(Y + 55, 'Robot bridge', 'head targets at 100 Hz, neck limits')}
+    ${mod(Y + 101, 'Speech', 'Silero VAD → Whisper turbo')}
+    ${mod(Y + 147, 'Who said it', 'face tracks, lip gap, voice')}
+    ${mod(Y + 193, 'Translation, notes', 'DeepL, Mac voice, Gemini')}
 
-    <image href="img/meeting-room.jpg" x="${RX}" y="${Y}" width="400" height="272" preserveAspectRatio="xMidYMid slice" clip-path="url(#cr)"/>${T(RX + 400, Y - 10, 'In the meeting room', 14.5, 700, undefined, 'end')}
-    <path d="M103 ${Y + 26} V${Y - 2}" stroke="${C.c1}" stroke-width="5"/><circle cx="103" cy="${Y + 28}" r="6" fill="${C.c1}" stroke="#fff" stroke-width="2"/>
+    ${vid(320, Y + 52, 'video', 'cable')}${flow(320, Y + 124, false, 'sound', 'faces')}${flow(320, Y + 186, true, 'head')}
+    ${vid(690, Y + 52, 'video', 'Wi-Fi')}${flow(690, Y + 124, false, 'names', 'captions')}${flow(690, Y + 186, true, 'head pose', 'voice')}
 
-    <rect x="${MX}" y="${Y}" width="${MW}" height="272" rx="2" fill="${C.panel}"/>${label(MX, 'On the Mac, next to the robot')}
-    ${mod(Y + 12, 'Robot bridge', 'head targets at 100 Hz, neck limits')}
-    ${mod(Y + 77, 'Speech', 'Mac mic → Silero VAD → Whisper turbo')}
-    ${mod(Y + 142, 'Who said it', 'face tracks + lip gap · voice embedding')}
-    ${mod(Y + 207, 'Translation, notes', 'DeepL, Mac voice · Gemini summary')}
-
-    ${flow(400, Y + 122, false, 'sound', 'faces')}${flow(400, Y + 196, true, 'head')}
-    ${flow(770, Y + 122, false, 'names', 'captions')}${flow(770, Y + 196, true, 'head pose', 'voice')}
-
-    <g id="viewbox"><g clip-path="url(#ch)"><g id="view" transform="translate(${HX} ${Y}) scale(${HS})">${view()}</g></g>
-      <rect id="view-ph" x="${HX - 3}" y="${Y - 3}" width="${400 * HS + 6}" height="${PH + 6}" rx="3" fill="none" stroke="#e8590c" stroke-width="1.6" stroke-dasharray="6 5"/></g>
+    <image href="img/shots/headset-view.jpg" x="${HX}" y="${Y}" width="${HW}" height="${PH}" preserveAspectRatio="xMidYMid slice" clip-path="url(#ch)"/>
     ${label(HX, 'In the headset')}
 
-    ${T(RX, 360, '<tspan font-weight="700">Reachy 2</tspan> (Pollen Robotics), an open-source humanoid. We use', 12.5)}
-    ${T(RX, 377, 'only its head: two cameras 65 mm apart, a 3-axis neck, antennas.', 12.5)}
-    ${T(MX, 360, '<tspan font-weight="700">One Mac</tspan> runs everything but the video.', 12.5)}
-    ${T(MX, 377, 'Headsets join with a pairing code.', 12.5)}
-    ${T(HX, 360, '<tspan font-weight="700">Galaxy XR</tspan>, Unity, 72 fps. Names over heads, the speaker in green,', 12.5)}
-    ${T(HX, 377, 'each sentence in your language. Hands and nods move the antennas.', 12.5)}`;
-  // a real screenshot replaces the mockup when it exists
-  const im = new Image();
-  im.onload = () => {
-    $('view').outerHTML = `<image href="img/shots/headset-view.png" x="${HX}" y="${Y}" width="${400 * HS}" height="${PH}" preserveAspectRatio="xMidYMid slice"/>`;
-    $('view-ph').remove();
-  };
-  im.src = 'img/shots/headset-view.png';
+    ${T(RX, Y + PH + 24, '<tspan font-weight="700">Reachy 2</tspan> (Pollen Robotics), an open-source humanoid.', 12.5)}
+    ${T(RX, Y + PH + 41, 'We use only its head: a camera, a 3-axis neck, antennas.', 12.5)}
+    ${T(MX, Y + PH + 24, '<tspan font-weight="700">One Mac</tspan> passes the video on and runs everything else.', 12.5)}
+    ${T(MX, Y + PH + 41, 'Headsets join with a pairing code.', 12.5)}
+    ${T(HX, Y + PH + 24, '<tspan font-weight="700">Galaxy XR</tspan>, Unity, 72 fps: a label on the speaker,', 12.5)}
+    ${T(HX, Y + PH + 41, 'live meeting notes and the controls.', 12.5)}`;
 }
 
-// stereo: two cameras → two video tracks → one picture per eye
+// the video's way: robot head → cable → laptop → Wi-Fi → headset
 {
-  const frame = (x, y, dx, lab) => `<rect x="${x}" y="${y}" width="92" height="56" rx="4" fill="#fff" stroke="${C.c1}" stroke-width="1.6"/>
-    <circle cx="${x + 32 + dx}" cy="${y + 24}" r="9" fill="#9aa6b8"/><path d="M${x + 16 + dx} ${y + 56} q16 -26 32 0 Z" fill="#9aa6b8"/>
-    <rect x="${x + 64}" y="${y + 12}" width="14" height="44" fill="#cdd5e1"/>${T(x + 104, y + 33, lab, 13, 600, C.soft)}`;
-  $('stereo').innerHTML = `<defs><marker id="as" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${C.c1}"/></marker></defs>
-    <g transform="translate(62 0)">
+  const arrow = (x1, x2, y, a, b, dash) => `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${C.c1}" stroke-width="3.2" ${dash ? 'stroke-dasharray="9 6"' : ''} marker-end="url(#as)"/>
+    ${T((x1 + x2) / 2, y - 12, a, 14, 700, C.c1, 'middle')}${T((x1 + x2) / 2, y + 22, b, 12, 500, C.soft, 'middle')}`;
+  $('stereo').innerHTML = `<defs><marker id="as" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${C.c1}"/></marker></defs>
+    <g transform="translate(56 -4) scale(.9)">
       <rect x="-50" y="12" width="100" height="100" rx="40" fill="#fcfcfa" stroke="#b3b2ac" stroke-width="1.4"/>
       <rect x="-41" y="36" width="82" height="50" rx="25" fill="#1f2228"/>
       <circle cx="-20" cy="61" r="14" fill="#353a44"/><circle cx="20" cy="61" r="14" fill="#353a44"/>
-      <circle cx="-20" cy="61" r="7" fill="#0c0e12"/><circle cx="20" cy="61" r="7" fill="#0c0e12"/>
-      <path d="M-20 126 H20 M-20 121 V131 M20 121 V131" stroke="${C.soft}" stroke-width="1.4"/>${T(0, 146, '65 mm apart', 13, 600, C.soft, 'middle')}
+      <circle cx="-20" cy="61" r="7" fill="${C.c1}"/><circle cx="20" cy="61" r="7" fill="#0c0e12"/>
     </g>
-    <path d="M84 50 Q130 22 178 34" fill="none" stroke="${C.c1}" stroke-width="2.6" marker-end="url(#as)"/>
-    <path d="M84 72 Q130 112 178 108" fill="none" stroke="${C.c1}" stroke-width="2.6" marker-end="url(#as)"/>
-    ${frame(186, 6, 0, 'left camera')}${frame(186, 80, -9, 'right camera')}
-    <path d="M374 34 Q420 36 446 58" fill="none" stroke="${C.c1}" stroke-width="2.6" marker-end="url(#as)"/>
-    <path d="M374 108 Q420 106 446 84" fill="none" stroke="${C.c1}" stroke-width="2.6" marker-end="url(#as)"/>
-    ${headset(494, 68, 1.2)}${T(494, 116, 'one picture', 13, 600, C.soft, 'middle')}${T(494, 132, 'per eye', 13, 600, C.soft, 'middle')}`;
+    ${T(62, 124, 'Reachy 2, one camera', 12.5, 600, C.soft, 'middle')}
+    ${arrow(118, 222, 52, 'cable', 'nothing lost')}
+    ${laptop(274, 76, 1.9)}${T(274, 124, 'laptop: relay', 12.5, 600, C.soft, 'middle')}
+    ${arrow(326, 440, 52, 'Wi-Fi', 'lost packets resent', true)}
+    ${headset(494, 54, 1.2)}${T(494, 124, 'both eyes', 12.5, 600, C.soft, 'middle')}`;
 }
 }
 </script>

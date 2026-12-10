@@ -5,15 +5,14 @@ then `figures.py` + `build.sh` redraw the poster and the orange frame goes away 
 
 ## Status, 10 Dec: the poster is now about the Reachy 2
 
-The Mini's head motors are broken, so the poster (`poster-a1.pdf`) shows the Reachy 2 and **all three measurements
-are still open**; nothing was recorded on the Mini either. Everything in an orange dashed frame on the poster is fake.
+The Mini's head motors are broken, so the poster (`poster-a1.pdf`) shows the Reachy 2. **A is done** (Dominic, 10 Dec,
+data in `data/sweep*.csv`: 1.12° median against 2.49°); **B and C are still open**. Everything in an orange dashed frame on the poster is fake.
 
 | # | On the poster | What to measure on the Reachy 2 | Ready? |
 |---|---|---|---|
-| A | column 2: the big error number (now a fake 0.20°) and the sweep plot | head sweep ±30° | script ready; needs the `reachy-r2` branch running |
-| B | column 1: "— ms" and the latency plot | camera → headset delay on 3 networks | script ready; needs the `reachy-r2` branch running |
+| A | column 2: the big error number and the sweep plot | head sweep ±30° | **done** |
+| B | column 1: "— ms" and the latency plot | camera → headset delay on 3 networks | open; see `reachy-r2`'s MEASUREMENTS.md for how the video now runs (through the laptop, one eye) |
 | C | column 3: the big % (now a fake 87 %) and the stacked bars | who said what with voice, mouth, voice + mouth | **not yet:** `record_meeting.py` cannot read the Reachy 2's camera |
-| – | column 1/hero: the view in the headset (now a drawing) | a screenshot, see *Real app pictures* | needs the `reachy-r2` branch running |
 
 Not to be redone: translation times (column 4) and the voice mix-up plot (column 3) are real and do not involve the robot.
 

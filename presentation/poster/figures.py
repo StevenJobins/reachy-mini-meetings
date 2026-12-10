@@ -137,21 +137,27 @@ def sweep():
         idx = np.searchsorted(arr, t + t0 - delay) - 1
         naive = np.where(idx >= 0, pyaw[np.clip(idx, 0, None)], np.nan)
         cmd_only = None
-    fig, (a1, a2) = figure(178, 116, 2, 1, sharex=True, gridspec_kw={"height_ratios": [2.3, 1], "hspace": .12})
-    win = (t > 8) & (t < 12)
-    a1.plot(t[win], ref[win], color=INK, lw=2.2, label="robot head (its own timestamp)")
-    a1.plot(t[win], naive[win], color=RED, lw=1, drawstyle="steps-post", label="v1: newest pose received")
+    fig, (a1, a2) = figure(178, 106, 2, 1, sharex=True, gridspec_kw={"height_ratios": [1.7, 1], "hspace": .1})
+    win = (t > 6) & (t < 14)
+    e_naive, e_ours = np.abs(naive - ref), np.abs(shown - ref)
+    a1.plot(t[win], ref[win], color=INK, lw=2.6, label="robot head, measured", solid_capstyle="round")
+    a1.plot(t[win], naive[win], color=RED, lw=1.2, label="newest pose received")
     if cmd_only is not None:
-        a1.plot(t[win], cmd_only[win], color=GREY, lw=1.1, ls="--", label="v2: command, delayed")
-    a1.plot(t[win], shown[win], color=PETROL, lw=1.8, label="ours: command + model + correction")
-    a1.set_ylabel("yaw [°]")
-    a1.legend(loc="lower left", ncol=2, bbox_to_anchor=(0, 1.0), fontsize=8.8)
-    a2.plot(t[win], np.abs(naive - ref)[win], color=RED, lw=.9)
-    if cmd_only is not None:
-        a2.plot(t[win], np.abs(cmd_only - ref)[win], color=GREY, lw=1, ls="--")
-    a2.plot(t[win], np.abs(shown - ref)[win], color=PETROL, lw=1.4)
+        a1.plot(t[win], cmd_only[win], color=GREY, lw=1.1, ls="--", label="command, delayed")
+    a1.plot(t[win], shown[win], color=PETROL, lw=2, label="ours")
+    a1.set_ylabel("yaw [°]"); a1.set_yticks([-30, -15, 0, 15, 30]); a1.margins(x=0)
+    a1.legend(loc="lower left", ncol=3, bbox_to_anchor=(-.02, 1.0), fontsize=8.6, handlelength=1.3, columnspacing=1.0, handletextpad=.45)
+    fig.subplots_adjust(left=.075, right=.999, top=.9, bottom=.09)
+    a2.fill_between(t[win], e_naive[win], color=RED, alpha=.16, lw=0)
+    a2.plot(t[win], e_naive[win], color=RED, lw=1.1)
+    a2.fill_between(t[win], e_ours[win], color=PETROL, alpha=.3, lw=0)
+    a2.plot(t[win], e_ours[win], color=PETROL, lw=1.6)
+    a2.set_ylim(0, None); a2.margins(x=0)
+    top = a2.get_ylim()[1]
+    a2.text(.995, .93, f"median {np.nanmedian(e_naive):.1f}°", transform=a2.transAxes, ha="right", va="top", color=RED, fontsize=10.5, fontweight="bold")
+    a2.text(.995, .74, f"ours {np.nanmedian(e_ours):.1f}°", transform=a2.transAxes, ha="right", va="top", color=PETROL, fontsize=10.5, fontweight="bold")
     a2.set_ylabel("error [°]")
-    a2.set_xlabel("time [s]   (±30° sweep, 4 s period)")
+    a2.set_xlabel("time [s]   (two ±30° swings, 4 s each)")
     save("sweep", fig, "head sweep on the Reachy 2 (A)" if fake else None)
     med = lambda e: None if e is None else float(np.nanmedian(np.abs(e - ref)))   # the table under the plot
     FIGS["sweep"]["stats"] = {"v1": med(naive), "v2": med(cmd_only), "ours": med(shown)}
