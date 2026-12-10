@@ -161,6 +161,54 @@ public class PoseTests
         Assert.That(a.Yaw, Is.EqualTo(Cmd(2.3 - lag) + offset).Within(1.0));
     }
 
+    [Test]
+    public void LagEstimatorFindsTheRobotsDelay()
+    {
+        // The model knows the command; the robot does it 230 ms later, 2 degrees off (play), poses at 60 a second
+        // that arrive in bursts (here: only their times matter), stair-stepped every 20 ms
+        const double lag = 0.23;
+        double Cmd(double t) => 25 * Math.Sin(t * 2.0) + 5 * Math.Sin(t * 5.3);
+        var modelled = new PoseHistory();
+        var measured = new PoseHistory();
+        var est = new LagEstimator(0.13);
+        double tm = 0;
+        for (double t = 0; t < 12; t += 1.0 / 72)
+        {
+            modelled.Add(t, new RobotAngles(0, 0.2 * Cmd(t), Cmd(t)));
+            for (; tm <= t; tm += 1.0 / 60)
+            {
+                double ts = Math.Floor((tm - lag) / 0.02) * 0.02;
+                measured.Add(tm, new RobotAngles(0, 0.2 * Cmd(ts), Cmd(ts) + 2));
+            }
+            if (t > 3 && Math.Abs(t - Math.Round(t)) < 0.5 / 72) est.Update(t, measured, modelled);
+        }
+        Assert.That(est.LastBestS, Is.EqualTo(lag + 0.01).Within(0.015));   // + half the stair step
+        Assert.That(est.LagS, Is.EqualTo(lag + 0.01).Within(0.02));
+    }
+
+    [Test]
+    public void LagEstimatorWaitsWhileTheHeadIsStill()
+    {
+        var modelled = new PoseHistory();
+        var measured = new PoseHistory();
+        var est = new LagEstimator(0.13);
+        for (double t = 0; t < 3; t += 1.0 / 72)
+        {
+            modelled.Add(t, new RobotAngles(0, 0, 10 + 0.5 * Math.Sin(t)));
+            measured.Add(t, new RobotAngles(0, 0, 10));
+        }
+        Assert.That(est.Update(3, measured, modelled), Is.False);
+        Assert.That(est.LagS, Is.EqualTo(0.13));
+    }
+
+    [Test]
+    public void TargetsCarryTheirTimeOnlyWhenAsked()
+    {
+        var t = new HeadTarget { Yaw = 10 };
+        Assert.That(t.ToDaemonJson(), Does.Not.Contain("\"t\""));
+        Assert.That(t.ToDaemonJson(1234.56789), Does.EndWith(",\"t\":1234.5679}"));
+    }
+
     static byte[] Pcm(int samples, short value)
     {
         var b = new byte[samples * 2];

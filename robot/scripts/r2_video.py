@@ -13,9 +13,13 @@ blocky picture (seen in the headset, 2026-12-09).
 The robot's stream is taken in on the laptop's address towards --host only (only_from): give the robot's address
 on the cable, or it comes over the Wi-Fi after all.
 
-The robot's time stamps are not passed on. Its clocks put the left picture about 0.7 s after the right one
-(2026-12-09); webrtcsink waits for a picture's time and drops what is late, so with the robot's times one eye got
-one picture a second. Each decoded picture is stamped again with the moment it is handed over.
+Timing (--pace, the default): the robot's pictures reach the laptop in bursts, and stamped with the moment they
+arrived they left in bursts too: the headset then shows two pictures in one of its frames and none in the next,
+and its jitter buffer grows (56-88 ms, 2026-12-10). Each picture now keeps the spacing the robot's receiver gives
+it (its RTP time, picture by picture) and is stamped that plus a small delay, as long as the bursts of the last
+seconds need (Pacer): the pictures leave evenly, a fixed time after they were taken. Each eye is paced on its own,
+because the robot's clocks put the left picture about 0.7 s after the right one (2026-12-09). --no-pace: stamped
+with the moment they arrive, as before.
 
 Run it with the Python of the Reachy Mini Control app, which ships GStreamer with webrtcsrc and webrtcsink:
 
@@ -92,7 +96,48 @@ def only_from(webrtcbin, address: str) -> bool:
     return bool(ok)
 
 
-def out_line(port: int, kbit: int, encode: bool, mono: bool) -> str:
+class Pacer:
+    """Picture times (the receiver's, nanoseconds of the pipeline's running time) -> times to go out at: the same
+    spacing, `delay` later. delay = how late the latest pictures of the last `window` seconds came against their
+    time (98th percentile, + 3 ms), between 0 and `most`; it changes by at most 5 % of the time passing, so the
+    spacing stays even while it adapts. A picture whose time jumps by more than a second (the robot restarted its
+    stream) starts afresh."""
+
+    SLEW = 0.05
+
+    def __init__(self, most_ms: float = 120, window_s: float = 5.0) -> None:
+        self.most = int(most_ms * 1e6)
+        self.window = int(window_s * 1e9)
+        self.late: list[tuple[int, int]] = []       # (now, now - pts)
+        self.delay = None
+        self.wanted = 0
+        self.planned = self.last_now = 0
+        self.last_out = -1
+
+    def out(self, pts: int, now: int) -> int:
+        lateness = now - pts
+        if self.late and abs(lateness - self.late[-1][1]) > 1_000_000_000:
+            self.late.clear()
+            self.delay = None
+        self.late.append((now, lateness))
+        while self.late[0][0] < now - self.window:
+            self.late.pop(0)
+        if self.delay is None or now - self.planned > 500_000_000:
+            self.planned = now
+            ranked = sorted(x for _, x in self.late)
+            self.wanted = max(0, min(self.most, ranked[int(0.98 * (len(ranked) - 1))] + 3_000_000))
+        if self.delay is None:
+            self.delay = self.wanted
+        else:
+            step = int(self.SLEW * max(0, now - self.last_now))
+            self.delay += max(-step, min(step, self.wanted - self.delay))
+        self.last_now = now
+        out = max(pts + self.delay, self.last_out + 1_000_000)   # never earlier than the one before
+        self.last_out = out
+        return out
+
+
+def out_line(port: int, kbit: int, encode: bool, mono: bool, pace: bool = True) -> str:
     # the pictures leave through an appsink and come back in through an appsrc that stamps them with "now" (see
     # main): webrtcsink never sees the robot's times
     if encode:
@@ -106,7 +151,7 @@ def out_line(port: int, kbit: int, encode: bool, mono: bool) -> str:
         eye = ("queue name=in{i} ! rtph264depay ! h264parse config-interval=-1 "
                "! video/x-h264,stream-format=byte-stream,alignment=au "
                "! appsink name=got{i} sync=false emit-signals=true max-buffers=120 "
-               "appsrc name=give{i} is-live=true do-timestamp=true format=time ! ws.video_{i} ")
+               "appsrc name=give{i} is-live=true do-timestamp=" + ("false" if pace else "true") + " format=time ! ws.video_{i} ")
         how = "congestion-control=disabled "
     return (f"webrtcsink name=ws run-signalling-server=true signalling-server-host=127.0.0.1 "
             f"signalling-server-port={port} video-caps=video/x-h264 " + how + eye.format(i=0) + ("" if mono else eye.format(i=1)))
@@ -120,6 +165,9 @@ def main() -> None:
     ap.add_argument("--buffer-ms", type=int, default=20, help="how long to wait for late packets from the robot")
     ap.add_argument("--encode", action="store_true", help="decode and encode again here instead of passing the robot's H.264 on")
     ap.add_argument("--mono", action="store_true", help="pass on the left camera only: the headset then shows it to both eyes")
+    ap.add_argument("--pace", action=argparse.BooleanOptionalAction, default=True,
+                    help="send the pictures evenly, a little after the robot took them (default); --no-pace: as they come")
+    ap.add_argument("--pace-most-ms", type=int, default=120, help="with --pace: at most this much delay for it")
     ap.add_argument("--kbit", type=int, default=3500, help="with --encode: most kbit/s for one picture; starts at half")
     ap.add_argument("--producer", default="", help="the robot stream's id, if it is known (else it is looked up)")
     args = ap.parse_args()
@@ -135,7 +183,8 @@ def main() -> None:
         feature = Gst.Registry.get().lookup_feature(name)
         if feature:
             feature.set_rank(Gst.Rank.NONE)
-    pipeline = Gst.parse_launch(out_line(args.port, args.kbit, args.encode, args.mono))
+    pace = args.pace and not args.encode
+    pipeline = Gst.parse_launch(out_line(args.port, args.kbit, args.encode, args.mono, pace))
     ws = pipeline.get_by_name("ws")
     ws.set_property("meta", Gst.Structure.new_from_string(f"meta,name={NAME}"))
     src = Gst.ElementFactory.make("webrtcsrc", "robot")
@@ -180,8 +229,11 @@ def main() -> None:
     ws.connect("consumer-added", lambda _ws, peer, _bin: log.info("headset %s takes the pictures", peer[:8]))
     ws.connect("consumer-removed", lambda _ws, peer, _bin: log.info("headset %s left", peer[:8]))
 
-    decoded, keys, said = [0, 0], [0, 0], [""]
+    decoded, keys, said, decoded_any = [0, 0], [0, 0], [""], [False]
     eyes = (0,) if args.mono else (0, 1)
+
+    pacers = [Pacer(args.pace_most_ms), Pacer(args.pace_most_ms)]
+    unpaced = [0, 0]
 
     def pass_on(i):
         give, caps = pipeline.get_by_name(f"give{i}"), [None]
@@ -193,7 +245,19 @@ def main() -> None:
                 give.set_property("caps", caps[0])
             buf = sample.get_buffer()        # the copy shares the picture and leaves the times behind
             keep = Gst.BufferCopyFlags.MEMORY | Gst.BufferCopyFlags.META | Gst.BufferCopyFlags.FLAGS
-            give.emit("push-buffer", buf.copy_region(keep, 0, buf.get_size()))
+            out = buf.copy_region(keep, 0, buf.get_size())
+            if pace:
+                clock = pipeline.get_clock()
+                now = clock.get_time() - pipeline.get_base_time() if clock else Gst.CLOCK_TIME_NONE
+                segment = sample.get_segment()
+                pts = segment.to_running_time(Gst.Format.TIME, buf.pts) if buf.pts != Gst.CLOCK_TIME_NONE else Gst.CLOCK_TIME_NONE
+                if now == Gst.CLOCK_TIME_NONE or pts in (Gst.CLOCK_TIME_NONE, -1):
+                    unpaced[i] += 1
+                    out.pts = now if now != Gst.CLOCK_TIME_NONE else Gst.CLOCK_TIME_NONE
+                else:
+                    out.pts = pacers[i].out(pts, now)
+                out.dts = Gst.CLOCK_TIME_NONE
+            give.emit("push-buffer", out)
             decoded[i] += 1
             keys[i] += not buf.has_flags(Gst.BufferFlags.DELTA_UNIT)
             return Gst.FlowReturn.OK
@@ -201,6 +265,7 @@ def main() -> None:
 
     def report():
         left, right = decoded[0] / 5, decoded[1] / 5
+        decoded_any[0] = left + right > 0
         no_key = not args.encode and min(keys[i] for i in eyes) == 0 and left + right > 0     # the headset starts and recovers on these
         decoded[0] = decoded[1] = keys[0] = keys[1] = 0
         line = ("no pictures from the robot" if left + right == 0 else f"from the robot: left {left:.0f} pictures a second" if args.mono
@@ -214,6 +279,11 @@ def main() -> None:
             line += f", receiver holds streams back by {shifted} ms"
         if max(waiting) > 5 or max(held) > 100:
             line += f", waiting to go out: {waiting} pictures; held before: {held} ms"
+        if pace and decoded_any[0]:
+            line += ", paced " + " / ".join(f"{round(pacers[i].delay / 5e6) * 5}" for i in eyes if pacers[i].delay is not None) + " ms later"
+            if any(unpaced[i] for i in eyes):
+                line += f", {sum(unpaced)} without a time (sent as they came)"
+            unpaced[0] = unpaced[1] = 0
         if line != said[0]:
             (log.warning if min(left, left if args.mono else right) < 20 or no_key else log.info)(line)
         said[0] = line

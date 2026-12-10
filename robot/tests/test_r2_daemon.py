@@ -186,3 +186,78 @@ def test_the_web_side_answers_like_the_daemon():
             await ws.close(); await state.close()
 
     asyncio.run(scenario())
+
+
+# ---------------------------------------------------------------- targets with the headset's time
+def turn_in_bursts(timed: bool, gap: float = 0.2, speed: float = 10.0, seconds: float = 8.0):
+    """A steady turn sent at 72 a second that the Wi-Fi hands over every `gap` seconds only: the head's path at the
+    end, as steps relative to an even turn."""
+    head, robot, clock = make(max_speed=400, smooth=0.06, smooth_timed=0.02)
+    head.motors(True)
+    run(head, clock, 0.1)
+    told, queue, n = [], [], 0
+    for k in range(round(seconds * 100)):
+        while n < int(k * 0.01 * 72) + 1:                       # the headset sends every 1/72 s, on its own clock
+            queue.append((5000.0 + n / 72, speed * n / 72))
+            n += 1
+        if k % round(gap * 100) == 0:
+            for sent, yaw in queue:
+                head.set_target(0, 0, yaw, sent=sent if timed else None)
+            queue.clear()
+        clock.t += 0.01
+        head.step(0.01)
+        told.append(head.told[2])
+    late = told[len(told) * 5 // 8:]                              # once the delay has settled
+    return [(b - a) / (speed * 0.01) for a, b in zip(late, late[1:])], head
+
+
+def test_playout_evens_out_targets_that_arrive_in_bursts():
+    steps, head = turn_in_bursts(timed=True)
+    assert 0.9 < min(steps) and max(steps) < 1.1                  # within 10 % of an even turn
+    assert 0.15 < head.playout.delay < 0.22                       # as long as the gaps need
+
+
+def test_without_the_time_the_same_bursts_shake_the_head():
+    steps, _ = turn_in_bursts(timed=False)                        # the way before: stops and jumps
+    assert min(steps) < 0.5 and max(steps) > 1.4
+
+
+def test_playout_bridges_a_gap_then_holds():
+    p = r2.Playout(most=0.05, least=0.05, extrapolate=0.1)
+    for i in range(10):                                    # 10 deg/s, then nothing more
+        p.push(i * 0.1, 1000 + i * 0.1, (0, 0, i * 1.0))
+    last = 1000 + 0.9
+    assert p.at(last + 0.05)[2] == pytest.approx(9.0)                  # its own time
+    assert p.at(last + 0.06)[2] == pytest.approx(9.1, abs=0.01)        # bridged on at the last speed ...
+    assert p.at(last + 1.00)[2] == pytest.approx(10.0, abs=0.01)       # ... slowing down: at most speed x 0.1 on
+
+
+def test_playout_forgets_a_clock_that_jumped():
+    p = r2.Playout(most=0.05, least=0.05)
+    p.push(10.0, 1000.0, (0, 0, 5.0))
+    p.push(10.1, 1000.1, (0, 0, 6.0))
+    p.push(3.0, 1000.2, (0, 0, -20.0))                     # another headset, another clock
+    assert p.at(1000.4) == (0, 0, -20.0)
+
+
+def test_targets_without_time_are_followed_as_they_arrive():
+    head, robot, clock = make(max_speed=1000)
+    head.motors(True)
+    run(head, clock, 0.1)
+    head.set_target(0, 0, 3)
+    run(head, clock, 0.05)
+    assert head.told[2] == pytest.approx(3)
+
+
+def test_the_web_side_passes_the_time_on():
+    head, robot, clock = make()
+
+    async def go():
+        from aiohttp.test_utils import TestClient, TestServer
+        async with TestClient(TestServer(r2.make_app(head))) as client:
+            ws = await client.ws_connect("/api/move/ws/set_target")
+            await ws.send_str(json.dumps({"target_head_pose": {"roll": 0, "pitch": 0, "yaw": 0.1}, "t": 12.5}))
+            await ws.close()
+            await asyncio.sleep(0.05)
+    asyncio.run(go())
+    assert head.timed and head.playout.samples[-1][0] == 12.5

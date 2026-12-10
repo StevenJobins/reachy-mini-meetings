@@ -267,6 +267,7 @@ public class RobotVideo : MonoBehaviour
         if (robotKnown && reachy2 == Reachy2) return;
         robotKnown = true;
         Reachy2 = reachy2;
+        DaemonClient.SendTimes = reachy2;
         if (!captureGiven) captureS = (reachy2 ? CaptureReachy2Ms : CaptureDefaultMs) / 1000;
         Debug.Log($"[video] robot: {(reachy2 ? "Reachy 2" : "Reachy Mini")}, capture {captureS * 1000:0} ms");
         if (reachy2)

@@ -35,6 +35,17 @@ public class PoseHistory
         return n < 5 ? double.PositiveInfinity : Math.Max(hiY - loY, hiP - loP);
     }
 
+    public double FirstTime => samples.Count > 0 ? samples[0].t : double.PositiveInfinity;
+
+    /// <summary>The samples from `from` to `to`, oldest first.</summary>
+    public List<(double t, RobotAngles a)> Between(double from, double to)
+    {
+        var list = new List<(double, RobotAngles)>();
+        foreach (var s in samples)
+            if (s.t >= from && s.t <= to) list.Add(s);
+        return list;
+    }
+
     public bool TryAt(double t, out RobotAngles result)
     {
         result = default;
@@ -140,13 +151,14 @@ public class PoseBlend
 {
     const double TauS = 0.25;
 
-    readonly double lagS;
+    double lagS;
     bool started;
     double lastT, roll, pitch, yaw;   // measured − delayed model, degrees
 
     public PoseBlend(double lagS) { this.lagS = lagS; }
 
-    public double LagS => lagS;
+    /// <summary>How long the robot takes to do what it is told; LagEstimator may set it while it runs.</summary>
+    public double LagS { get => lagS; set => lagS = value; }
 
     public void Reset() => started = false;
 
@@ -197,5 +209,63 @@ public class FollowGuard
         if (ok == Following) since = nowS;
         else if (nowS - since > (ok ? HoldOnS : HoldOffS)) { Following = ok; since = nowS; }
         return Following;
+    }
+}
+
+/// <summary>
+/// How long the robot head takes to do what it was told, learnt from its own poses while it follows. The Reachy 2's
+/// delay was never measured well (130 ms is the Mini's), and it changes with r2_daemon.py's smoothing and its playout,
+/// which follows the Wi-Fi. A wrong delay is what shakes the picture: the correction in PoseBlend then has to make up
+/// speed x error on every turn, and it only sees the measured poses in Wi-Fi bursts.
+/// Every Update: the delay that lines the modelled path up best with the measured poses of the last seconds (least
+/// spread of the difference, so a constant offset such as the play does not count), if the head moved enough.
+/// </summary>
+public class LagEstimator
+{
+    const double WindowS = 1.5;      // measured poses used
+    const double NewestS = 0.25;     // the newest are left out: the ones before them may still be on their way
+    const double MinSpanDeg = 4;     // a still head says nothing about the delay
+    const double StepS = 0.005;
+    const double Rate = 0.3;         // of the way to the new best guess, per update
+
+    readonly double minS, maxS;
+
+    public LagEstimator(double startS, double minS = 0.04, double maxS = 0.5)
+    {
+        LagS = startS;
+        this.minS = minS;
+        this.maxS = maxS;
+    }
+
+    public double LagS { get; private set; }
+    /// <summary>The best delay of the last update that had enough motion (NaN before), and its spread in degrees.</summary>
+    public double LastBestS { get; private set; } = double.NaN;
+    public double LastSpreadDeg { get; private set; } = double.NaN;
+
+    public bool Update(double nowS, PoseHistory measured, PoseHistory modelled)
+    {
+        double to = nowS - NewestS, from = to - WindowS;
+        var points = measured.Between(from, to);
+        if (points.Count < 20 || modelled.SpanDeg(from - maxS, to) < MinSpanDeg) return false;
+        double best = double.NaN, bestErr = double.PositiveInfinity;
+        for (double lag = minS; lag <= maxS + 1e-9; lag += StepS)
+        {
+            if (from - lag < modelled.FirstTime) break;      // older than the model remembers
+            double sy = 0, sy2 = 0, sp = 0, sp2 = 0;
+            foreach (var (t, m) in points)
+            {
+                modelled.TryAt(t - lag, out var c);
+                double dy = m.Yaw - c.Yaw, dp = m.Pitch - c.Pitch;
+                sy += dy; sy2 += dy * dy; sp += dp; sp2 += dp * dp;
+            }
+            int n = points.Count;
+            double err = (sy2 - sy * sy / n + sp2 - sp * sp / n) / n;
+            if (err < bestErr) { bestErr = err; best = lag; }
+        }
+        if (double.IsNaN(best)) return false;
+        LastBestS = best;
+        LastSpreadDeg = Math.Sqrt(Math.Max(0, bestErr));
+        LagS += Rate * (best - LagS);
+        return true;
     }
 }

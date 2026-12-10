@@ -30,6 +30,11 @@ public class VideoWindow : MonoBehaviour
     readonly FollowGuard guard = new FollowGuard();
     readonly PoseClock clock = new PoseClock();
     PoseBlend blend = new PoseBlend(RobotLagDefaultMs / 1000);
+    // Reachy 2: its delay is learnt from its poses while it follows (LagEstimator), unless -e lagms gives one
+    readonly LagEstimator lagLearnt = new LagEstimator(RobotLagDefaultMs / 1000);
+    bool lagGiven;
+    float lagLearnAt;
+    double lagLogged = RobotLagDefaultMs / 1000;
     Quaternion blendFrom = Quaternion.identity;
     float blendAt = -10f;
     bool locked;
@@ -51,7 +56,7 @@ public class VideoWindow : MonoBehaviour
     void Awake()
     {
         if (double.TryParse(RobotVideo.ReadIntentExtra("lagms"), System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture, out var ms)) blend = new PoseBlend(ms / 1000);
+                System.Globalization.CultureInfo.InvariantCulture, out var ms)) { blend = new PoseBlend(ms / 1000); lagGiven = true; }
         SphereMesh = new Mesh { name = "Video Sphere" };
         BuildSphere(SphereMesh, CameraModel.Current);
         GetComponent<MeshFilter>().sharedMesh = SphereMesh;
@@ -142,6 +147,20 @@ public class VideoWindow : MonoBehaviour
         }
 
         double now = DaemonClient.NowS(), delay = video.VideoDelayS;
+        if (!lagGiven && video.Reachy2 && control.IsFollowing && locked && Time.unscaledTime >= lagLearnAt)
+        {
+            lagLearnAt = Time.unscaledTime + 1f;
+            if (lagLearnt.Update(now, measured, control.Modelled))
+            {
+                blend.LagS = lagLearnt.LagS;
+                if (System.Math.Abs(lagLearnt.LagS - lagLogged) > 0.01)
+                {
+                    lagLogged = lagLearnt.LagS;
+                    Debug.Log($"[view] robot delay {lagLearnt.LagS * 1000:0} ms (best of the last 1.5 s: " +
+                              $"{lagLearnt.LastBestS * 1000:0} ms, spread {lagLearnt.LastSpreadDeg:0.0} degrees)");
+                }
+            }
+        }
         bool follow = guard.Update(control.IsFollowing, measured, control.Commanded, delay, now);
         if (follow != locked)
         {
@@ -178,6 +197,6 @@ public class VideoWindow : MonoBehaviour
         float t = (Time.unscaledTime - blendAt) / BlendS;
         transform.localRotation = t < 1 ? Quaternion.Slerp(blendFrom, target, Mathf.SmoothStep(0, 1, t)) : target;
         transform.localPosition = head.localPosition;   // centred on the eye
-        Summary = $"view {(HeadLocked ? "head-locked" : locked ? "world-locked" : "in front")}  delay {delay * 1000:0} ms";
+        Summary = $"view {(HeadLocked ? "head-locked" : locked ? "world-locked" : "in front")}  delay {delay * 1000:0} ms  robot {blend.LagS * 1000:0} ms";
     }
 }

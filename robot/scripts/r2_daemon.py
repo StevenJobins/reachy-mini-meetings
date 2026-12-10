@@ -56,6 +56,11 @@ SLEEP_PITCH = 25.0      # app pitch of the sleep pose; the app takes more than 1
 MOVE_S = 2.0            # wake-up and sleep
 LOOP_HZ = 100
 STALE_S = 0.5           # no target for this long: the head stays where it was told last
+PLAYOUT_S = 0.25        # targets that carry the headset's time ("t") are played at most this long after their fastest
+                        # delivery: as long as the Wi-Fi's gaps of the last seconds need (90 %), at least PLAYOUT_MIN_S
+PLAYOUT_MIN_S = 0.03
+EXTRAPOLATE_S = 0.12    # a gap in the targets (Wi-Fi) is bridged on at the last speed, slowing down with this time
+                        # constant: a head that really stopped in the gap overshoots by at most speed x this
 
 
 def to_joint(roll: float, pitch: float, yaw: float, tilt_max: float = TILT_MAX, yaw_max: float = YAW_MAX):
@@ -90,6 +95,90 @@ class ClockMap:
         while self.seen[0][0] < now - self.keep_s:
             self.seen.popleft()
         return robot_s + min(d for _, d in self.seen)
+
+
+class Playout:
+    """Targets stamped with the headset's own clock -> an even path, a fixed delay after they were sent.
+
+    Over Wi-Fi the targets come in bursts: nothing for 100-300 ms, then a handful at once (2026-12-10, the same seen
+    in the pose stream). Followed as they arrive, the head stops, then jumps, and the picture in the headset with it.
+    Here every target is placed at its sending time, the path between them is interpolated and played `delay` after
+    the fastest delivery seen. That delay is as long as the gaps of the last 10 s need (90 % of the targets in time),
+    between `least` and `most`, and changes slowly (5 % of the time), so the head never jumps for it. A gap longer
+    than that is bridged on from the last speed, slowing down with the time constant `extrapolate` (a head that
+    really stopped then overshoots by at most speed x extrapolate). The robot then follows the headset's path exactly, a constant time later, which is
+    also what the app's model of the head assumes."""
+
+    RISE = 0.002     # s per s: the fastest delivery is forgotten slowly (clock drift, another network path)
+    KEEP = 64
+    WINDOW_S, SHARE, SLEW = 10.0, 0.9, 0.05
+
+    def __init__(self, most: float = PLAYOUT_S, extrapolate: float = EXTRAPOLATE_S, least: float = PLAYOUT_MIN_S) -> None:
+        self.most, self.least, self.extrapolate = most, min(least, most), extrapolate
+        self.delay = self.least       # now
+        self.wanted = self.least
+        self.lateness: deque[tuple[float, float]] = deque()    # (arrival, how much later than the fastest delivery)
+        self.planned_at = self.slewed_at = None
+        self.samples: deque[tuple[float, tuple]] = deque(maxlen=self.KEEP)   # (headset time, value)
+        self.offset = None        # local - headset time, fastest delivery
+        self.last_arrival = 0.0
+        self.late = self.pushed = 0
+
+    def push(self, sent: float, now: float, value: tuple) -> None:
+        o = now - sent
+        if self.offset is None or abs(o - self.offset) > 2.0:      # first target, or another headset / clock
+            self.offset = o
+            self.samples.clear()
+        else:
+            self.offset = min(o, self.offset + self.RISE * max(0.0, now - self.last_arrival))
+        self.last_arrival = now
+        if self.samples and sent <= self.samples[-1][0]:
+            return
+        self.pushed += 1
+        self.late += o - self.offset > self.delay           # it came after its time to be played: bridged instead
+        self.samples.append((sent, tuple(value)))
+        self.lateness.append((now, o - self.offset))
+        while self.lateness[0][0] < now - self.WINDOW_S:
+            self.lateness.popleft()
+        if self.planned_at is None or now - self.planned_at > 0.5:
+            self.planned_at = now
+            late = sorted(x for _, x in self.lateness)
+            self.wanted = max(self.least, min(self.most, late[int(self.SHARE * (len(late) - 1))] + 0.01))
+
+    def _slew(self, now: float) -> None:
+        dt = 0.0 if self.slewed_at is None else max(0.0, min(0.1, now - self.slewed_at))
+        self.slewed_at = now
+        step = self.SLEW * dt
+        self.delay += max(-step, min(step, self.wanted - self.delay))
+
+    def at(self, now: float):
+        """The value to be played now, or None before the first target."""
+        if not self.samples:
+            return None
+        self._slew(now)
+        t = now - self.offset - self.delay
+        s = self.samples
+        if t <= s[0][0]:
+            return s[0][1]
+        t1, b = s[-1]
+        if t >= t1:
+            if len(s) < 2:
+                return b
+            t0, a = s[-2]
+            ahead = self.extrapolate * (1 - math.exp(-(t - t1) / self.extrapolate)) if self.extrapolate > 0 else 0.0
+            return tuple(y + (y - x) / max(1e-3, t1 - t0) * ahead for x, y in zip(a, b))
+        for i in range(len(s) - 1, 0, -1):
+            t0, a = s[i - 1]
+            if t0 <= t:
+                t1, b = s[i]
+                u = (t - t0) / (t1 - t0)
+                return tuple(x + (y - x) * u for x, y in zip(a, b))
+        return s[0][1]
+
+    def take_late_share(self) -> float:
+        share = self.late / self.pushed if self.pushed else 0.0
+        self.late = self.pushed = 0
+        return share
 
 
 class FakeRobot:
@@ -187,13 +276,17 @@ class Head:
     wanted. All angles in here are the app's."""
 
     def __init__(self, robot, max_speed: float = 200.0, yaw_max: float = YAW_MAX, antennas: bool = True,
-                 clock=time.monotonic, smooth: float = 0.0) -> None:
+                 clock=time.monotonic, smooth: float = 0.0, playout: float = PLAYOUT_S,
+                 smooth_timed: float | None = None) -> None:
         self.robot, self.max_speed, self.yaw_max, self.use_antennas, self.clock = robot, max_speed, yaw_max, antennas, clock
         self.smooth = smooth          # seconds; 0: straight to the target at max_speed
+        self.smooth_timed = smooth if smooth_timed is None else smooth_timed   # for targets played out by their time
         self.speed = None             # with smooth: degrees a second, per joint
         self.lock = threading.Lock()
         self.target = None            # (roll, pitch, yaw) from the app, or None: hold
         self.target_at = 0.0
+        self.playout = Playout(playout) if playout > 0 else None
+        self.timed = False            # the last target carried the headset's time: played through self.playout
         self.antennas = (0.0, 0.0)    # right, left
         self.told = None              # joints last sent
         self.move = None              # {"id", "to" (joints), "from", "t0", "s", "then"}
@@ -202,11 +295,16 @@ class Head:
         self.clockmap = ClockMap()
 
     # ---- wanted, from the web side
-    def set_target(self, roll: float, pitch: float, yaw: float, antennas=(0.0, 0.0)) -> None:
-        if not all(math.isfinite(v) for v in (roll, pitch, yaw, *antennas)):
+    def set_target(self, roll: float, pitch: float, yaw: float, antennas=(0.0, 0.0), sent: float | None = None) -> None:
+        """sent: when the headset sent it, on its own clock in seconds (the message's "t"); without it the target is
+        followed as it arrives."""
+        if not all(math.isfinite(v) for v in (roll, pitch, yaw, *antennas)) or (sent is not None and not math.isfinite(sent)):
             raise ValueError("angles must be finite numbers")
         with self.lock:
             self.target, self.target_at = (roll, pitch, yaw), self.clock()
+            self.timed = sent is not None and self.playout is not None
+            if self.timed:
+                self.playout.push(sent, self.target_at, (roll, pitch, yaw))
             self.antennas = tuple(max(-ANTENNA_MAX, min(ANTENNA_MAX, a)) for a in antennas)
 
     def start_move(self, roll: float, pitch: float, yaw: float, seconds: float = MOVE_S, then: str = "") -> str:
@@ -256,12 +354,14 @@ class Head:
             else:
                 done = False
                 fresh = self.target is not None and now - self.target_at < STALE_S
-                goal = to_joint(*self.target, yaw_max=self.yaw_max) if fresh else self.told
+                wanted = (self.playout.at(now) if self.timed else None) or self.target
+                goal = to_joint(*wanted, yaw_max=self.yaw_max) if fresh else self.told
             step = self.max_speed * dt
-            if self.smooth > 0 and not move:
+            smooth = self.smooth_timed if self.timed else self.smooth
+            if smooth > 0 and not move:
                 # a spring without overshoot towards the target: the head speeds up and slows down gently, and
                 # trails a steady turn by 2 * smooth seconds
-                w, speed = 1.0 / self.smooth, self.speed or (0.0,) * len(self.told)
+                w, speed = 1.0 / smooth, self.speed or (0.0,) * len(self.told)
                 push = self.max_speed * w * dt            # full speed is reached in smooth seconds, not at once
                 speed = tuple(max(-self.max_speed, min(self.max_speed, v + max(-push, min(push, (w * w * (b - a) - 2 * w * v) * dt))))
                               for a, b, v in zip(self.told, goal, speed))
@@ -279,7 +379,16 @@ class Head:
 
     def run(self, stop: threading.Event) -> None:
         period, last = 1.0 / LOOP_HZ, self.clock()
+        said = last
         while not stop.is_set():
+            if self.playout and self.clock() - said > 30:
+                said = self.clock()
+                with self.lock:
+                    pushed, share = self.playout.pushed, self.playout.take_late_share()
+                if pushed:
+                    log.info("head targets with the headset's time: %d in 30 s, played %.0f ms after the fastest "
+                             "delivery, %.0f %% came later than that (bridged from the last speed)", pushed,
+                             1000 * self.playout.delay, 100 * share)
             try:
                 if not self.robot.connected():
                     self.ok = False
@@ -361,8 +470,10 @@ def make_app(head: Head):
                 m = json.loads(msg.data)
                 pose = m["target_head_pose"]
                 ant = m.get("target_antennas") or [0.0, 0.0]
+                sent = m.get("t")
                 head.set_target(*(math.degrees(float(pose[k])) for k in ("roll", "pitch", "yaw")),
-                                antennas=(math.degrees(float(ant[0])), math.degrees(float(ant[1]))))
+                                antennas=(math.degrees(float(ant[0])), math.degrees(float(ant[1]))),
+                                sent=None if sent is None else float(sent))
             except (ValueError, KeyError, TypeError, IndexError) as e:
                 await ws.send_str(json.dumps({"status": "error", "detail": f"bad target: {e}"}))
         return ws
@@ -486,6 +597,11 @@ def main(argv=None) -> None:
     ap.add_argument("--max-speed", type=float, default=200.0, help="degrees a second, per joint")
     ap.add_argument("--smooth", type=float, default=0.0,
                     help="seconds: the head follows its target softly, about this far behind twice over (0: off)")
+    ap.add_argument("--smooth-timed", type=float, default=None,
+                    help="seconds: --smooth for targets that carry the headset's time (their path is even already)")
+    ap.add_argument("--playout", type=float, default=PLAYOUT_S,
+                    help="seconds: targets with the headset's time are played at most this long after their fastest "
+                         "delivery (as much as the Wi-Fi's gaps need), so its bursts do not reach the head (0: as they arrive)")
     ap.add_argument("--yaw-max", type=float, default=YAW_MAX, help="how far the head may turn to each side, degrees")
     ap.add_argument("--no-antennas", action="store_true", help="leave the antennas alone")
     args = ap.parse_args(argv)
@@ -495,7 +611,7 @@ def main(argv=None) -> None:
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
 
     head = Head(FakeRobot() if args.fake else Reachy2(args.host), args.max_speed, args.yaw_max, not args.no_antennas,
-                smooth=args.smooth)
+                smooth=args.smooth, playout=args.playout, smooth_timed=args.smooth_timed)
     stop = threading.Event()
     threading.Thread(target=head.run, args=(stop,), daemon=True).start()
     try:

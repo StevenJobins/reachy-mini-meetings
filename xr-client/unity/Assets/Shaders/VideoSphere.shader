@@ -11,7 +11,9 @@ Shader "Reachy/VideoSphere"
         _Stereo ("Two pictures, one per eye", Float) = 0
         _RightUShift ("Right picture shifted by (picture widths)", Float) = 0
         _Color ("Color", Color) = (1, 1, 1, 1)
-        _Sharpen ("Sharpen", Range(0, 2)) = 0.7
+        _Sharpen ("Sharpen", Range(0, 2)) = 0.8
+        _Coring ("Sharpen only details stronger than", Range(0, 0.1)) = 0.012
+        _Overshoot ("Sharpened edges may go past their neighbours by", Range(0, 0.2)) = 0.03
     }
     SubShader
     {
@@ -59,6 +61,8 @@ Shader "Reachy/VideoSphere"
                 half4 _Color;
                 float4 _MainTex_TexelSize;
                 half _Sharpen;
+                half _Coring;
+                half _Overshoot;
                 float _Stereo;
                 float _RightUShift;
             CBUFFER_END
@@ -90,13 +94,21 @@ Shader "Reachy/VideoSphere"
                 bool right = _Stereo > 0.5 && EYE_INDEX == 1;
                 float2 e = min(min(i.uvMesh, 1 - i.uvMesh), min(i.uv, 1 - i.uv));
                 float edge = smoothstep(0, 0.03, e.x) * smoothstep(0, 0.04, e.y);
-                // Unsharp mask: the picture is spread over a wide angle and softened by the video coding; adding
-                // back the difference to the four neighbours makes edges (faces, text on a screen) crisper.
+                // Sharpening: the picture is spread over a wide angle and softened by the video coding; adding back
+                // the difference to the four neighbours makes edges (faces, text on a screen) crisper. A plain
+                // unsharp mask also lifts the coding's faint blocks and the camera's noise, which then shimmer
+                // (the picture was called "pixelated" on 2026-12-10), so: brightness only (no coloured fringes),
+                // differences below _Coring left alone (noise, block edges of a few levels), and no edge brighter or
+                // darker than its neighbours by more than _Overshoot (no halos). Same five samples as before.
                 float2 d = _MainTex_TexelSize.xy;
                 half3 c = Video(i.uv, right);
-                half3 around = (Video(i.uv + float2(d.x, 0), right) + Video(i.uv - float2(d.x, 0), right)
-                              + Video(i.uv + float2(0, d.y), right) + Video(i.uv - float2(0, d.y), right)) * 0.25;
-                c = saturate(c + _Sharpen * (c - around));
+                half3 up = Video(i.uv + float2(0, d.y), right), down = Video(i.uv - float2(0, d.y), right);
+                half3 east = Video(i.uv + float2(d.x, 0), right), west = Video(i.uv - float2(d.x, 0), right);
+                half3 lo = min(c, min(min(up, down), min(east, west))), hi = max(c, max(max(up, down), max(east, west)));
+                half detail = dot(c - (up + down + east + west) * 0.25, half3(0.299, 0.587, 0.114));
+                detail = sign(detail) * max(abs(detail) - _Coring, 0);
+                c = clamp(c + _Sharpen * detail, lo - _Overshoot, hi + _Overshoot);
+                c = saturate(c);
                 return half4(c * _Color.rgb, edge);
             }
             ENDHLSL

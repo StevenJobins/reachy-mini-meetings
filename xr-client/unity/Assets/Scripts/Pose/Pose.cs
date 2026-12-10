@@ -108,10 +108,13 @@ public struct HeadTarget
     public double Roll, Pitch, Yaw, BodyYaw;
     public double AntennaRight, AntennaLeft;   // degrees, 0 = at rest (gestures)
 
-    /// <summary>FullBodyTarget message for the daemon's set_target (radians, antennas at rest).</summary>
-    public string ToDaemonJson() =>
+    /// <summary>FullBodyTarget message for the daemon's set_target (radians, antennas at rest). sentS: when it was
+    /// made, on this headset's clock in seconds, as "t" (the Reachy 2's r2_daemon.py plays the targets evenly by it,
+    /// whatever bursts the Wi-Fi brings); null leaves it out (the Mini's daemon).</summary>
+    public string ToDaemonJson(double? sentS = null) =>
         "{\"target_head_pose\":{\"roll\":" + Rad(Roll) + ",\"pitch\":" + Rad(Pitch) + ",\"yaw\":" + Rad(Yaw) +
-        "},\"target_antennas\":[" + Rad(AntennaRight) + "," + Rad(AntennaLeft) + "],\"target_body_yaw\":" + Rad(BodyYaw) + "}";
+        "},\"target_antennas\":[" + Rad(AntennaRight) + "," + Rad(AntennaLeft) + "],\"target_body_yaw\":" + Rad(BodyYaw) +
+        (sentS is double t ? ",\"t\":" + t.ToString("F4", CultureInfo.InvariantCulture) : "") + "}";
 
     static string Rad(double deg) => (deg / PoseMath.Deg).ToString("R", CultureInfo.InvariantCulture);
 }

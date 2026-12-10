@@ -72,10 +72,14 @@ public class DaemonClient : IDisposable
         _ = StateLoop();
     }
 
+    /// <summary>Targets carry the time they were made (the Reachy 2's daemon plays them evenly by it; RobotVideo
+    /// switches it on when the robot is a Reachy 2). Off for the Mini's daemon, which was never tried with it.</summary>
+    public static bool SendTimes { get; set; }
+
     /// <summary>Queue a target in degrees; replaces one that has not gone out yet.</summary>
     public void SendTarget(HeadTarget t)
     {
-        pending = t.ToDaemonJson();
+        pending = t.ToDaemonJson(SendTimes ? NowS() : (double?)null);
         if (wake.CurrentCount == 0) wake.Release();
     }
 

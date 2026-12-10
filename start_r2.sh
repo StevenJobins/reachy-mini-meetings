@@ -12,6 +12,7 @@
 cd ${0:A:h}
 speed=200
 smooth=0.06           # seconds: how softly the head follows (0: straight to the target, at once at full speed)
+smooth_timed=0.02     # the same for an app that stamps its targets: r2_daemon.py plays them evenly by that time
 eyes=--mono           # the left camera for both eyes; empty for both cameras, one to each eye
 host=$1
 [[ -n $host ]] || { echo "Which robot? ./start_r2.sh <the Reachy 2's address on the cable>"; exit 1 }
@@ -26,7 +27,7 @@ gstpy="$HOME/Library/Application Support/com.pollen-robotics.reachy-mini/.venv/b
 
 setopt NO_BG_NICE     # zsh runs background jobs at a lower priority, and the video is the first to suffer
 echo "Connecting to the Reachy 2 at $host ..."
-$r2py -u robot/scripts/r2_daemon.py --host $host --max-speed $speed --smooth $smooth --signalling-port 0 > $logs/r2.log 2>&1 &
+$r2py -u robot/scripts/r2_daemon.py --host $host --max-speed $speed --smooth $smooth --smooth-timed $smooth_timed --signalling-port 0 > $logs/r2.log 2>&1 &
 robot=$!
 # again after 3 s when it ends: the robot's video service restarts now and then, and takes 20 s for it
 while true; do
