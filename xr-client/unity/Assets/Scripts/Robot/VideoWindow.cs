@@ -124,7 +124,7 @@ public class VideoWindow : MonoBehaviour
         var path = System.IO.Path.Combine(Application.persistentDataPath, "sweep.csv");
         System.IO.File.WriteAllText(path, "now,shown_yaw,delay,raw_yaw\n" + record);
         System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(path, "poses.csv"), "arrived,local,yaw\n" + poses);
-        Debug.Log($"[view] recording saved to {path}");
+        Debug.Log($"[view] recording saved to {path}, {recorded} rows");
     }
 
     void LateUpdate()
@@ -159,6 +159,7 @@ public class VideoWindow : MonoBehaviour
                 "{0:F4},{1:F3},{2:F4},{3:F3}", now, shown.Yaw, delay, raw.Yaw));
             if (++recorded >= RecordRows) SaveRecord();
         }
+        if (!control.Sweeping && recorded > 0 && !recordDone) SaveRecord();   // the sweep ended with fewer rows: save them
 
         Quaternion target;
         if (locked && blend.TryAt(now - delay, control.Modelled, out var a))
