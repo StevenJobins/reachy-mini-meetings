@@ -31,6 +31,7 @@ spread ±3 ms (that offset is the fake camera's own video path).
 | 2026-10-30 15:46 | 4111c2a+ (Unity) | 141 | 126–183 | 110/708 | 120 | – | – | 1920x1080 | **Unity app on the Galaxy XR with the real camera**, no WebRTC audio track. Reachy Mini Lite on Kevin's Apple-silicon Mac, stock daemon 1.8.0 (VP8 software, 8.5 Mbit/s), direct to the daemon on :8443 over Wi-Fi. Method: flash test (below), not the QR method. Clock sync ±13 ms. VR 72 fps, video 60 fps, jitter buffer ~35 ms, decode ~6 ms (libvpx). |
 | 2026-10-30 15:48 | 4111c2a+ (Unity) | 302 | 233–316 | 177/581 | 120 | – | – | 1920x1080 | Same setup, **with the robot's audio track accepted** (`-e audio on`): jitter buffer ~185 ms. libwebrtc holds video back to stay in sync with audio. Not playing that audio and declining it saves ~160 ms, so the app declines it by default. |
 | 2026-12-10 11:21 | 2ac7d4e+ (Unity) | 358 | 343–387 | 303/816 | 120 | – | – | 1440x1080 | **Reachy 2, whole way to the headset** (poster measurement B, `measure.py latency`, flash test): left head camera at 1440x1080 and 36 pictures a second, H.264 9 Mbit/s → cable → laptop (`r2_video.py` passes the stream on, one eye) → own 5 GHz router (channel 140) → Galaxy XR. Clock sync ±13 ms. Headset during the run: 36 pictures a second, jitter buffer 56–88 ms, decode 64–67 ms (`c2.qti.avc.decoder`). The median fell during the run (485 after 40 s, 403, 376, 363, 358 at the end of 2.5 min) while the jitter buffer settled after the app's start, so the settled value may be a little lower. `FlashLatency.cs` changed on this day (cells must swing 70 % as much as the strongest one, see COORDINATION 2026-12-10 12:15); the laptop alone measured 164 and 186 ms at the relay that morning. |
+| 2026-12-10 14:39 | 4d9f8a4 (Unity) | 380 | 353–409 | 326/636 | 120 | – | – | 1440x1080 | **Reachy 2, whole way to the headset, second run** (the row in `data/latency_networks.csv` now): same way and network as at 11:21, the app running for a while. Steady: 380-382 ms in seven lines over 90 s (14:38:29-14:39:56), clock sync ±14 ms. Headset during it: 35-40 pictures a second, jitter buffer 71-99 ms, decode 63-68 ms. Since 11:21 `r2_video.py` also decodes the robot's microphones and the robot plays a sound stream. |
 
 **Flash test** (`robot/scripts/flash_clock.py` + `.html`, `FlashLatency.cs`, Unity app only): a screen flips black/white on exact clock ticks (Mac clock), Reachy films it, and the app finds the flipping cells in a 64×36 copy of the video, so no aiming is needed. Latency = Mac clock when the mean of those cells crosses the middle − the tick. Same scope as the QR method (screen, camera, encoder, network, buffer, decoder; no display), and no extra library in the app, but it is a different method: compare it with the QR rows with care. Clock sync as in `clocksync.js`. The robot must hold still.
 
@@ -133,3 +134,13 @@ rest is that the window is 60 s long, so early, slower flips stay in the median 
 So the delay is not one fixed number: with this link it moves between about 345 ms (buffer near 60 ms) and about
 440 ms (buffer above 110 ms). **358 ms is the settled value with a still picture.** Not checked: whether the relay on
 the laptop or the robot's encoder add a part that changes over time as well.
+
+### Second run at 14:39: 380 ms, steady
+
+The app had been running since before 14:22, the video stream since 14:29 (r2_video.py restarted then). Head and screen
+still from 14:38:10. The 60-s median stayed at 380-382 ms for 90 s (p10 353, p90 409), with the headset's jitter
+buffer between 71 and 99 ms: no fall as in the first run, where the buffer shrank from 112 to about 60 ms while the
+median went from 444 to 358. Both runs fit one rule of thumb: about 345 ms with a buffer of 60 ms, 380 with 85, 440
+above 110. So 358 was the lower end of a run that was still settling, and 380 is the value for a meeting that has
+been going for some minutes. `measure.py latency` ended after 12 s without a line (adb lost the headset for a
+moment); the lines were read with `adb logcat -d` every 12 s instead, same `[flash] median` lines.
