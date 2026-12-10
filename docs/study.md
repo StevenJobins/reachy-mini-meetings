@@ -100,6 +100,9 @@ $ADB shell am start -n ch.ethz.reachymeetings/com.unity3d.player.UnityPlayerGame
 
 Do the guided tour once before (or skip it): the study waits while it is open.
 
+While the app runs, the laptop switches it without adb: `./demo.sh challenge`, and `./demo.sh with` / `without` for
+the meeting app with or without reprojection ([demo-2026-12-14.md](demo-2026-12-14.md), the runbook for the stand).
+
 **Teach the balls** (once, and again whenever something moved): on the start card, *Setup*. A golden ring marks
 Reachy's camera centre on the video. Look at a ball until it sits in the ring, hold still, pinch its tile: the measured head
 pose is stored (refused with *Hold still* while the head moves more than 1° in 0.5 s). The places are on the headset
