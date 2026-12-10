@@ -187,8 +187,10 @@ class Head:
     wanted. All angles in here are the app's."""
 
     def __init__(self, robot, max_speed: float = 200.0, yaw_max: float = YAW_MAX, antennas: bool = True,
-                 clock=time.monotonic) -> None:
+                 clock=time.monotonic, smooth: float = 0.0) -> None:
         self.robot, self.max_speed, self.yaw_max, self.use_antennas, self.clock = robot, max_speed, yaw_max, antennas, clock
+        self.smooth = smooth          # seconds; 0: straight to the target at max_speed
+        self.speed = None             # with smooth: degrees a second, per joint
         self.lock = threading.Lock()
         self.target = None            # (roll, pitch, yaw) from the app, or None: hold
         self.target_at = 0.0
@@ -242,7 +244,7 @@ class Head:
             return
         with self.lock:
             if self.told is None:
-                self.told = tuple(robot.positions())      # no jump: start from the measured pose
+                self.told, self.speed = tuple(robot.positions()), None      # no jump: start from the measured pose
             move, now = self.move, self.clock()
             if move:
                 if move["t0"] is None:
@@ -256,7 +258,16 @@ class Head:
                 fresh = self.target is not None and now - self.target_at < STALE_S
                 goal = to_joint(*self.target, yaw_max=self.yaw_max) if fresh else self.told
             step = self.max_speed * dt
-            self.told = tuple(approach(a, b, step) for a, b in zip(self.told, goal))
+            if self.smooth > 0 and not move:
+                # a spring without overshoot towards the target: the head speeds up and slows down gently, and
+                # trails a steady turn by 2 * smooth seconds
+                w, speed = 1.0 / self.smooth, self.speed or (0.0,) * len(self.told)
+                push = self.max_speed * w * dt            # full speed is reached in smooth seconds, not at once
+                speed = tuple(max(-self.max_speed, min(self.max_speed, v + max(-push, min(push, (w * w * (b - a) - 2 * w * v) * dt))))
+                              for a, b, v in zip(self.told, goal, speed))
+                self.told, self.speed = tuple(a + v * dt for a, v in zip(self.told, speed)), speed
+            else:
+                self.told, self.speed = tuple(approach(a, b, step) for a, b in zip(self.told, goal)), None
             told, antennas = self.told, (self.antennas if self.use_antennas and not move else (0.0, 0.0))
             if move and done:
                 self.move = None
@@ -473,6 +484,8 @@ def main(argv=None) -> None:
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--signalling-port", type=int, default=8443, help="0: do not pass the video signalling on")
     ap.add_argument("--max-speed", type=float, default=200.0, help="degrees a second, per joint")
+    ap.add_argument("--smooth", type=float, default=0.0,
+                    help="seconds: the head follows its target softly, about this far behind twice over (0: off)")
     ap.add_argument("--yaw-max", type=float, default=YAW_MAX, help="how far the head may turn to each side, degrees")
     ap.add_argument("--no-antennas", action="store_true", help="leave the antennas alone")
     args = ap.parse_args(argv)
@@ -481,7 +494,8 @@ def main(argv=None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s", datefmt="%H:%M:%S")
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
 
-    head = Head(FakeRobot() if args.fake else Reachy2(args.host), args.max_speed, args.yaw_max, not args.no_antennas)
+    head = Head(FakeRobot() if args.fake else Reachy2(args.host), args.max_speed, args.yaw_max, not args.no_antennas,
+                smooth=args.smooth)
     stop = threading.Event()
     threading.Thread(target=head.run, args=(stop,), daemon=True).start()
     try:
