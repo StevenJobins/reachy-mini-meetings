@@ -26,11 +26,21 @@ Start with `./start_meeting.sh --r2 <robot address>` instead of Reachy Mini Cont
 the headset needs the APK built from that branch. The numbers are then the Reachy 2's, not the Mini's: say so on the poster.
 
 - **A** runs unchanged. Somebody keeps a hand at the robot's emergency stop while the head turns.
-- **B**: the video goes from the robot to the headset directly, so robot, laptop and headset must be on the network
-  that is being measured (the robot on Wi-Fi or on a cable to that network's router); *phone hotspot* means the
-  robot joins the hotspot too. `flash_clock.py` runs with the backend's Python
-  (`~/.venvs/reachy-backend/bin/python robot/scripts/flash_clock.py`); the screen goes in front of the robot's
-  **left** head camera, which is the picture the app measures on.
+  **Done on 2026-12-10** with the Reachy 2: `data/sweep.csv` (1500 rows, 20.8 s, yaw -30 to +30 degrees) and
+  `data/sweep.poses.csv`, `figures.js` redrawn, the sweep plot is real now. Window against the measured pose: mostly
+  0.8-2 degrees (newest pose received: 2.1-4.3, peaks of 13 in the plot's seconds 8-12), own peaks of 6-7 degrees
+  where the pose stream arrives in bursts on Wi-Fi. The last second of the file is not usable (the reference poses
+  had not arrived yet); the plot does not show it. To do for the poster: the label "command + play model +
+  correction" is the Mini's wording, and the numbers are the Reachy 2's. What went wrong before it worked: with the
+  headset listed twice on adb the script needs `ANDROID_SERIAL=<device> python3 presentation/poster/measure.py sweep`;
+  the wearer keeps the hands out of view (a pinch on the menu's Reachy tile sent it to sleep after 6 s); the app now
+  saves also when the sweep ends with fewer than 1500 rows. Details in `docs/COORDINATION.md`, 2026-12-10, 11:15.
+- **B** (not yet run): since 2026-12-10 the video goes robot > cable > laptop > Wi-Fi > headset (`./start_r2.sh`), so
+  only laptop and headset change the network and the robot stays on its cable. `flash_clock.py` runs with Reachy
+  Mini Control's Python as in section B; the screen goes in front of the robot's **left** head camera, which is the
+  picture the app measures on. Not known whether the app logs its `[flash]` line on the Galaxy XR: none was seen
+  that day, try one run first. Read on the laptop alone, the flash test gave 164 and 186 ms (1440x1080, 36 pictures
+  a second), without the headset's buffer and decoder.
 - **C** cannot be done with the Reachy 2 as planned: it has no microphone array, so there is no microphone
   direction and the sets *mouth + mic* and *all three* have nothing to add. It needs camera, microphone array and
   daemon of the Mini, not its motors (Reachy looks straight ahead): try it with the broken Mini on USB.
