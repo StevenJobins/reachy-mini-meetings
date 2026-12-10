@@ -25,6 +25,11 @@ public class RobotVideo : MonoBehaviour
     // minus jitter buffer and decode (41 ms) minus ~20 ms for the test screen, minus ~10 ms the pose stream itself is
     // late. Override for tests: adb ... -e capturems 70
     const double CaptureDefaultMs = 70;
+    // Reachy 2 through the laptop, 1440x1080 at 36 a second. Its pose stream is itself about 0.1 s late, so the
+    // flash test (170 ms to the laptop) says nothing here: measured against the pose stream instead, with the head
+    // turning (2026-12-10): the picture decoded on the laptop is 55-65 ms behind it, ~18 ms of that buffer and
+    // decoding there. 125 (from the flash test) left the speaker frames a face beside the faces while turning.
+    const double CaptureReachy2Ms = 45;
 
     public Renderer window;
     public FpsLabel hud;
@@ -95,6 +100,7 @@ public class RobotVideo : MonoBehaviour
     string stats = "";
     float retryAt;
     double captureS = CaptureDefaultMs / 1000;
+    bool captureGiven;
     bool keepAudio;      // adb ... -e audio on: accept the robot's audio track (for A/B tests of the video delay)
     int statsLogged;
 
@@ -112,7 +118,7 @@ public class RobotVideo : MonoBehaviour
         // The status text is for development: off unless asked for once (adb ... -e hud on; -e hud off hides it again)
         if (hud != null) hud.SetVisible(PlayerPrefs.GetString("hud", "off") == "on");
         if (double.TryParse(ReadIntentExtra("capturems"), System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture, out var ms)) captureS = ms / 1000;
+                System.Globalization.CultureInfo.InvariantCulture, out var ms)) { captureS = ms / 1000; captureGiven = true; }
         // an address given by hand may be another laptop: which one it is, is not known then
         if (!string.IsNullOrEmpty(ReadIntentExtra(GatewayKey))) PlayerPrefs.DeleteKey(LaptopKey);
         Laptop = Endpoints.From(Setting(GatewayKey), Setting(TokenKey));
@@ -250,8 +256,8 @@ public class RobotVideo : MonoBehaviour
             if (n > 1) return;
             bool right = Reachy2 && (n == 1) != swapEyes;
             Debug.Log($"[video] video track {n} (mid {e.Transceiver?.Mid}): {(right ? "right eye" : Reachy2 ? "left eye" : "the picture")}");
-            if (right) video.OnVideoReceived += tex => { rightTexture = tex; ApplyStereo(); };
-            else video.OnVideoReceived += tex => { window.material.mainTexture = VideoTexture = tex; ApplyStereo(); };
+            if (right) video.OnVideoReceived += tex => { Debug.Log($"[video] right picture {tex.width}x{tex.height}"); rightTexture = tex; ApplyStereo(); };
+            else video.OnVideoReceived += tex => { Debug.Log($"[video] picture {tex.width}x{tex.height}"); window.material.mainTexture = VideoTexture = tex; ApplyStereo(); };
         };
     }
 
@@ -261,7 +267,8 @@ public class RobotVideo : MonoBehaviour
         if (robotKnown && reachy2 == Reachy2) return;
         robotKnown = true;
         Reachy2 = reachy2;
-        Debug.Log($"[video] robot: {(reachy2 ? "Reachy 2" : "Reachy Mini")}");
+        if (!captureGiven) captureS = (reachy2 ? CaptureReachy2Ms : CaptureDefaultMs) / 1000;
+        Debug.Log($"[video] robot: {(reachy2 ? "Reachy 2" : "Reachy Mini")}, capture {captureS * 1000:0} ms");
         if (reachy2)
         {
             HeadModel.SetPlay(HeadModel.Reachy2Play, HeadModel.Reachy2Play, HeadModel.Reachy2Play);
@@ -325,6 +332,12 @@ public class RobotVideo : MonoBehaviour
 
     IEnumerator Answer(string offerSdp)
     {
+        // The Reachy 2 calls its H.264 "baseline" (4200..); Android's decoders only answer to "constrained baseline"
+        // (42e0..), which is what the stream is. Without this the answer turns both pictures down and the robot hangs up.
+        var offered = new System.Collections.Generic.Dictionary<string, string>();   // "a=fmtp:96" -> the robot's own line
+        foreach (var line in offerSdp.Split('\n'))
+            if (line.StartsWith("a=fmtp:") && line.Contains("profile-level-id=4200")) offered[line.Split(' ')[0]] = line.Trim();
+        offerSdp = offerSdp.Replace("profile-level-id=4200", "profile-level-id=42e0");
         var offer = new RTCSessionDescription { type = RTCSdpType.Offer, sdp = offerSdp };
         var setRemote = pc.SetRemoteDescription(ref offer);
         yield return setRemote;
@@ -337,9 +350,16 @@ public class RobotVideo : MonoBehaviour
         foreach (var candidate in early) AddCandidate(candidate);
         early.Clear();
         // Nothing plays the robot's WebRTC audio here, and libwebrtc holds video back to stay in sync with it
+        // The Reachy 2 offers its audio send-only: an answer that sends (or takes nothing) on it ends the session
+        int audioAt = offerSdp.IndexOf("m=audio"), audioEnd = audioAt < 0 ? -1 : offerSdp.IndexOf("\nm=", audioAt + 1);
+        bool audioOneWay = audioAt >= 0 && (audioEnd < 0 ? offerSdp.Substring(audioAt) : offerSdp.Substring(audioAt, audioEnd - audioAt)).Contains("a=sendonly");
         if (!keepAudio)
             foreach (var t in pc.GetTransceivers())
-                if (t.Receiver.Track?.Kind == TrackKind.Audio) mic.Attach(t);
+                if (t.Receiver.Track?.Kind == TrackKind.Audio)
+                {
+                    if (audioOneWay) t.Direction = RTCRtpTransceiverDirection.RecvOnly;
+                    else mic.Attach(t);
+                }
         var create = pc.CreateAnswer();
         yield return create;
         if (create.IsError) { state = $"createAnswer: {create.Error.message}"; yield break; }
@@ -347,7 +367,25 @@ public class RobotVideo : MonoBehaviour
         var setLocal = pc.SetLocalDescription(ref answer);
         yield return setLocal;
         if (setLocal.IsError) { state = $"setLocal: {setLocal.Error.message}"; yield break; }
-        signalling.SendAnswer(sessionId, answer.sdp);
+        var media = new System.Collections.Generic.List<string>();
+        foreach (var line in answer.sdp.Split('\n'))
+            if (line.StartsWith("m=") || line.StartsWith("a=recvonly") || line.StartsWith("a=sendonly") || line.StartsWith("a=inactive") || line.StartsWith("a=sendrecv"))
+                media.Add(line.Trim());
+        Debug.Log($"[video] answer: {string.Join(" | ", media)}");
+        // ... and the robot wants its own H.264 line back, word for word
+        var sent = new System.Text.StringBuilder();
+        foreach (var raw in answer.sdp.Split('\n'))
+        {
+            var line = raw.TrimEnd('\r');
+            if (line.Length == 0) continue;
+            if (line.StartsWith("a=fmtp:") && offered.TryGetValue(line.Split(' ')[0], out var theirs))
+            {
+                if (line != theirs) Debug.Log($"[video] answer {line} -> {theirs}");
+                line = theirs;
+            }
+            sent.Append(line).Append("\r\n");
+        }
+        signalling.SendAnswer(sessionId, sent.ToString());
         state = "answer sent";
     }
 
@@ -372,6 +410,10 @@ public class RobotVideo : MonoBehaviour
                     lastMicT = at; lastMicBytes = o.bytesSent;
                 }
                 if (!(s is RTCInboundRTPStreamStats v) || v.kind != "video") continue;
+                if (statsLogged % 5 == 0 || v.framesDecoded < 3)
+                    Debug.Log($"[rtp] mid {v.mid} ssrc {v.ssrc}: packets {v.packetsReceived} lost {v.packetsLost}, frames received {v.framesReceived} " +
+                              $"decoded {v.framesDecoded} key {v.keyFramesDecoded} dropped {v.framesDropped}, nack {v.nackCount} pli {v.pliCount} fir {v.firCount}, " +
+                              $"{v.frameWidth}x{v.frameHeight} {v.decoderImplementation}, freezes {v.freezeCount}");
                 // Reachy 2: two video streams. The numbers below are differences to the last reading of one stream
                 if (statsId == null) statsId = v.Id;
                 if (v.Id != statsId) continue;
