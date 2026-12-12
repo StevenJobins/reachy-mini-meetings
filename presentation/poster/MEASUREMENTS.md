@@ -82,6 +82,9 @@ the headset needs the APK built from that branch. The numbers are then the Reach
   Reachy 2, its camera and its microphones, no microphone direction.
   State 2026-12-10: one run with the robot, two readers at about 1.5 m: voice 50 %, mouth 40 %, voice + mouth 60 %
   right of 10 readings (chance 50 %); not written to `data/`. The robot's sound is 80 ms after its pictures.
+  **Done on 2026-12-12** (`~/reachy-data/2026-12-12_112744`, `data/ablation.csv`): three readers at 1.5-2 m (meeting
+  distance, not 1 m), head still, 36 readings: voice 65.8 %, mouth 68.4 %, voice + mouth 92.1 % right of 38
+  utterances (chance 33 %). Details in `docs/COORDINATION.md`, 2026-12-12.
 
 ## A. Head sweep
 
