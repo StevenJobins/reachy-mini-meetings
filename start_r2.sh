@@ -15,6 +15,11 @@ speed=200
 smooth=0.06           # seconds: how softly the head follows (0: straight to the target, at once at full speed)
 smooth_timed=0.02     # the same for an app that stamps its targets: r2_daemon.py plays them evenly by that time
 eyes=--mono           # the left camera for both eyes; empty for both cameras, one to each eye
+# video=hw ./start_r2.sh <address>: the laptop decodes and encodes the picture again with the Mac's own encoder; the
+# bitrate follows what the headset reports back (lost packets, round trip), at most $kbit kbit/s whatever the robot
+# sends over the cable, and a key picture when the headset lost one (default: the robot's H.264 passed on untouched)
+encode=()
+[[ $video == hw ]] && encode=(--encode hw --hw-kbit ${kbit:-8000})
 sound=robot           # microphone and speaker of the meeting: mac (this laptop's), or robot (the Reachy 2's own: its
                       # microphones out of its stream, its speaker through r2_speaker.py)
 soundport=8449        # with sound=robot, UDP on 127.0.0.1: the robot's microphones for the backend on this port and for
@@ -41,7 +46,7 @@ $r2py -u robot/scripts/r2_daemon.py --host $host --max-speed $speed --smooth $sm
 robot=$!
 # again after 3 s when it ends: the robot's video service restarts now and then, and takes 20 s for it
 while true; do
-  "$gstpy" -u robot/scripts/r2_video.py --host $host $eyes $mic_out 2>&1 | grep --line-buffered -v gst_plugin_webrtc_signalling >> $logs/r2-video.log
+  "$gstpy" -u robot/scripts/r2_video.py --host $host $eyes $encode $mic_out 2>&1 | grep --line-buffered -v gst_plugin_webrtc_signalling >> $logs/r2-video.log
   sleep 3
 done &
 video=$!

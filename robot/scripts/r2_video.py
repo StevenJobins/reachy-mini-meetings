@@ -45,13 +45,16 @@ import json
 import logging
 import signal
 import socket
+import time
 
 import gi
 import numpy as np
 
 gi.require_version("Gst", "1.0")
-from gi.repository import GLib, Gst  # noqa: E402
+gi.require_version("GstVideo", "1.0")
+from gi.repository import GLib, Gst, GstVideo  # noqa: E402
 
+from r2_bitrate import BitrateAdapt, LinkReport  # noqa: E402
 from r2_sound import FrontVoice  # noqa: E402
 
 log = logging.getLogger("r2video")
@@ -152,10 +155,31 @@ class Pacer:
         return out
 
 
-def out_line(port: int, kbit: int, encode: bool, mono: bool, pace: bool = True) -> str:
+HW_KEY_EVERY_S = 2      # --encode hw: a key picture at least this often; otherwise only when the headset asks
+HW_KEY_GAP_MS = 250     # and asked for at most this often (a Wi-Fi that loses much would ask for one every picture)
+
+
+def out_line(port: int, kbit: int, encode: str, mono: bool, pace: bool = True, hw_kbit: int = 8000) -> str:
     # the pictures leave through an appsink and come back in through an appsrc that stamps them with "now" (see
     # main): webrtcsink never sees the robot's times
-    if encode:
+    if encode == "hw":
+        # the Mac's own decoder and encoder (VideoToolbox), at a fixed bitrate. webrtcsink gets H.264 that is ready,
+        # as without --encode, so when the headset lost a packet and asks for a key picture, the request reaches
+        # this encoder (the robot's camera never hears it: without --encode the picture smears until its next key
+        # picture, up to 1 s). Baseline, as the robot's own stream, which is what the app answers. Constant bitrate:
+        # with its average-bitrate mode the encoder ignored the bitrate on a busy picture (34 instead of 8 Mbit/s on
+        # noise, 2026-12-12); decoding and encoding again add about 5 ms at 1440x1080, 36 a second.
+        eye = ("queue name=in{i} ! rtph264depay ! h264parse ! vtdec_hw ! video/x-raw,format=NV12 "
+               "! appsink name=got{i} sync=false emit-signals=true max-buffers=4 drop=true "
+               "appsrc name=give{i} is-live=true do-timestamp=" + ("false" if pace else "true") + " format=time "
+               "max-buffers=4 leaky-type=downstream "
+               f"! vtenc_h264_hw name=enc{{i}} realtime=true allow-frame-reordering=false rate-control=cbr bitrate={hw_kbit} "
+               f"max-keyframe-interval-duration={HW_KEY_EVERY_S * 1_000_000_000} "
+               f"min-force-key-unit-interval={HW_KEY_GAP_MS * 1_000_000} "
+               "! video/x-h264,profile=baseline ! h264parse config-interval=-1 "
+               "! video/x-h264,stream-format=byte-stream,alignment=au ! ws.video_{i} ")
+        how = "congestion-control=disabled "
+    elif encode:
         eye = ("queue name=in{i} ! rtph264depay ! h264parse ! avdec_h264 max-threads=1 "
                "! appsink name=got{i} sync=false emit-signals=true max-buffers=2 drop=true "
                "appsrc name=give{i} is-live=true do-timestamp=true format=time max-buffers=2 leaky-type=downstream "
@@ -178,12 +202,20 @@ def main() -> None:
     ap.add_argument("--robot-port", type=int, default=8443)
     ap.add_argument("--port", type=int, default=8443, help="signalling for the headset, on 127.0.0.1 (the gateway's /signalling)")
     ap.add_argument("--buffer-ms", type=int, default=20, help="how long to wait for late packets from the robot")
-    ap.add_argument("--encode", action="store_true", help="decode and encode again here instead of passing the robot's H.264 on")
+    ap.add_argument("--encode", nargs="?", const="x264", choices=("x264", "hw"), default="",
+                    help="decode and encode again here instead of passing the robot's H.264 on: x264 (bitrate follows "
+                         "the Wi-Fi; coarse) or hw (the Mac's encoder at --hw-kbit, key pictures when the headset asks)")
     ap.add_argument("--mono", action="store_true", help="pass on the left camera only: the headset then shows it to both eyes")
     ap.add_argument("--pace", action=argparse.BooleanOptionalAction, default=True,
                     help="send the pictures evenly, a little after the robot took them (default); --no-pace: as they come")
     ap.add_argument("--pace-most-ms", type=int, default=120, help="with --pace: at most this much delay for it")
-    ap.add_argument("--kbit", type=int, default=3500, help="with --encode: most kbit/s for one picture; starts at half")
+    ap.add_argument("--kbit", type=int, default=3500, help="with --encode x264: most kbit/s for one picture; starts at half")
+    ap.add_argument("--hw-kbit", type=int, default=8000,
+                    help="with --encode hw: most kbit/s for one picture (fixed with --no-adapt)")
+    ap.add_argument("--hw-kbit-least", type=int, default=1500, help="with --encode hw: the bitrate never goes below this")
+    ap.add_argument("--adapt", action=argparse.BooleanOptionalAction, default=True,
+                    help="with --encode hw: the bitrate follows what the headset reports back (lost packets, round "
+                         "trip), between --hw-kbit-least and --hw-kbit, starting at half (default); --no-adapt: fixed")
     ap.add_argument("--audio-port", type=int, nargs="+", default=[],
                     help="send the robot's microphones to these UDP ports on 127.0.0.1, one for each listener "
                          "(captions.py --mic udp:<port>, record_meeting.py --mic udp:<port>); not given = not")
@@ -203,8 +235,10 @@ def main() -> None:
         feature = Gst.Registry.get().lookup_feature(name)
         if feature:
             feature.set_rank(Gst.Rank.NONE)
-    pace = args.pace and not args.encode
-    pipeline = Gst.parse_launch(out_line(args.port, args.kbit, args.encode, args.mono, pace))
+    pace = args.pace and args.encode != "x264"
+    adapting = args.encode == "hw" and args.adapt
+    first_kbit = max(args.hw_kbit_least, args.hw_kbit // 2) if adapting else args.hw_kbit
+    pipeline = Gst.parse_launch(out_line(args.port, args.kbit, args.encode, args.mono, pace, first_kbit))
     ws = pipeline.get_by_name("ws")
     ws.set_property("meta", Gst.Structure.new_from_string(f"meta,name={NAME}"))
     src = Gst.ElementFactory.make("webrtcsrc", "robot")
@@ -267,6 +301,21 @@ def main() -> None:
     ws.connect("consumer-removed", lambda _ws, peer, _bin: log.info("headset %s left", peer[:8]))
 
     decoded, keys, said, decoded_any = [0, 0], [0, 0], [""], [False]
+    asked, made = [0, 0], [0, 0]       # --encode hw: key pictures the headset asked for, key pictures the encoder made
+
+    def watch_encoder(i):
+        enc = pipeline.get_by_name(f"enc{i}")
+
+        def on_up(_pad, info):
+            if GstVideo.video_event_is_force_key_unit(info.get_event()):
+                asked[i] += 1
+            return Gst.PadProbeReturn.OK
+
+        def on_out(_pad, info):
+            made[i] += not info.get_buffer().has_flags(Gst.BufferFlags.DELTA_UNIT)
+            return Gst.PadProbeReturn.OK
+        enc.get_static_pad("src").add_probe(Gst.PadProbeType.EVENT_UPSTREAM, on_up)
+        enc.get_static_pad("src").add_probe(Gst.PadProbeType.BUFFER, on_out)
     eyes = (0,) if args.mono else (0, 1)
 
     pacers = [Pacer(args.pace_most_ms), Pacer(args.pace_most_ms)]
@@ -300,6 +349,63 @@ def main() -> None:
             return Gst.FlowReturn.OK
         return on_sample
 
+    adapt = BitrateAdapt(first_kbit, args.hw_kbit_least, args.hw_kbit)
+    links: dict = {}                   # (headset, ssrc) -> LinkReport
+    steps = {"down": 0, "up": 0, "why": ""}
+
+    def link_state():
+        """The worst of what the headsets report: (share lost since last time or None, round trip in s or None)."""
+        stats = ws.get_property("stats")
+        worst_lost = worst_rtt = None
+        seen = set()
+        for n in range(stats.n_fields() if stats else 0):
+            peer = stats.nth_field_name(n)
+            per = stats.get_value(peer)
+            if not isinstance(per, Gst.Structure):
+                continue
+            items = [per.get_value(per.nth_field_name(k)) for k in range(per.n_fields())]
+            items = [x for x in items if isinstance(x, Gst.Structure)]
+            out = {x.get_value("ssrc"): x for x in items if x.get_name() == "outbound-rtp" and x.get_value("kind") == "video"}
+            for x in items:
+                if x.get_name() != "remote-inbound-rtp" or x.get_value("kind") != "video":
+                    continue
+                ssrc = x.get_value("ssrc")
+                src = x.get_value("gst-rtpsource-stats") if x.has_field("gst-rtpsource-stats") else None
+                o = out.get(ssrc)
+                key = (peer, ssrc)
+                seen.add(key)
+                lost, rtt = links.setdefault(key, LinkReport()).read(
+                    x.get_value("fraction-lost") if x.has_field("fraction-lost") else None,
+                    src.get_value("rb-exthighestseq") if src is not None and src.has_field("rb-exthighestseq") else None,
+                    o.get_value("nack-count") if o is not None and o.has_field("nack-count") else None,
+                    o.get_value("packets-sent") if o is not None and o.has_field("packets-sent") else None,
+                    x.get_value("round-trip-time") if x.has_field("round-trip-time") else None)
+                if lost is not None:
+                    worst_lost = lost if worst_lost is None else max(worst_lost, lost)
+                if rtt is not None:
+                    worst_rtt = rtt if worst_rtt is None else max(worst_rtt, rtt)
+        for gone in set(links) - seen:
+            del links[gone]
+        return worst_lost, worst_rtt
+
+    def adapt_tick():
+        try:
+            lost, rtt = link_state()
+        except Exception as e:                 # never let the stats stop the pictures
+            log.warning("could not read the headset's reports: %s", e)
+            return True
+        if not links:
+            return True                        # nobody watching: keep the rate
+        was = adapt.rate
+        kbit = adapt.update(time.monotonic(), lost, rtt)
+        if kbit is not None:
+            for i in eyes:
+                pipeline.get_by_name(f"enc{i}").set_property("bitrate", int(kbit))
+            steps["down" if kbit < was else "up"] += 1
+            if kbit < was:
+                log.info("bitrate %d -> %d kbit/s (%s)", was, kbit, adapt.why)
+        return True
+
     def report():
         left, right = decoded[0] / 5, decoded[1] / 5
         decoded_any[0] = left + right > 0
@@ -321,6 +427,14 @@ def main() -> None:
             if any(unpaced[i] for i in eyes):
                 line += f", {sum(unpaced)} without a time (sent as they came)"
             unpaced[0] = unpaced[1] = 0
+        if args.encode == "hw" and decoded_any[0]:
+            rate = f"{adapt.rate:.0f}" if adapting else f"{args.hw_kbit}"
+            if adapting and (steps["down"] or steps["up"]):
+                rate += f" ({steps['down']} down, {steps['up']} up)"
+                steps["down"] = steps["up"] = 0
+            line += (f", encoded here at {rate} kbit/s: " + " / ".join(f"{made[i]} key pictures ({asked[i]} asked for)" for i in eyes)
+                     + " in 5 s")
+            asked[0] = asked[1] = made[0] = made[1] = 0
         if line != said[0]:
             (log.warning if min(left, left if args.mono else right) < 20 or no_key else log.info)(line)
         said[0] = line
@@ -328,6 +442,10 @@ def main() -> None:
 
     for i in eyes:
         pipeline.get_by_name(f"got{i}").connect("new-sample", pass_on(i))
+        if args.encode == "hw":
+            watch_encoder(i)
+    if adapting:
+        GLib.timeout_add(1000, adapt_tick)
     GLib.timeout_add_seconds(5, report)
     loop = GLib.MainLoop()
 

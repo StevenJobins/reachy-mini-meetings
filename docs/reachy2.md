@@ -95,6 +95,44 @@ rate.
 - Sleep in the headset lowers the head and switches the neck off. Ctrl+C on the laptop does not move the robot: the
   head stays as it was, stiff if it was on.
 
+## Picture encoded again on the laptop, bitrate that follows the Wi-Fi (`video=hw`, 2026-12-12: tried against the stand-in only)
+
+Passed on untouched, the robot's H.264 goes over the Wi-Fi at whatever the robot's camera sends (16 Mbit/s lost
+packets on 2026-12-12), and a lost packet smears the picture until the robot's next key picture, up to 1 s: the
+headset's request for one never reaches the camera. With
+
+```bash
+video=hw kbit=8000 ./start_r2.sh 192.168.0.71
+```
+
+`r2_video.py --encode hw` decodes the robot's picture with the Mac's own decoder and encodes it again (VideoToolbox,
+constant bitrate, baseline like the robot's). So the robot may send as much as the cable carries, the Wi-Fi gets
+what it carries, and a key picture follows when the headset asks (at most every 250 ms; otherwise every 2 s). Pacing
+works as without it. This is what lets the headset be anywhere (at home, through the tunnel): the robot's own stream
+has one fixed bitrate and never hears from the headset.
+
+**The bitrate follows the link** (`robot/scripts/r2_bitrate.py`, 9 tests), like a video call: once a second the
+headset's reports (share of packets lost, its requests to send one again, the round trip) set the encoder's bitrate,
+between `--hw-kbit-least` (1500) and `kbit` (`--hw-kbit`, 8000), starting at half. More than 10 % lost: down at once
+by half that share, no rise for 3 s; 2-10 %: stays; the round trip 100 ms above its lowest of 30 s and growing
+(queues filling, before anything is lost): down 15 %; clean: up 8 % a second. `r2-video.log` says each step down
+and why (`bitrate 7417 -> 6924 kbit/s (13 % lost)`), and the rate in its 5 s line. `--no-adapt`: fixed at `kbit`.
+Below about 2 Mbit/s a 1440x1080 picture gets blocky; making it smaller there is not built.
+
+Tried on the laptop: stand-in camera → `r2_video.py --encode hw` → a stand-in headset (webrtcsrc): 60 pictures a
+second, baseline; three key-picture requests from the headset side went through WebRTC to the encoder and each got
+one. At 1440x1080, 36 a second: decoding and encoding again add 4.4-5 ms (p95 5-8 ms); 8.2 Mbit/s out on pure
+noise with constant bitrate (the encoder's average-bitrate mode gave 34 Mbit/s there, so it is not used). The
+encoder takes a new bitrate while running within 0.5 s, without a key picture. With the stand-in headset losing 15 %
+of the packets for 10 s (dropped inside its receiver): up from 4 to 7.4 Mbit/s while clean, five steps down to
+5.4 while lost, back up to 8 after; 60 pictures a second throughout (the resends filled every gap). Not tried: a
+link that is too slow rather than lossy (the round-trip rule; only in the tests).
+
+To compare on the robot: the same minute with and without `video=hw`, head still and turning; per run the
+headset's `[rtp]` lines (`adb logcat -s Unity | grep rtp`: lost, nack, pli, dropped) and `r2-video.log`
+(`encoded here at ... N key pictures (M asked for)`). Then the robot's camera can go back up for the cable
+(`teleop.py`, see COORDINATION 2026-12-10).
+
 ## Not known until tried on the robot
 
 - Whether the headset decodes two H.264 streams at 60 a second, and how late the picture is then (flash test).
