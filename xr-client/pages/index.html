@@ -65,7 +65,22 @@
   .lead { font-size: 20px; color: var(--soft); max-width: 34em; margin: 0 0 30px; }
   .cta { display: flex; gap: 14px; flex-wrap: wrap; }
   .scene { position: relative; }
-  .scene svg { width: 100%; height: auto; display: block; }
+  .scene svg { width: 100%; height: auto; display: block; position: relative; z-index: 1; }
+  /* In the Christmas season the drawn Reachy makes way for the real one, in a Santa hat (the poster's picture) */
+  .hero-reachy { display: none; }
+  html.xmas .scene .robot-drawing { display: none; }
+  html.xmas .hero-reachy {
+    display: block; position: absolute; z-index: 0; left: 50%; top: 50%; height: 118%; width: auto;
+    transform: translate(-50%, -52%); filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.45));
+  }
+
+  /* Photos: the real headset view and the lab */
+  .photo { margin: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: var(--bg2);
+           box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
+  .photo img { display: block; width: 100%; height: auto; }
+  .lab { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 44px; align-items: center; }
+  .lab h2 { margin-bottom: 14px; }
+  .lab p { color: var(--soft); margin: 0 0 14px; }
 
   section { padding: 72px 0; }
   section.alt { background: var(--bg2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -181,7 +196,7 @@
   @media (max-width: 860px) {
     .hero { padding: 48px 0; }
     html.xmas .hero { padding-top: 110px; }
-    .hero .wrap, .g3, .g2, .split { grid-template-columns: 1fr; }
+    .hero .wrap, .g3, .g2, .split, .lab { grid-template-columns: 1fr; }
     .split { gap: 26px; margin-top: 44px; }
     .flow .card:not(:last-child)::after { display: none; }
     .window .bar span { display: none; }
@@ -225,8 +240,9 @@
         <p class="facts"><span><b>Free</b> for an hour a day</span><span>Mac with Apple silicon</span><span>Samsung Galaxy XR</span><span>Open source</span></p>
       </div>
       <div class="scene" aria-hidden="true">
+        <img class="hero-reachy" src="photos/reachy-xmas.webp" width="548" height="900" alt="">
         <svg viewBox="0 0 500 380" role="img">
-                    <g transform="translate(170 120)">
+          <g class="robot-drawing" transform="translate(170 120)">
             <circle cx="80" cy="96" r="118" fill="#1b2029"/>
             <line x1="54" y1="38" x2="34" y2="-12" stroke="#d3d7de" stroke-width="6" stroke-linecap="round"/>
             <line x1="106" y1="38" x2="126" y2="-12" stroke="#d3d7de" stroke-width="6" stroke-linecap="round"/>
@@ -282,49 +298,20 @@
       <p class="cap" id="shot-cap">The person in the headset is the little Reachy: a green ring while they speak, their words and the translation below. The panel on the right says whether everything is ready.</p>
 
       <div class="split">
-        <svg viewBox="0 0 640 400" role="img" aria-label="Drawing of the view in the headset: the room with two people, a name above each, a speech bubble with the translation above the one who speaks, and a row of round buttons below.">
-          <defs>
-            <linearGradient id="room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232a36"/><stop offset="1" stop-color="#151a22"/></linearGradient>
-          </defs>
-          <rect width="640" height="400" fill="url(#room)"/>
-          <rect x="40" y="46" width="150" height="96" rx="6" fill="#2c3545"/><rect x="450" y="46" width="150" height="96" rx="6" fill="#2c3545"/>
-          <path d="M0 300 L640 300 L640 400 L0 400 Z" fill="#10141a"/>
-          <ellipse cx="320" cy="304" rx="250" ry="34" fill="#2b2118"/>
-          <!-- two people at the table -->
-          <g fill="#3b4557"><circle cx="212" cy="196" r="30"/><rect x="164" y="232" width="96" height="84" rx="34"/></g>
-          <g fill="#465066"><circle cx="430" cy="190" r="30"/><rect x="382" y="226" width="96" height="90" rx="34"/></g>
-          <circle cx="430" cy="190" r="34" fill="none" stroke="var(--good)" stroke-width="3"/>
-          <g font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
-            <g transform="translate(184 142)"><rect width="56" height="22" rx="11" fill="rgba(0,0,0,0.55)"/><text x="28" y="15.5" font-size="12" fill="#f4f5f7" text-anchor="middle">Anna</text></g>
-            <g transform="translate(405 134)"><rect width="50" height="22" rx="11" fill="var(--good)"/><text x="25" y="15.5" font-size="12" font-weight="700" fill="#0b1220" text-anchor="middle">Ben</text></g>
-            <g transform="translate(330 52)">
-              <path d="M88 68 L100 84 L112 68 Z" fill="#1b2029"/>
-              <rect width="248" height="70" rx="18" fill="#1b2029" stroke="var(--line)"/>
-              <text x="18" y="29" font-size="16" font-weight="600" fill="#f4f5f7">Shall we start at ten?</text>
-              <text x="18" y="51" font-size="12.5" fill="#aab1bd">Sollen wir um zehn anfangen?</text>
-            </g>
-            <!-- the shared screen hangs next to the picture -->
-            <g transform="translate(24 176)">
-              <rect width="112" height="72" rx="8" fill="#0e1116" stroke="var(--accent)" stroke-width="2"/>
-              <rect x="12" y="14" width="56" height="6" rx="3" fill="#3a4150"/><rect x="12" y="28" width="88" height="6" rx="3" fill="#2a303b"/><rect x="12" y="40" width="72" height="6" rx="3" fill="#2a303b"/><rect x="12" y="52" width="44" height="6" rx="3" fill="#2a303b"/>
-            </g>
-            <!-- the menu: a row of glass buttons, worked with a pinch -->
-            <g transform="translate(212 338)">
-              <rect width="216" height="44" rx="22" fill="rgba(255,255,255,0.09)" stroke="rgba(255,255,255,0.16)"/>
-              <circle cx="28" cy="22" r="13" fill="var(--accent)"/><circle cx="68" cy="22" r="13" fill="rgba(255,255,255,0.14)"/><circle cx="108" cy="22" r="13" fill="rgba(255,255,255,0.14)"/><circle cx="148" cy="22" r="13" fill="rgba(255,255,255,0.14)"/><circle cx="188" cy="22" r="13" fill="#e5484d"/>
-            </g>
-          </g>
-        </svg>
+        <figure class="photo">
+          <img src="photos/headset-view.webp" width="1600" height="1153" loading="lazy"
+               alt="The real view in the headset during a test: the room with two people, a label above the one who speaks, the meeting notes on the right and a row of buttons below.">
+        </figure>
         <div>
           <h3>And in the headset</h3>
           <p>You sit where Reachy sits. The room is around you, and what you need hangs in it:</p>
           <ul>
-            <li>a name above every head, green for whoever speaks</li>
+            <li>a label above whoever speaks</li>
             <li>their sentence in your language, above them</li>
-            <li>the shared screen next to the picture</li>
+            <li>the meeting notes, written as you go</li>
             <li>a row of buttons you press with a pinch</li>
           </ul>
-          <p class="cap">A drawing, not a photo: a real picture from the headset would show the people in the room.</p>
+          <p class="cap">A real picture from the headset, taken during a test at ETH Zurich.</p>
         </div>
       </div>
     </div>
@@ -342,7 +329,22 @@
     </div>
   </section>
 
-  <section id="features" class="alt">
+  <section id="lab" class="alt">
+    <div class="wrap reveal lab">
+      <figure class="photo">
+        <img src="photos/lab.webp" width="1600" height="1200" loading="lazy"
+             alt="The team at work in the lab: three people with laptops on a sofa, a Reachy 2 robot standing across from them.">
+      </figure>
+      <div>
+        <div class="eyebrow">Made at ETH Zurich</div>
+        <h2>Tested in a real room</h2>
+        <p>Reachy Meetings began as a Mixed Reality course project at ETH Zurich. We build and test it where people actually meet: on a sofa, with laptops, and a robot across the table.</p>
+        <p class="cap">In this picture it is a Reachy 2, Pollen Robotics' humanoid. Only its head is used: two cameras, a neck that turns and two antennas.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
     <div class="wrap reveal">
       <h2>What you get</h2>
       <p class="sub">Built for the person who is not in the room, so that they follow the meeting as well as those who are.</p>
@@ -375,7 +377,7 @@
     </div>
   </section>
 
-  <section id="download">
+  <section id="download" class="alt">
     <div class="wrap reveal">
       <h2>Download</h2>
       <p class="sub">You need both apps: one on the Mac next to the robot, one on the headset. They are free, and the source is open.</p>
@@ -423,7 +425,7 @@
     </div>
   </section>
 
-  <section id="plans" class="alt">
+  <section id="plans">
     <div class="wrap reveal">
       <h2>What it costs</h2>
       <p class="sub">The apps are free. Translation and meeting notes run on our service, so you need no keys or accounts of your own.</p>
@@ -434,7 +436,7 @@
     </div>
   </section>
 
-  <section id="setup">
+  <section id="setup" class="alt">
     <div class="wrap reveal">
       <h2>Set up in ten minutes</h2>
       <p class="sub">Once per laptop and headset. After that, opening both apps is all it takes.</p>
@@ -448,7 +450,7 @@
     </div>
   </section>
 
-  <section id="faq" class="alt">
+  <section id="faq">
     <div class="wrap reveal">
       <h2>Questions</h2>
       <p class="sub">The short answers. The details are in the repository.</p>
