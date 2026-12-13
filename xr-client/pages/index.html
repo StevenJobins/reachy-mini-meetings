@@ -78,6 +78,9 @@
   .photo { margin: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: var(--bg2);
            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
   .photo img { display: block; width: 100%; height: auto; }
+  .shots { margin-top: 44px; }
+  .shots .photo { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); }
+  .shots .photo img { aspect-ratio: 4 / 3; object-fit: cover; }
   .lab { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 44px; align-items: center; }
   .lab h2 { margin-bottom: 14px; }
   .lab p { color: var(--soft); margin: 0 0 14px; }
@@ -299,8 +302,8 @@
 
       <div class="split">
         <figure class="photo">
-          <img src="photos/headset-view.webp" width="1600" height="1153" loading="lazy"
-               alt="The real view in the headset during a test: the room with two people, a label above the one who speaks, the meeting notes on the right and a row of buttons below.">
+          <img src="photos/headset-speech.webp" width="1600" height="1200" loading="lazy"
+               alt="The real view in the headset during a test: two people on a sofa, a label above each, a green ring around the one who speaks, his sentence in a bubble with the French translation below it, and a row of buttons.">
         </figure>
         <div>
           <h3>And in the headset</h3>
@@ -311,7 +314,19 @@
             <li>the meeting notes, written as you go</li>
             <li>a row of buttons you press with a pinch</li>
           </ul>
-          <p class="cap">A real picture from the headset, taken during a test at ETH Zurich.</p>
+          <p class="cap">Pictures from a test recording at ETH Zurich, straight from the headset. Here the menu is in German and the translation goes to French.</p>
+        </div>
+      </div>
+      <div class="grid g2 shots">
+        <div>
+          <figure class="photo"><img src="photos/headset-view.webp" width="1600" height="1153" loading="lazy" style="object-position: 100% 50%"
+            alt="In the headset: the meeting notes hang in the room on the right, with a summary, action items and next steps."></figure>
+          <p class="cap">The meeting notes hang wherever you put them, and fill in as the meeting goes on.</p>
+        </div>
+        <div>
+          <figure class="photo"><img src="photos/headset-screen.webp" width="1600" height="1200" loading="lazy"
+            alt="In the headset: a web page shared from the laptop hangs as a large screen in the room, above the people on the sofa."></figure>
+          <p class="cap">The room shares a screen from the laptop, and it hangs in the room as a large window.</p>
         </div>
       </div>
     </div>
