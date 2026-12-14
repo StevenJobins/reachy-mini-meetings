@@ -249,6 +249,19 @@ def test_targets_without_time_are_followed_as_they_arrive():
     assert head.told[2] == pytest.approx(3)
 
 
+def test_a_step_that_was_held_up_does_not_throw_the_head_past_the_target():
+    head, robot, clock = make(smooth=0.02)
+    head.motors(True)
+    run(head, clock, 0.1)
+    for i in range(60):                        # a turn of 40 degrees a second
+        target = 0.4 * i
+        head.set_target(0, 0, target)
+        dt = 0.05 if i == 30 else 0.01         # one step came 50 ms late
+        clock.t += dt
+        head.step(dt)
+        assert head.told[2] <= target + 0.05
+
+
 def test_the_web_side_passes_the_time_on():
     head, robot, clock = make()
 

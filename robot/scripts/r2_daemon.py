@@ -218,6 +218,7 @@ class Reachy2:
     def __init__(self, host: str) -> None:
         self.host = host
         self.sdk = None
+        self.video_asked = 0.0
 
     def connect(self) -> None:
         from reachy2_sdk import ReachySDK
@@ -248,11 +249,22 @@ class Reachy2:
                 antenna.goal_position = float(deg)
         self.head.send_goal_positions()
 
+    def teleop(self):
+        """The head cameras. The robot's video service comes up after its other services (and again after an
+        emergency stop), so a connection made too early has none: ask again, at most every 5 s."""
+        cams = self.sdk.cameras
+        if (cams is None or cams.teleop is None) and time.monotonic() - self.video_asked > 5:
+            self.video_asked = time.monotonic()
+            self.sdk._cameras = cams = self.sdk._setup_video()
+        return cams.teleop if cams else None
+
     def camera(self) -> dict:
         """The pictures as streamed are rectified: their model is P (pinhole, no distortion), per eye."""
         from reachy2_sdk.media.camera import CameraView
 
-        cam = self.sdk.cameras.teleop
+        cam = self.teleop()
+        if cam is None:
+            raise ConnectionError("the Reachy 2's cameras do not answer")
         out: dict = {}
         for name, view in (("left", CameraView.LEFT), ("right", CameraView.RIGHT)):
             height, width, _model, _d, _k, _r, p = cam.get_parameters(view)
@@ -267,7 +279,8 @@ class Reachy2:
     def jpeg(self):
         from reachy2_sdk.media.camera import CameraView
 
-        got = self.sdk.cameras.teleop.get_compressed_frame(CameraView.LEFT)
+        cam = self.teleop()
+        got = cam.get_compressed_frame(CameraView.LEFT) if cam else None
         return got[0] if got else None
 
 
@@ -362,10 +375,16 @@ class Head:
                 # a spring without overshoot towards the target: the head speeds up and slows down gently, and
                 # trails a steady turn by 2 * smooth seconds
                 w, speed = 1.0 / smooth, self.speed or (0.0,) * len(self.told)
-                push = self.max_speed * w * dt            # full speed is reached in smooth seconds, not at once
-                speed = tuple(max(-self.max_speed, min(self.max_speed, v + max(-push, min(push, (w * w * (b - a) - 2 * w * v) * dt))))
-                              for a, b, v in zip(self.told, goal, speed))
-                self.told, self.speed = tuple(a + v * dt for a, v in zip(self.told, speed)), speed
+                # in steps much shorter than smooth: one long step (this loop was held up for a moment) would throw
+                # the head past the target, up to 6 degrees with smooth 0.02 and a step of 50 ms
+                n = max(1, math.ceil(4 * dt / smooth))
+                h, told = dt / n, self.told
+                push = self.max_speed * w * h             # full speed is reached in smooth seconds, not at once
+                for _ in range(n):
+                    speed = tuple(max(-self.max_speed, min(self.max_speed, v + max(-push, min(push, (w * w * (b - a) - 2 * w * v) * h))))
+                                  for a, b, v in zip(told, goal, speed))
+                    told = tuple(a + v * h for a, v in zip(told, speed))
+                self.told, self.speed = told, speed
             else:
                 self.told, self.speed = tuple(approach(a, b, step) for a, b in zip(self.told, goal)), None
             told, antennas = self.told, (self.antennas if self.use_antennas and not move else (0.0, 0.0))
