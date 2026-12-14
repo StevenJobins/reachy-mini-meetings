@@ -11,8 +11,11 @@
 //   POST /chat/completions    like Gemini's OpenAI-compatible endpoint; Authorization: Bearer <installation>
 //                             over the free time: 402
 //   GET  /usage               {used_min, free_min, unlimited} for that installation, counts nothing
+//   GET  /turn                {iceServers}: Cloudflare's relays (TURN) with credentials for a day, for the video of a
+//                             headset on another network (robot/scripts/r2_video.py --relay)
 //
-// Secrets (wrangler secret put …): DEEPL_AUTH_KEY, GEMINI_API_KEY. FREE_MINUTES is in wrangler.toml.
+// Secrets (wrangler secret put …): DEEPL_AUTH_KEY, GEMINI_API_KEY, and for /turn TURN_KEY_ID, TURN_KEY_API_TOKEN
+// (a TURN key of Cloudflare Realtime). FREE_MINUTES is in wrangler.toml.
 // An installation id is not a login: someone who makes up new ids gets new free hours. Good enough while the app
 // is not public; before that, sign-in belongs here.
 
@@ -41,6 +44,14 @@ export default {
     if (!UUID.test(install)) return json({ message: "no installation id" }, 403);
     try {
       if (request.method === "GET" && path === "/usage") return json({ ...(await usage(env.DB, install, false)), free_min: free });
+      if (request.method === "GET" && path === "/turn") {
+        const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${env.TURN_KEY_API_TOKEN ?? ""}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ ttl: 86400 }),
+        });
+        return new Response(r.body, { status: r.ok ? 200 : r.status, headers: { "Content-Type": "application/json" } });
+      }
       if (request.method !== "POST") return json({ message: "not found" }, 404);
       const body = await request.text();
       if (body.length > MAX_BODY) return json({ message: "too large" }, 413);

@@ -3,6 +3,9 @@
 #
 #   ./start_r2.sh 192.168.0.71            # the robot's address on the network cable; more arguments go on to
 #                                         # start_meeting.sh (and from there to the backend)
+#   ./start_r2.sh 192.168.0.71 --remote   # also for a headset on another network: start_meeting.sh opens the tunnel,
+#                                         # and r2_video.py offers the pictures over a relay too (--relay: Cloudflare's,
+#                                         # with credentials from our service, service/worker.js)
 #
 # Starts r2_daemon.py (the head, at most $speed degrees a second, following softly), r2_video.py and, with sound=robot,
 # r2_speaker.py, then ./start_meeting.sh, which
@@ -38,7 +41,8 @@ gstpy="$HOME/Library/Application Support/com.pollen-robotics.reachy-mini/.venv/b
 [[ -x $gstpy ]] || { echo "r2_video.py needs the Python of the Reachy Mini Control app (GStreamer): install the app."; exit 1 }
 [[ -n "$(curl -s -m 2 localhost:8000/api/daemon/status)" ]] && { echo "Port 8000 answers already: quit Reachy Mini Control (or an older r2_daemon.py) first."; exit 1 }
 
-mic_out=() sound_in=()
+mic_out=() sound_in=() relay=()
+(( ${@[(I)--remote]} )) && relay=(--relay ${REACHY_SERVICE_URL:-https://reachy-meetings.dominic-ill.workers.dev})
 [[ $sound == robot ]] && mic_out=(--audio-port $soundport $((soundport + 1)) --raw-audio-port $((soundport + 3))) sound_in=(--mic udp:$soundport --voice-out udp:$((soundport + 2)) --pause-db -26)
 setopt NO_BG_NICE     # zsh runs background jobs at a lower priority, and the video is the first to suffer
 echo "Connecting to the Reachy 2 at $host ..."
@@ -46,7 +50,7 @@ $r2py -u robot/scripts/r2_daemon.py --host $host --max-speed $speed --smooth $sm
 robot=$!
 # again after 3 s when it ends: the robot's video service restarts now and then, and takes 20 s for it
 while true; do
-  "$gstpy" -u robot/scripts/r2_video.py --host $host $eyes $encode $mic_out 2>&1 | grep --line-buffered -v gst_plugin_webrtc_signalling >> $logs/r2-video.log
+  "$gstpy" -u robot/scripts/r2_video.py --host $host $eyes $encode $mic_out $relay 2>&1 | grep --line-buffered -v gst_plugin_webrtc_signalling >> $logs/r2-video.log
   sleep 3
 done &
 video=$!
@@ -64,4 +68,11 @@ for i in {1..15}; do [[ -n "$(curl -s -m 2 localhost:8000/api/daemon/status)" ]]
 [[ -n "$(curl -s -m 2 localhost:8000/api/daemon/status)" ]] || { echo "r2_daemon.py does not answer. Last lines of $logs/r2.log:"; tail -5 $logs/r2.log | cut -c1-160; exit 1 }
 echo "Pictures: $logs/r2-video.log"
 
-./start_meeting.sh --vision-camera http://127.0.0.1:8000/api/r2/camera.mjpg --vision-pieces 6x4 --vision-confidence 0.4 --voice-live $sound_in "$@"
+meeting=(--vision-camera http://127.0.0.1:8000/api/r2/camera.mjpg --vision-pieces 6x4 --vision-confidence 0.4 --voice-live $sound_in "$@")
+if [[ $app == 1 ]]; then
+  # app=1 ./start_r2.sh <address>: the Mac app's window instead of the terminal. It starts gateway and backend itself
+  # (laptop-app, built with laptop-app/build_app.sh), with the Reachy 2's options; quitting it ends everything here.
+  open -W --env REACHY_BACKEND_ARGS="$meeting" "laptop-app/dist/Reachy Meetings.app"
+else
+  ./start_meeting.sh $meeting
+fi

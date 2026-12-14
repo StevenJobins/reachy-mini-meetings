@@ -268,6 +268,8 @@ class Supervisor:
         args = [self.python, "-m", "reachy_meetings_backend.captions"]
         if self.meeting_lang != "auto":
             args += ["--meeting-lang", self.meeting_lang]
+        # more options for the backend, e.g. the Reachy 2's camera and sound (start_r2.sh with app=1)
+        args += self.environ.get("REACHY_BACKEND_ARGS", "").split()
         self.backend = self._start("backend", args, self.repo / "backend", env)
 
     def open_control(self) -> None:

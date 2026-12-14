@@ -36,6 +36,11 @@ on 127.0.0.1 as 16 kHz mono float32: one for the caption backend
 --raw-audio-port sends both microphones as they come (16 kHz stereo float32) as well: record_meeting.py --mic-raw
 keeps them, so another way of making the one sound can be tried on a recording afterwards.
 Without, it is thrown away and the backend listens to the laptop's microphone.
+
+--relay <address of our service>: for a headset on another network (./start_r2.sh ... --remote). The pictures go
+from this laptop to the headset directly where the two networks allow it; where they do not, over a relay. The relays
+are Cloudflare's, and their credentials for a day come from our own Worker (service/worker.js, GET /turn), asked at
+the start and every six hours. When it does not answer the log says so and only the direct ways are offered.
 """
 
 import argparse
@@ -43,9 +48,13 @@ import asyncio
 import ctypes
 import json
 import logging
+import os
 import signal
 import socket
+import threading
 import time
+import urllib.request
+import uuid
 
 import gi
 import numpy as np
@@ -196,6 +205,19 @@ def out_line(port: int, kbit: int, encode: str, mono: bool, pace: bool = True, h
             f"signalling-server-port={port} video-caps=video/x-h264 " + how + eye.format(i=0) + ("" if mono else eye.format(i=1)))
 
 
+def relay_uris(service: str) -> list:
+    """Cloudflare's relays with credentials for a day, from our Worker's /turn, as webrtcbin's add-turn-server takes
+    them: over UDP, and over TLS on 443 for networks that let nothing else out."""
+    install = os.environ.get("REACHY_INSTALL_ID") or str(uuid.UUID(int=uuid.getnode()))
+    ask = urllib.request.Request(service.rstrip("/") + "/turn",
+                                 headers={"Authorization": f"Bearer {install}", "User-Agent": "reachy-meetings"})
+    with urllib.request.urlopen(ask, timeout=5) as answer:
+        servers = json.load(answer)["iceServers"]
+    return [f"{url.split(':', 1)[0]}://{s['username']}:{s['credential']}@{url.split(':', 1)[1]}"
+            for s in servers if s.get("username") for url in s["urls"]
+            if url.endswith(":3478?transport=udp") or url.startswith("turns:") and ":443" in url]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--host", required=True, help="the Reachy 2's address, best the one on the cable")
@@ -222,8 +244,24 @@ def main() -> None:
     ap.add_argument("--raw-audio-port", type=int, nargs="+", default=[],
                     help="with --audio-port: both microphones as they come, 16 kHz stereo float32, to these UDP ports")
     ap.add_argument("--producer", default="", help="the robot stream's id, if it is known (else it is looked up)")
+    ap.add_argument("--relay", default="", metavar="URL",
+                    help="our service's address: also offer the pictures over its relays, for a headset on another network")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s", datefmt="%H:%M:%S")
+
+    relays = []
+
+    def ask_relays():
+        while True:
+            try:
+                relays[:] = relay_uris(args.relay)
+                log.info("%d relay address(es) from %s", len(relays), args.relay)
+            except Exception as e:
+                log.warning("no relays from %s (%s): only the direct ways are offered", args.relay, e)
+            time.sleep(6 * 3600 if relays else 60)
+
+    if args.relay:
+        threading.Thread(target=ask_relays, daemon=True).start()
 
     producer = args.producer or asyncio.run(producer_id(args.host, args.robot_port))
     if not producer:
@@ -297,7 +335,14 @@ def main() -> None:
 
     pipeline.connect("deep-element-added", on_element)
     src.connect("pad-added", on_pad)
-    ws.connect("consumer-added", lambda _ws, peer, _bin: log.info("headset %s takes the pictures", peer[:8]))
+
+    def on_headset(_ws, peer, webrtcbin):
+        uris = list(relays)
+        for uri in uris:   # before the offer is made, so that it carries the relay's candidates
+            webrtcbin.emit("add-turn-server", uri)
+        log.info("headset %s takes the pictures%s", peer[:8], f", {len(uris)} relay address(es) offered" if args.relay else "")
+
+    ws.connect("consumer-added", on_headset)
     ws.connect("consumer-removed", lambda _ws, peer, _bin: log.info("headset %s left", peer[:8]))
 
     decoded, keys, said, decoded_any = [0, 0], [0, 0], [""], [False]

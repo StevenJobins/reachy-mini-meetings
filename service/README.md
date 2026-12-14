@@ -9,7 +9,7 @@ There is no payment in it: "more than an hour costs something" is, for now, a ro
 |---|---|
 | The program | `worker.js`, settings in `wrangler.toml` |
 | The tables | `schema.sql` (`usage_minutes`, `plans`), in the D1 database `reachy-meetings` |
-| Secrets | `DEEPL_AUTH_KEY`, `GEMINI_API_KEY` (`npx wrangler secret put <name>`); `FREE_MINUTES` in `wrangler.toml` |
+| Secrets | `DEEPL_AUTH_KEY`, `GEMINI_API_KEY`, and for the relays `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` (`npx wrangler secret put <name>`); `FREE_MINUTES` in `wrangler.toml` |
 | Who calls it | the backend (`translate.py`, `summary.py`) when `REACHY_SERVICE_URL` and `REACHY_INSTALL_ID` are set, which the Mac app does once `SERVICE_URL` in `laptop-app/reachy_meetings_app/supervisor.py` names the worker |
 
 Set up, once (in this folder):
@@ -22,6 +22,17 @@ npx wrangler secret put DEEPL_AUTH_KEY
 npx wrangler secret put GEMINI_API_KEY
 npx wrangler deploy                             # prints the address: that is SERVICE_URL
 ```
+
+Relays for the video of a headset on another network (`GET /turn`, used by `robot/scripts/r2_video.py --relay`): make
+a TURN key in the Cloudflare dashboard (*Realtime > TURN Server*; the secret is shown once), then
+
+```bash
+npx wrangler secret put TURN_KEY_ID
+npx wrangler secret put TURN_KEY_API_TOKEN
+npx wrangler deploy
+```
+
+Relayed traffic is billed by Cloudflare (0.05 $ a GB in 2026-12).
 
 Unlock an installation (its id is in the Mac app's note when the hour is used up, and in its settings file):
 
