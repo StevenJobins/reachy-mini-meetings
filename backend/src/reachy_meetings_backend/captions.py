@@ -107,7 +107,7 @@ import websockets
 
 from .depth import DepthEstimator
 from .segmenter import Segment, Segmenter, SegmenterCfg
-from .stt import AUTO
+from .stt import SURE, pick_language
 from .study import DEFAULT_DIR as DEFAULT_STUDY_DIR
 
 log = logging.getLogger("reachy_captions")
@@ -122,7 +122,7 @@ RESHOW_S = 12  # finals younger than this are still on show in the headset (it k
 # before and 1.4 s with it (median of 8 German sentences, 2026-11-16). Shorter fires inside sentences, and each
 # time the large model keeps Whisper busy for 0.7 s.
 EARLY_S = 0.3
-LANG_MIN_S = 2.0
+LIKELY_S, LIKELY_N = 600, 2   # a language sure in this many utterances in this long is "heard lately" (likely_langs)
 SENTENCE_END = re.compile(r"[.!?][\"'»”)]*$")
 SPLIT_WORDS = 4   # Translate me: a sentence this long is said at once; "Also ich glaube." was a hesitation
 ECHO_S = 0.6   # the remote user's voice from Reachy's speaker: room captions pause this long after their last
@@ -412,10 +412,6 @@ class Pipeline:
         self.finalized: set[int] = set()
         self.shown: deque[dict] = deque(maxlen=4)   # the last finals, to translate again when the language is switched
         self.partial_tr: dict[int, tuple[float, int]] = {}   # id -> (time, text length) of last partial translation
-        # Language per utterance, detected by the fast partial model, so the big model needn't detect it
-        # again (that costs 0.75 s): auto language at no extra delay. Only from live text of LANG_MIN_S or more:
-        # the first second of German sentences came out as English ("Ja" -> "Yeah").
-        self.seg_lang: dict[int, str] = {}
         self.early: dict[int, tuple[int, asyncio.Task]] = {}   # id -> (samples, _early task): final text under way
         self.translated: dict[int, tuple[str, str]] = {}       # id -> (text, its translation) from the live text
         self.server = CaptionServer(args.host, args.port, args.target, args.allow_hf, args.lan_secret)
@@ -451,6 +447,7 @@ class Pipeline:
         self.me_out: asyncio.Queue = asyncio.Queue()     # (prepare task, speech end) in speaking order
         self.me_translators: dict = {}
         self.room_langs: deque[tuple[float, str]] = deque(maxlen=50)   # (time, lang) of room utterances
+        self.sure_langs: deque[tuple[float, str]] = deque(maxlen=50)   # those whose language was a sure guess
         self.speaking_until = 0.0   # Reachy talks: its own voice must not become captions or turn the head
         self.me_speak = True        # Reachy speaks the remote user's words ({"type": "me_mode"})
         self.me_until = 0.0         # the remote user talks through Reachy's speaker (transcribe-only mode)
@@ -494,7 +491,7 @@ class Pipeline:
             except RuntimeError as e:
                 log.warning("No summary: %s", e)
 
-    async def _stt(self, model, audio, language=None, timing: dict | None = None, prio: int = 1) -> tuple[str, str]:
+    async def _stt(self, model, audio, language=None, timing: dict | None = None, prio: int = 1) -> tuple:
         self.pending += 1
         queued = time.time()
 
@@ -596,12 +593,10 @@ class Pipeline:
 
     async def _partial(self, seg: Segment, wall_end: float) -> None:
         speaker = self._speaker(seg)
-        text, lang = await self._stt(self.stt_partial, seg.audio)
+        text, lang = await self._stt(self._partial_stt, seg.audio, self.likely_langs())
         speaker = await speaker if speaker else None
         if not text or seg.id in self.finalized:
             return
-        if len(seg.audio) >= LANG_MIN_S * 16000:
-            self.seg_lang[seg.id] = lang
         cap = self._caption(seg, wall_end, text, lang, voice=speaker)
         self._send(cap)
         # Translate live text too, so the bubble is readable while the person still talks. Throttled
@@ -617,19 +612,36 @@ class Pipeline:
                 self.translated[seg.id] = (text, translation)
                 self._send({**cap, "translation": translation, "translating": False})
 
-    def _final_stt(self, audio: np.ndarray, language: str | None = None) -> tuple[str, str]:
-        """The final model; a language the live text did not give comes from the fast model (0.1 s, the large
-        one takes 0.75 s for it)."""
-        if not language and self.stt_partial and not self.args.lang:
-            language = self.stt_partial.detect_language(audio)
-        return self.stt(audio, language)
+    def likely_langs(self) -> tuple[str, ...]:
+        """Languages heard in the room lately: a sure guess in LIKELY_N utterances or more in the last LIKELY_S.
+        An unsure guess goes to one of them (stt.pick_language). Only sure ones count: text invented on noise is
+        mostly English and unsure, and with it "heard lately", German of 0.59 became English (2026-12-12)."""
+        now = time.time()
+        langs = [lang for t, lang in self.sure_langs if now - t < LIKELY_S]
+        return tuple(lang for lang in set(langs) if langs.count(lang) >= LIKELY_N)
 
-    async def _early(self, seg: Segment, wall_end: float) -> tuple[str, str]:
+    def _partial_stt(self, audio: np.ndarray, likely: tuple[str, ...] = ()) -> tuple[str, str]:
+        """Live text, in the language the fast model hears in the utterance so far. Through the Reachy 2's
+        microphones that was another one than the final's for 30 of 53 live texts (2026-12-12); the final corrects it."""
+        return self.stt_partial(audio, self.args.lang or self.stt_partial.detect_language(audio, likely))
+
+    def _final_stt(self, audio: np.ndarray, likely: tuple[str, ...] = ()) -> tuple[str, str, bool]:
+        """The final model, in the language it hears in the whole utterance itself (no extra time on the Mac:
+        stt.EncodeOnce) -> text, language, whether that was a sure guess. Until 2026-12-12 the language came from
+        the live text, guessed by the fast model from the first seconds: German came out as English that way, and
+        Whisper told to write English translates."""
+        if self.args.lang:
+            return *self.stt(audio, self.args.lang), True
+        probs = self.stt.language_probs(audio)
+        lang = pick_language(probs, self.args.langs, likely)
+        return *self.stt(audio, lang), probs[lang] >= SURE
+
+    async def _early(self, seg: Segment, wall_end: float) -> tuple[str, str, bool]:
         """The utterance as it stands after EARLY_S of silence, with the final model: shown as live text at once,
         and the final takes text and translation from here if nothing more was said."""
         me = asyncio.current_task()
         speaker = self._speaker(seg)
-        text, lang = await self._stt(self._final_stt, seg.audio, self.seg_lang.get(seg.id))
+        text, lang, sure = await self._stt(self._final_stt, seg.audio, self.likely_langs())
         speaker = await speaker if speaker else None
         target, translator = self.target, self.translator
         if text and self.early.get(seg.id, (0, None))[1] is me:   # not if speech went on or the final took over
@@ -641,19 +653,18 @@ class Pipeline:
                 self.translated[seg.id] = (text, translation)
                 if self.early.get(seg.id, (0, None))[1] is me:
                     self._send({**cap, "translation": translation, "translating": False})
-        return text, lang
+        return text, lang, sure
 
     async def _final(self, seg: Segment, wall_end: float) -> None:
         speaker = self._speaker(seg)
         n, early = self.early.pop(seg.id, (0, None))
         reused = bool(early and n == len(seg.audio))
         if reused:
-            text, lang = await early
+            text, lang, sure = await early
         else:
             if early:
                 early.cancel()
-            text, lang = await self._stt(self._final_stt, seg.audio, self.seg_lang.get(seg.id))
-        self.seg_lang.pop(seg.id, None)
+            text, lang, sure = await self._stt(self._final_stt, seg.audio, self.likely_langs())
         speaker = await speaker if speaker else None
         self.finalized.add(seg.id)
         self.partial_tr.pop(seg.id, None)
@@ -674,6 +685,8 @@ class Pipeline:
                       for p in self.people.people])
         if text:
             self.room_langs.append((time.time(), lang))
+            if sure:
+                self.sure_langs.append((time.time(), lang))
         target, translator = self.target, self.translator
         if translation:   # the live text was already this sentence: no second request
             log.info("[%d %s] %s", seg.id, target, translation)
@@ -775,13 +788,12 @@ class Pipeline:
         return self.me_translators[target]
 
     def _me_stt(self, audio: np.ndarray, _language=None) -> tuple[str, str]:
-        """The remote user's speech, in whatever language they speak (never --lang). The fast model finds the
-        language (one encoder pass, ~0.1 s), so the big one needn't detect it again (~0.6 s)."""
-        lang = self.stt_partial.detect_language(audio) if self.stt_partial else AUTO
+        """The remote user's speech, in whatever language they speak (never --lang); the model that writes the
+        text also names the language (no extra time on the Mac: stt.EncodeOnce)."""
         # --me-model fast: the small model, ~0.2 s instead of 0.8-2 s for the large one (measured 2026-10 and in the
         # headset test of 2026-11-11: Reachy started 1.4-4 s after the end of a sentence, most of it this step)
-        fast = self.args.me_model == "fast" and self.stt_partial
-        return (self.stt_partial if fast else self.stt)(audio, lang)
+        model = self.stt_partial if self.args.me_model == "fast" and self.stt_partial else self.stt
+        return model(audio, model.detect_language(audio))
 
     async def _me_prepare(self, seg: Segment) -> dict | None:
         """Transcribe, translate and synthesize one sentence of the remote user; played later, in order."""

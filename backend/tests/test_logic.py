@@ -431,6 +431,86 @@ def test_language_detection_only_picks_among_the_meeting_languages():
     assert pick_language({"cs": 0.9, "pl": 0.1}, ("de", "en")) == "cs", "none of them scored: the best one"
 
 
+def test_an_unsure_language_guess_goes_to_a_language_heard_lately():
+    unsure = {"en": 0.45, "de": 0.25, "nn": 0.2, "pt": 0.1}   # German through the robot's microphones
+    assert pick_language(unsure) == "en"
+    assert pick_language(unsure, likely=("de",)) == "de"
+    assert pick_language(unsure, likely=("de", "en")) == "en", "both heard lately: the likelier one"
+    assert pick_language({"fr": 0.9, "de": 0.05, "en": 0.05}, likely=("de", "en")) == "fr", "a sure guess stays"
+    assert pick_language({"cy": 0.5, "de": 0.3, "en": 0.2}, ("de", "en"), likely=("cy",)) == "de", "--langs still rules"
+
+
+def test_languages_heard_lately_need_two_sure_utterances():
+    import time
+
+    from reachy_meetings_backend.captions import Pipeline
+
+    p = Pipeline.__new__(Pipeline)
+    now = time.time()
+    p.sure_langs = [(now - 700, "fr"), (now - 650, "fr"), (now - 60, "de"), (now - 30, "cy"), (now - 5, "de")]
+    assert p.likely_langs() == ("de",)   # Welsh once is a wrong guess, French was too long ago
+
+
+def test_final_text_is_in_the_language_of_the_whole_utterance():
+    from reachy_meetings_backend.captions import Pipeline
+
+    class Model:
+        def __init__(self, probs):
+            self.probs = probs
+
+        def language_probs(self, audio):
+            return self.probs
+
+        def detect_language(self, audio, likely=()):
+            return pick_language(self.probs, (), likely)
+
+        def __call__(self, audio, language=None):
+            return f"text in {language}", language
+
+    p = Pipeline.__new__(Pipeline)
+    p.args = type("A", (), {"lang": None, "langs": (), "me_model": "large"})()
+    # "Mein Name ist Dominik" through the robot's microphones: the fast model hears English, the large one too
+    p.stt, p.stt_partial = Model({"en": 0.65, "de": 0.29}), Model({"en": 0.56, "la": 0.1})
+    audio = np.zeros(16000, np.float32)
+    assert p._final_stt(audio) == ("text in en", "en", False), "an unsure guess: not counted as heard"
+    assert p._final_stt(audio, ("de",)) == ("text in de", "de", False), "German was heard here lately"
+    assert p._partial_stt(audio, ("de",)) == ("text in en", "en")
+    p.stt.probs = {"de": 0.96, "en": 0.04}
+    assert p._final_stt(audio) == ("text in de", "de", True)
+    assert p._me_stt(audio) == ("text in de", "de")
+    p.args.me_model = "fast"
+    assert p._me_stt(audio) == ("text in en", "en")
+    p.args.lang = "it"                                # --lang: nothing is guessed in the room
+    assert p._final_stt(audio) == ("text in it", "it", True) and p._partial_stt(audio) == ("text in it", "it")
+    assert p._me_stt(audio) == ("text in en", "en"), "the remote user's language is never forced"
+
+
+def test_invented_text_in_other_languages_and_faster_than_speech_is_dropped():
+    from reachy_meetings_backend.stt import too_fast
+
+    assert not plausible("ご視聴ありがとうございました", 0.0, -0.2, 1.0)        # "thanks for watching", sure of itself
+    assert not plausible("Merci.", 0.3, -0.3, 1.0) and plausible("Merci.", 0.05, -0.2, 1.0)
+    assert not plausible("ありがとうございました。", 0.1, -0.7, 1.0)
+    assert plausible("Merci beaucoup pour votre aide.", 0.3, -0.6, 1.0)
+    assert too_fast("On y met des choses on se fait que c'est à la cour de soirée.", 2.0)   # 14 words on 2.0 s of noise
+    assert not too_fast("I think we should move the deadline to the end of next week.", 3.3)   # read fast: 13 words
+    assert not too_fast("Ja genau.", 0.5)
+
+
+def test_encoder_runs_once_for_the_same_sound():
+    import pytest
+
+    mx = pytest.importorskip("mlx.core")
+    from reachy_meetings_backend.stt import EncodeOnce
+
+    enc = EncodeOnce(lambda mel: mel * 2)
+    a = mx.ones((1, 4, 2))
+    assert enc(a).tolist() == enc(mx.ones((1, 4, 2))).tolist() and enc.runs == 1   # language, then text, retries
+    assert enc(mx.zeros((1, 4, 2))).tolist() == mx.zeros((1, 4, 2)).tolist() and enc.runs == 2   # the next utterance
+    enc(mx.zeros((1, 3, 2)))
+    assert enc.runs == 3
+
+
 def voice(base: np.ndarray, spread: float = 0.3) -> np.ndarray:
     return base + spread * rng.standard_normal(base.shape)
 
