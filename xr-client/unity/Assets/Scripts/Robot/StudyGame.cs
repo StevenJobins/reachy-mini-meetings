@@ -1,24 +1,26 @@
 // The poster-session study in the headset (docs/study.md): the "Reachy challenge". Only there when switched on,
 // otherwise the app is the meeting app as always:
 //   adb shell am start -n ch.ethz.reachymeetings/com.unity3d.player.UnityPlayerGameActivity -e study on
-// ("-e study off" switches back; remembered on the headset; "-e studylag 100" = the extra delay in ms, default 100).
+// ("-e study off" switches back; remembered on the headset; "-e studylag 100" = an extra delay in ms, default 0).
 // While the app runs, the laptop switches it on and off (DemoSwitch.cs, ./demo.sh challenge).
 //
 // A visitor looks at one Christmas ball after the other, as fast as they can; a ball counts once Reachy's measured
-// head has stayed on it for a moment (Study.cs, PointingRound). Two rounds of six balls: one with the normal
+// head has stayed on it for a moment (Study.cs, PointingRound). Every round starts at the nutcracker (a plush toy).
+// Two rounds of five balls (white, red, clear, silver, red with decoration): one with the normal
 // world-locked view (the latency hiding of VideoWindow and the room panorama), one with the picture fixed in front of
-// the eyes and no panorama; which comes first alternates per visitor. Every target Reachy gets is held back by a
-// fixed extra delay (RobotControl.ExtraLagS), the stand-in for a real remote connection, so the poster hall's Wi-Fi
-// does not decide the result and the January measurement runs under the same conditions.
-// After round 2: three questions with big buttons (which round felt more direct, the Fast Motion Sickness Scale, VR
-// experience). The result goes to the laptop ({"type": "study_result"}, backend .../study.py), which shows the
+// the eyes and no panorama; which comes first alternates per visitor. Every target Reachy gets can be held back by a
+// fixed extra delay in both rounds (RobotControl.ExtraLagS, "-e studylag"), a stand-in for a remote connection; it is
+// 0 since 2026-12-12: the Reachy 2 over Wi-Fi is late enough by itself.
+// After each round: the Fast Motion Sickness Scale with big buttons, so each view has its own rating. After round 2
+// also: which round felt more direct, VR experience. Whoever rates round 1 at StopOfferFms or more may leave it at
+// that: the session goes to the laptop as incomplete (not on the leaderboard, the rating is kept). The result goes to the laptop ({"type": "study_result"}, backend .../study.py), which shows the
 // leaderboard and a QR code for the visitor's phone, and is kept on the headset until the laptop confirms it.
 // Setup (gear button on the start card): look at each ball until it sits in the ring that marks Reachy's camera
 // centre, hold still, pinch its tile: the measured head pose is the ball's place.
 // The meeting app's menu, notes and subtitles are hidden meanwhile, the mic is muted, and nodding / hand gestures do
 // not move the antennas (they would hold the head still mid-task, RobotControl.StudyMode).
 // The Christmas look of the whole study (xr-client/pages/xmas/xmas.css, the same colours): night-blue cards with the
-// string of the seven balls along the top and a little snow, gold for what can be pressed, the balls drawn as
+// string of the nutcracker and the five balls along the top and a little snow, gold for what can be pressed, the balls drawn as
 // Christmas balls with a cap. Nothing of it while a round runs except the ball to look at.
 
 using System;
@@ -32,17 +34,19 @@ using UnityEngine;
 public class StudyGame : MonoBehaviour
 {
     const string ModeKey = "study", LayoutKey = "study_layout", NumberKey = "study_n", LagKey = "study_lag_ms", PendingKey = "study_pending";
-    const float DefaultLagMs = 100;
+    const float DefaultLagMs = 0;
     const float Distance = 1.5f, FollowRate = 3f, Pad = 0.06f;
     const float CountdownS = 3f, ResultIdleS = 45f, RetryS = 5f, SteadyDeg = 1f, SteadyS = 0.5f, FreshS = 0.5f;
+    const int StopOfferFms = 12;  // sickness after round 1 (0..20) from which the visitor is offered to stop
     const float ArrowDeg = 40f;   // the arrow shows the way while the ball is further than this from where you look
     const float HudUp = 0.34f, ArrowR = 0.3f;
 
-    // xmas.css: --b-white ... --b-orange, and the card colours
+    // the real balls of 2026-12-14 (Study.cs StudyLayout); "clear" is drawn see-through with a rim, "decorated" red
+    // with gold bands, the nutcracker as a little figure (Ornament.Set). The colour is also the arrow's.
     static readonly Dictionary<string, Color> BallColour = new Dictionary<string, Color>
     {
-        { "white", Hex(0xeef2f8) }, { "red", Hex(0xd9363e) }, { "blue", Hex(0x3d74e6) }, { "yellow", Hex(0xf2c14e) },
-        { "purple", Hex(0x9a5bd6) }, { "green", Hex(0x2f9e5e) }, { "orange", Hex(0xf08a24) },
+        { "nutcracker", Hex(0xc8202e) }, { "white", Hex(0xeef2f8) }, { "red", Hex(0xd9363e) }, { "clear", Hex(0xcfe3f5) },
+        { "silver", Hex(0xb4bcc8) }, { "decorated", Hex(0xb81f2b) },
     };
     static readonly Color Night = Hex(0x0c1424, 0.94f), Gold = Hex(0xf2c14e), GoldOver = Hex(0xf7d37a),
         GoldInk = Hex(0x1d1503), Frost = Hex(0xa3b3c9), Pine = Hex(0x2f9466), Cap = Hex(0xc9a24a), Thread = Hex(0xa3b3c9, 0.6f);
@@ -50,11 +54,13 @@ public class StudyGame : MonoBehaviour
 
     static Color Hex(int rgb, float a = 1) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
 
-    /// <summary>A Christmas ball hanging from its pivot: a thread `drop` long (0 = none), the cap, the ball, a shine.</summary>
+    /// <summary>A Christmas ball hanging from its pivot: a thread `drop` long (0 = none), the cap, the ball, a shine;
+    /// or, for the nutcracker, a little figure (hat, face, beard, red coat).</summary>
     class Ornament
     {
         public readonly Transform Pivot;
         readonly Ui.Rect thread, cap, ball, shine;
+        readonly Ui.Rect[] extra = new Ui.Rect[4];   // gold bands of the decorated ball, parts of the nutcracker
 
         public Ornament(Transform parent, Material panel, int queue, string name)
         {
@@ -64,18 +70,55 @@ public class StudyGame : MonoBehaviour
             cap = Ui.Quad(Pivot, "Cap", panel, queue);
             ball = Ui.Quad(Pivot, "Ball", panel, queue);
             shine = Ui.Quad(Pivot, "Shine", panel, queue + 1);
+            for (int i = 0; i < extra.Length; i++) extra[i] = Ui.Quad(Pivot, "Extra", panel, queue + 1);
         }
 
-        /// <summary>d = the ball's diameter (m). The pivot is the top of the thread, or of the cap without one.</summary>
-        public void Set(float d, float drop, Color colour)
+        /// <summary>d = the ball's diameter (m). The pivot is the top of the thread, or of the cap without one.
+        /// `name` is a target of StudyLayout (or a colour name of BallColour).</summary>
+        public void Set(float d, float drop, string name)
         {
+            var colour = BallColour.TryGetValue(name, out var c) ? c : Color.white;
             float capH = d * 0.2f, cy = -drop - capH - d / 2 + d * 0.06f;
             thread.Show(drop > 0);
             if (drop > 0) thread.Set(Mathf.Max(0.002f, d * 0.035f), drop, 0.001f, new Vector3(0, -drop / 2, 0), Thread);
-            cap.Set(d * 0.36f, capH, d * 0.04f, new Vector3(0, -drop - capH / 2, -0.0005f), Cap);
-            ball.Set(d, d, d / 2, new Vector3(0, cy, 0), colour);
-            shine.Set(d * 0.28f, d * 0.16f, d * 0.08f, new Vector3(-d * 0.18f, cy + d * 0.2f, -0.001f), new Color(1, 1, 1, 0.55f));
+            foreach (var e in extra) e.Show(false);
+            ball.Border(new Color(0, 0, 0, 0), 0);
             shine.T.localRotation = Quaternion.Euler(0, 0, 30);
+            if (name == StudyLayout.Home)
+            {
+                // the nutcracker, standing in the ball's place: black hat with a gold band, face, white beard, red coat
+                float top = -drop;
+                cap.Set(d * 0.46f, d * 0.36f, d * 0.04f, new Vector3(0, top - d * 0.18f, -0.0005f), Hex(0x15171c));
+                Part(0, d * 0.5f, d * 0.07f, d * 0.02f, new Vector3(0, top - d * 0.33f, -0.0012f), Cap);
+                ball.Set(d * 0.38f, d * 0.34f, d * 0.08f, new Vector3(0, top - d * 0.53f, 0), Hex(0xf1c9a5));
+                Part(1, d * 0.4f, d * 0.13f, d * 0.06f, new Vector3(0, top - d * 0.66f, -0.0012f), Hex(0xf4f4f4));
+                Part(2, d * 0.62f, d * 0.5f, d * 0.08f, new Vector3(0, top - d * 0.95f, -0.0008f), colour);
+                Part(3, d * 0.62f, d * 0.07f, d * 0.02f, new Vector3(0, top - d * 1.0f, -0.0012f), Cap);
+                shine.Show(false);
+                return;
+            }
+            cap.Set(d * 0.36f, capH, d * 0.04f, new Vector3(0, -drop - capH / 2, -0.0005f), Cap);
+            if (name == "clear")
+            {
+                ball.Set(d, d, d / 2, new Vector3(0, cy, 0), new Color(colour.r, colour.g, colour.b, 0.22f));
+                ball.Border(new Color(1, 1, 1, 0.8f), d * 0.05f);
+            }
+            else ball.Set(d, d, d / 2, new Vector3(0, cy, 0), colour);
+            if (name == "decorated")
+            {
+                Part(0, d * 0.92f, d * 0.1f, d * 0.05f, new Vector3(0, cy, -0.0012f), Cap);
+                Part(1, d * 0.78f, d * 0.04f, d * 0.02f, new Vector3(0, cy + d * 0.22f, -0.0012f), Cap);
+                Part(2, d * 0.78f, d * 0.04f, d * 0.02f, new Vector3(0, cy - d * 0.22f, -0.0012f), Cap);
+                Part(3, d * 0.14f, d * 0.14f, d * 0.07f, new Vector3(0, cy, -0.0014f), Hex(0xf7e3a1));
+            }
+            shine.Show(true);
+            shine.Set(d * 0.28f, d * 0.16f, d * 0.08f, new Vector3(-d * 0.18f, cy + d * 0.2f, -0.001f), new Color(1, 1, 1, 0.55f));
+        }
+
+        void Part(int i, float w, float h, float r, Vector3 at, Color c)
+        {
+            extra[i].Show(true);
+            extra[i].Set(w, h, r, at, c);
         }
 
         /// <summary>Where the pivot goes so the ball's middle is at `centre` (no thread).</summary>
@@ -85,8 +128,12 @@ public class StudyGame : MonoBehaviour
     }
     static readonly Dictionary<string, string> BallDe = new Dictionary<string, string>
     {
-        { "white", "weiss" }, { "red", "rot" }, { "blue", "blau" }, { "yellow", "gelb" }, { "purple", "violett" },
-        { "green", "grün" }, { "orange", "orange" },
+        { "nutcracker", "Nussknacker" }, { "white", "weiss" }, { "red", "rot" }, { "clear", "durchsichtig" },
+        { "silver", "silber" }, { "decorated", "rot verziert" },
+    };
+    static readonly Dictionary<string, string> BallEn = new Dictionary<string, string>
+    {
+        { "decorated", "red, decorated" },
     };
 
     public RobotControl control;
@@ -153,7 +200,7 @@ public class StudyGame : MonoBehaviour
         Debug.Log("[study] on");
     }
 
-    enum Phase { Idle, Setup, Intro, Home, Practice, Countdown, Round, Break, Question, Result }
+    enum Phase { Idle, Setup, Intro, Home, Practice, Countdown, Round, Break, Question, Stop, Result }
 
     class Button
     {
@@ -239,6 +286,7 @@ public class StudyGame : MonoBehaviour
     void OnDestroy()
     {
         CaptionView.Other -= FromLaptop;
+        if (room != null) room.Hushed = false;
         if (control != null)
         {
             control.StudyMode = false;
@@ -260,7 +308,7 @@ public class StudyGame : MonoBehaviour
         card.SetParent(transform, false);
         cardBack = Ui.Quad(card, "Back", panelMaterial, 3039);
         cardBack.Border(new Color(Frost.r, Frost.g, Frost.b, 0.18f));
-        // the seven balls on a string along the top, as on the website and the screens
+        // the nutcracker and the five balls on a string along the top
         var names = StudyLayout.All.ToArray();
         for (int i = 0; i < names.Length; i++) garland.Add(new Ornament(card, panelMaterial, 3042, names[i]));
         for (int i = 0; i < 12; i++) garlandString.Add(Ui.Quad(card, "String", panelMaterial, 3040));
@@ -347,7 +395,7 @@ public class StudyGame : MonoBehaviour
 
     static bool De => Ui.German;
     static string T(string de, string en) => De ? de : en;
-    static string BallName(string name) => De && BallDe.TryGetValue(name, out var de) ? de : name;
+    static string BallName(string name) => De ? (BallDe.TryGetValue(name, out var de) ? de : name) : BallEn.TryGetValue(name, out var en) ? en : name;
 
     void Clear()
     {
@@ -395,7 +443,7 @@ public class StudyGame : MonoBehaviour
             if (ball)
             {
                 float d = h * 0.5f;
-                b.Swatch.Set(d, 0, BallColour[items[i].ball]);
+                b.Swatch.Set(d, 0, items[i].ball);
                 b.Swatch.Pivot.localPosition = Ornament.PivotFor(b.At + new Vector3(-w / 2 + h * 0.42f, -h * 0.04f, -0.001f), d);
                 b.Label.anchor = TextAnchor.MiddleLeft;
                 b.Label.alignment = TextAlignment.Left;
@@ -477,6 +525,7 @@ public class StudyGame : MonoBehaviour
         Debug.Log($"[study] {p}{(session != null ? $" (session #{session.Number}, round {roundNo})" : "")}");
         phase = p;
         phaseAt = Time.unscaledTime;
+        if (room != null) room.Hushed = p == Phase.Practice || p == Phase.Countdown || p == Phase.Round;
         Show();
     }
 
@@ -492,6 +541,7 @@ public class StudyGame : MonoBehaviour
             case Phase.Intro: IntroCard(); break;
             case Phase.Break: BreakCard(); break;
             case Phase.Question: QuestionCard(); break;
+            case Phase.Stop: StopCard(); break;
             case Phase.Result: ResultCard(); break;
         }
     }
@@ -564,14 +614,14 @@ public class StudyGame : MonoBehaviour
     void IntroCard()
     {
         float y = -Head("Reachy Challenge",
-            T("Oben siehst du eine Kugel. Schau sie an und halte sie in der Mitte, bis es pingt.\nDann kommt die nächste. So schnell du kannst!",
-              "At the top you see a ball. Look at it and keep it in the middle until it pings.\nThen comes the next one. As fast as you can!")) - 0.16f;
+            T($"Oben siehst du eine Kugel. Schau sie an und halte sie in der Mitte, bis es pingt.\nDann kommt die nächste. So schnell du kannst!\n\nZwei Runden, jede höchstens {RoundMaxS:0} Sekunden.\nAbbrechen: in der Runde beide Hände 1,5 s lang pinchen.",
+              $"At the top you see a ball. Look at it and keep it in the middle until it pings.\nThen comes the next one. As fast as you can!\n\nTwo rounds, each {RoundMaxS:0} seconds at most.\nTo stop: in a round, pinch with both hands for 1.5 s.")) - 0.16f;
         // the task as a picture: where you look -> the ball -> ping
         Picture(new Vector3(-0.32f, y, -0.002f), 0.1f, new Color(1, 1, 1, 0), Color.white);
         Picture(new Vector3(-0.32f, y, -0.003f), 0.02f, Color.white);
         PictureText(new Vector3(-0.16f, y, -0.002f), "→", 110);
         introBall.Show(true);
-        introBall.Set(0.12f, 0, BallColour["red"]);
+        introBall.Set(0.12f, 0, "red");
         introBall.Pivot.localPosition = Ornament.PivotFor(new Vector3(0.0f, y, -0.002f), 0.12f);
         PictureText(new Vector3(0.16f, y, -0.002f), "→", 110);
         PictureText(new Vector3(0.33f, y, -0.002f), "ping!", 70);
@@ -600,7 +650,7 @@ public class StudyGame : MonoBehaviour
         Debug.Log($"[study] session {session.Id}: {(session.WorldLockedFirst ? "world-locked" : "head-locked")} first");
     }
 
-    /// <summary>Look at the white ball first; then `next`.</summary>
+    /// <summary>Look at the nutcracker first; then `next`.</summary>
     void Home(Phase next)
     {
         afterHome = next;
@@ -614,14 +664,41 @@ public class StudyGame : MonoBehaviour
     {
         var r1 = session.Rounds[0].round;
         float y = -Head(T($"Runde 1: {r1.TotalS:0.0} s", $"Round 1: {r1.TotalS:0.0} s"),
-            T("Gleich nochmal, mit den Kugeln in umgekehrter Reihenfolge.\nSchlägst du dich selbst?", "Once more, the balls in reverse order.\nCan you beat yourself?")) - 0.1f;
-        Row(y - 0.07f, 0.45f, 0.14f, (T("Runde 2", "Round 2"), () =>
-        {
-            roundNo = 2;
-            SetView(!session.WorldLockedFirst);
-            Home(Phase.Countdown);
-        }, true, null));
+            T("Gleich nochmal, mit den Kugeln in neuer Reihenfolge.\nSchlägst du dich selbst?", "Once more, the balls in a new order.\nCan you beat yourself?")) - 0.1f;
+        Row(y - 0.07f, 0.45f, 0.14f, (T("Runde 2", "Round 2"), () => SecondRound(), true, null));
         Frame(0.0f, y - 0.14f);
+    }
+
+    void SecondRound()
+    {
+        roundNo = 2;
+        SetView(!session.WorldLockedFirst);
+        Home(Phase.Countdown);
+    }
+
+    /// <summary>The longest a round can take: every ball running into its timeout.</summary>
+    double RoundMaxS => rules.TimeoutS * StudyLayout.Colours.Length;
+
+    /// <summary>After round 1 with a high sickness rating: the visitor may leave it at that.</summary>
+    void StopCard()
+    {
+        float y = -Head(T("Dir ist ziemlich übel.", "You feel quite sick."),
+            T($"Du kannst hier aufhören oder die zweite Runde noch spielen.\nSie dauert höchstens {RoundMaxS:0} Sekunden.",
+              $"You can stop here or still play the second round.\nIt takes {RoundMaxS:0} seconds at most.")) - 0.1f;
+        Row(y - 0.07f, 0.36f, 0.14f,
+            (T("Aufhören", "Stop here"), () => StopEarly(), true, null),
+            (T("Runde 2", "Round 2"), () => SecondRound(), true, null));
+        Frame(0, y - 0.14f);
+    }
+
+    void StopEarly()
+    {
+        Debug.Log($"[study] session {session.Id} stopped after round 1 (sickness {session.Fms[0]})");
+        Save(session.Id, session.ToJson());   // incomplete: not on the leaderboard, the rating of round 1 is kept
+        Play(tick);
+        session = null;
+        round = null;
+        Go(Phase.Idle);
     }
 
     void QuestionCard()
@@ -629,23 +706,23 @@ public class StudyGame : MonoBehaviour
         float y;
         switch (question)
         {
-            case 0:
+            case 0:   // after each round, so each view has its own rating
+                y = -Head(T("Ist dir gerade übel?", "Do you feel sick right now?"),
+                    T("0 = gar nicht, 20 = sehr stark", "0 = not at all, 20 = very strongly")) - 0.1f;
+                Row(y - 0.06f, 0.08f, 0.12f, Enumerable.Range(0, 11).Select(i =>
+                {
+                    int v = i * 2;
+                    return (v.ToString(CultureInfo.InvariantCulture), (Action)(() => Answer(() => session.Fms[roundNo - 1] = v)), true, (string)null);
+                }).ToArray());
+                Frame(0, y - 0.12f);
+                break;
+            case 1:
                 y = -Head(T("Welche Runde fühlte sich direkter an?", "Which round felt more direct?"),
                     T("Reachy folgte deinem Blick schneller und ruhiger.", "Reachy followed your gaze faster and more calmly.")) - 0.1f;
                 Row(y - 0.07f, 0.36f, 0.14f,
                     (T("Runde 1", "Round 1"), () => Answer(() => session.Answers.DirectRound = 1), true, null),
                     (T("Runde 2", "Round 2"), () => Answer(() => session.Answers.DirectRound = 2), true, null));
                 Frame(0, y - 0.14f);
-                break;
-            case 1:
-                y = -Head(T("Ist dir gerade übel?", "Do you feel sick right now?"),
-                    T("0 = gar nicht, 20 = sehr stark", "0 = not at all, 20 = very strongly")) - 0.1f;
-                Row(y - 0.06f, 0.08f, 0.12f, Enumerable.Range(0, 11).Select(i =>
-                {
-                    int v = i * 2;
-                    return (v.ToString(CultureInfo.InvariantCulture), (Action)(() => Answer(() => session.Answers.Fms = v)), true, (string)null);
-                }).ToArray());
-                Frame(0, y - 0.12f);
                 break;
             default:
                 y = -Head(T("Wie oft hast du schon eine VR-Brille getragen?", "How often have you worn a VR headset?"), "") - 0.1f;
@@ -663,7 +740,8 @@ public class StudyGame : MonoBehaviour
         set();
         Play(tick);
         question++;
-        if (question < 3) Go(Phase.Question);
+        if (roundNo == 1) Go(session.Fms[0] >= StopOfferFms ? Phase.Stop : Phase.Break);   // after round 1 only the sickness rating
+        else if (question < 3) Go(Phase.Question);
         else Finish();
     }
 
@@ -722,7 +800,7 @@ public class StudyGame : MonoBehaviour
             if (left <= 0)
             {
                 Play(go);
-                round = new PointingRound(layout.Sequence(roundNo == 2), layout.Get(StudyLayout.Home), rules);
+                round = new PointingRound(layout.Sequence(random), layout.Get(StudyLayout.Home), rules);
                 round.Begin(now, robot);
                 delays.Clear();
                 fps.Clear();
@@ -764,10 +842,11 @@ public class StudyGame : MonoBehaviour
                 Home(Phase.Countdown);
                 break;
             case Phase.Round:
-                session.Rounds.Add((worldLocked, roundNo == 2, round, StudyMath.Median(delays), StudyMath.Median(fps)));
+                session.Rounds.Add((worldLocked, round, StudyMath.Median(delays), StudyMath.Median(fps)));
                 Debug.Log($"[study] round {roundNo} ({(worldLocked ? "world" : "head")}): {round.TotalS:0.00} s, {round.Timeouts} timeouts");
-                if (roundNo == 1) { SetView(true); Go(Phase.Break); }
-                else { SetView(true); question = 0; Go(Phase.Question); }
+                SetView(true);
+                question = 0;
+                Go(Phase.Question);
                 break;
         }
     }
@@ -848,7 +927,7 @@ public class StudyGame : MonoBehaviour
         {
             float t = (i + 1f) / (garland.Count + 1);
             garland[i].Pivot.localPosition = new Vector3(-w / 2 + t * w, Y(t), -0.002f);
-            garland[i].Set(0.05f, drops[i], BallColour[names[i]]);
+            garland[i].Set(0.05f, drops[i], names[i]);
         }
     }
 
@@ -918,7 +997,7 @@ public class StudyGame : MonoBehaviour
         float d = 0.11f;
         var colour = BallColour.TryGetValue(target.Name, out var c) ? c : Color.white;
         float pulse = 1 + 0.06f * Mathf.Sin(Time.unscaledTime * 6f);
-        cueBall.Set(d * pulse, 0, colour);
+        cueBall.Set(d * pulse, 0, target.Name);
         cueBall.Pivot.localPosition = Ornament.PivotFor(new Vector3(0, HudUp, Distance), d * pulse);
         flash.Set(d * 1.7f, d * 1.7f, d * 0.85f, new Vector3(0, HudUp, Distance + 0.001f), new Color(Pine.r, Pine.g, Pine.b, 0.75f));
         string where = phase == Phase.Home ? T("Start", "Start")

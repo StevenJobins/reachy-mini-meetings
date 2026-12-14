@@ -17,7 +17,7 @@ public class RoomSound : MonoBehaviour
     BackendClient backend;
     volatile AudioJitterBuffer buffer;
     AudioSource source;
-    volatile bool muted;
+    volatile bool muted, hushed;
     Out direct;
     float startedAt, callsAt, loggedAt;
     int lastCalls;
@@ -50,7 +50,7 @@ public class RoomSound : MonoBehaviour
             {
                 phase += step;
                 while (phase >= 1 && k < need) { prev = cur; cur = block[k++]; phase -= 1; }
-                float v = room.muted ? 0 : prev + (cur - prev) * (float)phase;
+                float v = room.muted || room.hushed ? 0 : prev + (cur - prev) * (float)phase;
                 for (int c = 0; c < channels; c++) data[f * channels + c] = v;
             }
         }
@@ -60,8 +60,16 @@ public class RoomSound : MonoBehaviour
     /// in it while it looks around, only disturbs.</summary>
     public bool Muted
     {
-        set { muted = value; if (source != null && direct == null) source.mute = value; }
+        set { muted = value; ApplyMute(); }
     }
+
+    /// <summary>Silent while a study round runs (StudyGame): its pings are heard over the room, Reachy's motors loud in it.</summary>
+    public bool Hushed
+    {
+        set { hushed = value; ApplyMute(); }
+    }
+
+    void ApplyMute() { if (source != null && direct == null) source.mute = muted || hushed; }
 
     public BackendClient Backend => backend;
     public string Status { get; private set; } = "";
@@ -90,7 +98,7 @@ public class RoomSound : MonoBehaviour
         if (direct != null && direct.Calls == 0 && Time.unscaledTime - startedAt > 2f)
         {
             direct = null;
-            source.mute = muted;
+            source.mute = muted || hushed;
             source.clip = AudioClip.Create("Room", AudioJitterBuffer.SampleRate, 1, AudioJitterBuffer.SampleRate, true, OnRead);
             source.Play();
             Debug.LogWarning("[room sound] the mixer does not ask for sound: streamed clip instead (about 0.3 s later)");

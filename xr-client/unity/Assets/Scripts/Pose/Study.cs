@@ -59,18 +59,16 @@ public class StudyRules
 }
 
 /// <summary>
-/// The seven balls of the setup, taught once in the headset (StudyGame's setup screen): the white one straight ahead
-/// where every round starts, and six coloured ones. Kept on the headset as text.
+/// The six targets of the setup, taught once in the headset (StudyGame's setup screen): the nutcracker (a plush toy)
+/// where every round starts, and five Christmas balls. Kept on the headset as text.
 /// </summary>
 public class StudyLayout
 {
-    public const string Home = "white";
-    public static readonly string[] Colours = { "red", "blue", "yellow", "purple", "green", "orange" };
-    /// <summary>Round order A; round B is the same backwards, so it has the same moves in the other direction
-    /// (docs/study.md: the suggested places give three short and three long moves, alternating).</summary>
-    public static readonly string[] SequenceA = { "red", "blue", "yellow", "purple", "green", "orange" };
+    public const string Home = "nutcracker";
+    /// <summary>"decorated" = the red ball with decoration, "red" = the plain red one, "clear" = the see-through one.</summary>
+    public static readonly string[] Colours = { "white", "red", "clear", "silver", "decorated" };
     /// <summary>The practice before the first round: two balls, not counted.</summary>
-    public static readonly string[] Practice = { "yellow", "green" };
+    public static readonly string[] Practice = { "clear", "silver" };
 
     readonly Dictionary<string, StudyTarget> targets = new Dictionary<string, StudyTarget>();
 
@@ -82,16 +80,21 @@ public class StudyLayout
     public bool Complete => All.All(Has);
     public IEnumerable<StudyTarget> Targets => All.Where(Has).Select(Get);
 
-    /// <summary>Round A (forwards) or B (backwards).</summary>
-    public List<StudyTarget> Sequence(bool backwards)
+    /// <summary>The five balls of a round in a random order.</summary>
+    public List<StudyTarget> Sequence(Random random)
     {
-        var names = backwards ? SequenceA.Reverse() : SequenceA;
+        var names = Colours.ToArray();
+        for (int i = names.Length - 1; i > 0; i--)
+        {
+            int k = random.Next(i + 1);
+            (names[i], names[k]) = (names[k], names[i]);
+        }
         return names.Select(Get).ToList();
     }
 
     public List<StudyTarget> PracticeTargets() => Practice.Select(Get).ToList();
 
-    /// <summary>"white:0.0:-1.5;red:24.8:0.3;..." (invariant culture).</summary>
+    /// <summary>"nutcracker:0.0:-1.5;red:24.8:0.3;..." (invariant culture).</summary>
     public string Serialize() => string.Join(";", Targets.Select(t =>
         $"{t.Name}:{t.Yaw.ToString("0.##", CultureInfo.InvariantCulture)}:{t.Pitch.ToString("0.##", CultureInfo.InvariantCulture)}"));
 
@@ -114,7 +117,7 @@ public class StudyLayout
 public class TargetResult
 {
     public StudyTarget Target;
-    /// <summary>From the ball before (or the white one) to this one: how far the head had to turn.</summary>
+    /// <summary>From the ball before (or the nutcracker) to this one: how far the head had to turn.</summary>
     public double AmplitudeDeg;
     /// <summary>Measured head from this ball when it was shown.</summary>
     public double StartErrorDeg;
@@ -154,12 +157,13 @@ public class PointingRound
     public List<TargetResult> Results { get; } = new List<TargetResult>();
     public int Index => index;
     public int Count => sequence.Count;
+    public IEnumerable<string> Names => sequence.Select(t => t.Name);
     public bool Done => index >= sequence.Count;
     public StudyTarget Target => sequence[Math.Max(0, Math.Min(index, sequence.Count - 1))];
     public TargetResult Current => current;
     public double CueS => current?.CueS ?? double.NaN;
 
-    /// <summary>`start`: where the head is expected to come from (the white ball).</summary>
+    /// <summary>`start`: where the head is expected to come from (the nutcracker).</summary>
     public PointingRound(IEnumerable<StudyTarget> sequence, StudyTarget start, StudyRules rules)
     {
         this.sequence = sequence.ToList();
@@ -312,8 +316,6 @@ public class StudyAnswers
 {
     /// <summary>Which round felt more direct: 1 or 2.</summary>
     public int? DirectRound;
-    /// <summary>Fast Motion Sickness Scale, 0 (none at all) .. 20 (frank sickness), Keshavarz &amp; Hecht 2011.</summary>
-    public int? Fms;
     /// <summary>"never", "sometimes", "often".</summary>
     public string VrExperience;
 }
@@ -321,7 +323,7 @@ public class StudyAnswers
 /// <summary>One visitor: everything that goes to the laptop as {"type": "study_result", ...} (backend/.../study.py).</summary>
 public class StudySession
 {
-    public const int Version = 1;
+    public const int Version = 2;   // 2: the sickness rating is asked after each round (rounds[].fms)
 
     public string Id;            // unique: date, number, random
     public int Number;           // shown to the visitor: #17
@@ -333,8 +335,11 @@ public class StudySession
     public StudyRules Rules = new StudyRules();
     public List<StudyTarget> Targets = new List<StudyTarget>();
     public PointingRound Practice;
-    public readonly List<(bool worldLocked, bool backwards, PointingRound round, double videoDelayMs, double vrFps)> Rounds =
-        new List<(bool, bool, PointingRound, double, double)>();
+    public readonly List<(bool worldLocked, PointingRound round, double videoDelayMs, double vrFps)> Rounds =
+        new List<(bool, PointingRound, double, double)>();
+    /// <summary>Fast Motion Sickness Scale right after round 1 and round 2: 0 (none at all) .. 20 (frank sickness),
+    /// Keshavarz &amp; Hecht 2011 (null = not given).</summary>
+    public readonly int?[] Fms = new int?[2];
     public StudyAnswers Answers = new StudyAnswers();
     public StudyTrace Trace = new StudyTrace();
 
@@ -367,17 +372,17 @@ public class StudySession
             if (i > 0) j.Append(", ");
             j.Append("{\"n\": ").Append(i + 1)
                 .Append(", \"view\": ").Append(Str(r.worldLocked ? "world" : "head"))
-                .Append(", \"sequence\": ").Append(Str(r.backwards ? "B" : "A"))
+                .Append(", \"sequence\": ").Append(Str(string.Join(",", r.round.Names)))
                 .Append(", \"complete\": ").Append(r.round.Done ? "true" : "false")
                 .Append(", \"total_s\": ").Append(Num(r.round.TotalS))
                 .Append(", \"timeouts\": ").Append(r.round.Timeouts)
                 .Append(", \"video_delay_ms\": ").Append(Num(r.videoDelayMs))
                 .Append(", \"vr_fps\": ").Append(Num(r.vrFps))
+                .Append(", \"fms\": ").Append(i < Fms.Length ? Fms[i]?.ToString(CultureInfo.InvariantCulture) ?? "null" : "null")
                 .Append(", \"items\": ").Append(Items(r.round)).Append('}');
         }
         j.Append(']');
         j.Append(", \"answers\": {\"direct_round\": ").Append(Answers.DirectRound?.ToString(CultureInfo.InvariantCulture) ?? "null")
-            .Append(", \"fms\": ").Append(Answers.Fms?.ToString(CultureInfo.InvariantCulture) ?? "null")
             .Append(", \"vr_experience\": ").Append(Answers.VrExperience == null ? "null" : Str(Answers.VrExperience)).Append('}');
         if (withTrace) j.Append(", \"trace\": ").Append(Str(Trace.Csv));
         return j.Append('}').ToString();

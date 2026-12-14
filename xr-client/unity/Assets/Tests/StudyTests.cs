@@ -7,7 +7,7 @@ using NUnit.Framework;
 public class StudyTests
 {
     static StudyRules Rules => new StudyRules { ZoneDeg = 6, DwellS = 0.4, TimeoutS = 15 };
-    static readonly StudyTarget Start = new StudyTarget("white", 0, 0);
+    static readonly StudyTarget Start = new StudyTarget("nutcracker", 0, 0);
 
     [Test]
     public void AnglesBetweenDirections()
@@ -34,10 +34,10 @@ public class StudyTests
         Assert.That(layout.Complete, Is.True);
         var back = StudyLayout.Parse(layout.Serialize());
         Assert.That(back.Complete, Is.True);
-        Assert.That(back.Get("purple").Yaw, Is.EqualTo(layout.Get("purple").Yaw).Within(0.01));
-        Assert.That(back.Get("purple").Pitch, Is.EqualTo(layout.Get("purple").Pitch).Within(0.01));
-        Assert.That(layout.Sequence(true).Select(t => t.Name), Is.EqualTo(StudyLayout.SequenceA.Reverse()));
-        Assert.That(StudyLayout.Parse("nonsense;red:1:x;blue:2:3").Targets.Select(t => t.Name), Is.EqualTo(new[] { "blue" }));
+        Assert.That(back.Get("silver").Yaw, Is.EqualTo(layout.Get("silver").Yaw).Within(0.01));
+        Assert.That(back.Get("silver").Pitch, Is.EqualTo(layout.Get("silver").Pitch).Within(0.01));
+        Assert.That(layout.Sequence(new System.Random(1)).Select(t => t.Name), Is.EquivalentTo(StudyLayout.Colours));
+        Assert.That(StudyLayout.Parse("nonsense;red:1:x;blue:2:3;clear:2:3").Targets.Select(t => t.Name), Is.EqualTo(new[] { "clear" }));
     }
 
     /// <summary>Drives a round: the measured head moves from `from` to `to` (yaw only) at `degPerS`, poses every 10 ms.</summary>
@@ -157,11 +157,11 @@ public class StudyTests
         double t = 0;
         round.Begin(t, new RobotAngles(0, 0, 0));
         Sweep(round, ref t, 0, 30, 100, 5);
-        s.Rounds.Add((false, false, round, 140, 72));
-        s.Answers.Fms = 2;
+        s.Rounds.Add((false, round, 140, 72));
+        s.Fms[0] = 2;
         s.Trace.Add(0, "round", 1, "red", false, new RobotAngles(0, 0, 1), new RobotAngles(0, 0, 0.5), double.NaN, new RobotAngles());
         var json = s.ToJson();
-        StringAssert.StartsWith("{\"type\": \"study_result\", \"v\": 1, \"id\": \"20261214-017-a3f2\", \"n\": 17", json);
+        StringAssert.StartsWith("{\"type\": \"study_result\", \"v\": 2, \"id\": \"20261214-017-a3f2\", \"n\": 17", json);
         StringAssert.Contains("\"device\": \"SM-I610 \\\"a\\\"\"", json);
         StringAssert.Contains("\"order\": \"head-first\"", json);
         StringAssert.Contains("\"view\": \"head\"", json);
