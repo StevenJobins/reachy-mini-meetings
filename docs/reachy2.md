@@ -85,6 +85,29 @@ the camera's encoder manages at 60). Encoding the left camera only would free th
 not (60 into 72 shows some pictures twice and some once), so more pictures only help together with another display
 rate.
 
+## A headset on another network (2026-12-12, not tried with the headset yet)
+
+`./start_r2.sh 192.168.0.71 --remote`: as with the Mini ([xr-client/unity/README.md](../xr-client/unity/README.md),
+*From another network*), control, captions, sound and the video signalling go through the Cloudflare tunnel that
+`start_meeting.sh --remote` opens. The pictures go from the laptop to the headset by WebRTC: directly where the two
+networks allow it, else over a relay. With the Mini the relay came from Pollen's daemon; with the Reachy 2 the laptop
+hands the pictures out itself, so `r2_video.py --relay <our service>` (set by `start_r2.sh` when `--remote` is given)
+asks our own Worker for relays: `GET /turn` in [service/worker.js](../service/worker.js) answers with Cloudflare's TURN
+servers and credentials for a day, made from a TURN key of Cloudflare Realtime in the project's account.
+
+- **Needs, once:** a TURN key (Cloudflare dashboard, *Realtime > TURN Server*), its id and secret as the Worker's
+  secrets `TURN_KEY_ID` and `TURN_KEY_API_TOKEN`, and the Worker deployed again ([service/README.md](../service/README.md)).
+  **Not done yet on 2026-12-12:** `/turn` answers 404 until then.
+- `r2-video.log` says `2 relay address(es) from <service>` once the credentials are there, and for every headset how
+  many were offered. When the service does not answer: `no relays from ...`, asked again every minute, and only the
+  direct ways are offered.
+- Relayed traffic costs 0.05 $ a GB (Cloudflare, 2026-12): about 0.20 $ an hour at 8 Mbit/s. `/turn` asks for an
+  installation id like the rest of the service, which is not a login.
+- The pictures are passed on as the robot made them, about 18 Mbit/s with the camera at 9 Mbit/s a picture, and
+  nothing turns them down when the way is narrow: the laptop's way out (measured 58 Mbit/s up on the lab router) and
+  the headset's network have to carry that.
+- The tunnel (a Cloudflare quick tunnel) and ntfy.sh are free services: not ours, and not promised to be there.
+
 ## Safety (Pollen's rules for the Reachy 2, the ones that concern us)
 
 - The neck is strong and has no collision detection. One person has a hand at the emergency stop while the head

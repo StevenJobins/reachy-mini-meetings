@@ -27,7 +27,8 @@ app=ch.ethz.reachymeetings
 # What the app gets at every start over adb besides the mode, e.g. the Reachy 2's measured delays (docs/reachy2.md):
 #   always=(-e lagms 150 -e capturems 60)
 # The app does not remember lagms, capturems, eyes and stereo: opened from the headset's own launcher it runs without.
-always=()
+# studylag 0: the challenge without its extra delay (docs/study.md); this one the headset remembers.
+always=(-e studylag 0 -e hud off)
 
 usage() { sed -n '2,18p' $self | cut -c3-; exit 1 }
 
