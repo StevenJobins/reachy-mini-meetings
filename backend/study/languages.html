@@ -28,16 +28,21 @@
           padding: 3vh 2.5vw; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
   h2 { margin: 0 0 1.6vh; font-size: 2.6vh; font-weight: 600; color: var(--x-frost); }
   .heard { font-size: 2.8vh; color: var(--x-gold); font-weight: 700; }
-  .said { font-size: 4.6vh; line-height: 1.25; margin: 1.5vh 0; min-height: 3em; }
+  .said { font-size: 4.6vh; line-height: 1.25; margin: 1.5vh 0; min-height: 2.5em; }
   .said.live { font-style: italic; color: var(--x-frost); }
-  .tr { font-size: 3.4vh; color: var(--x-frost); min-height: 2.5em; }
+  .tr { font-size: 3.4vh; color: var(--x-frost); min-height: 1.3em; overflow: hidden; }
   .tr b { color: var(--x-snow); font-weight: 600; }
   .ask { margin-top: auto; font-size: 2.6vh; color: var(--x-frost); }
   .buttons { display: flex; gap: 2vw; margin-top: 1.5vh; }
   button { flex: 1; font: inherit; font-size: 3.4vh; font-weight: 800; padding: 2.4vh 1vw; border-radius: 2vh; border: 0;
            cursor: pointer; color: #fff; }
   button.ok { background: var(--x-pine); } button.no { background: var(--x-holly); }
+  button.rec { flex: none; width: 100%; margin-bottom: 1.5vh; padding: 1.8vh 1vw; background: var(--x-gold); color: #1a1408; }
+  button.rec.on { background: var(--x-holly); color: #fff; animation: listen 1.2s ease-in-out infinite; }
+  button.rec.think { background: var(--x-night2); color: var(--x-gold); outline: 2px solid var(--x-gold); }
+  @keyframes listen { 50% { opacity: 0.6; } }
   button:disabled { opacity: 0.25; cursor: default; }
+  button.rec:disabled { opacity: 1; }
   button:focus-visible { outline: 3px solid var(--x-gold); outline-offset: 3px; }
   .thanks { color: var(--x-gold); font-size: 2.6vh; height: 3.6vh; margin-top: 1vh; }
   .total { font-size: 2.6vh; color: var(--x-frost); }
@@ -58,7 +63,7 @@
 <h1 id="prompt"></h1>
 <main>
   <section class="card">
-    <h2 id="lastTitle"></h2>
+    <button class="rec" id="rec"></button>
     <div class="heard" id="heard"></div>
     <div class="said" id="said"></div>
     <div class="tr" id="tr"></div>
@@ -82,11 +87,11 @@
 <script>
 // ?ws=ws://localhost:8766 (the caption backend; a second one only for this station: ws://localhost:8767),
 // ?target=en (only with that second backend: sets its translation language, which is the headset's otherwise),
-// ?lang=de|en for this page's own words. Keys: Y / → = right, N / ← = wrong.
+// ?lang=de for this page's own words in German (default English). Keys: space = start / stop, Y / → = right, N / ← = wrong.
 const q = new URLSearchParams(location.search);
 const WS = q.get("ws") || "ws://localhost:8766";
 const TARGET = q.get("target");
-const de = (q.get("lang") || (navigator.language.startsWith("de") ? "de" : "en")) === "de";
+const de = q.get("lang") === "de";   // English unless asked: the visitors speak many languages
 const T = (d, e) => de ? d : e;
 const $ = id => document.getElementById(id);
 const UI = de ? "de" : "en";
@@ -115,14 +120,55 @@ function named(code) {
   try { return new Intl.DisplayNames([UI], { type: "language" }).of(code); } catch { return code; }
 }
 
-$("lastTitle").textContent = T("Reachy hat gehört", "Reachy heard");
 $("ask").textContent = T("Hat Reachy dich richtig verstanden?", "Did Reachy understand you correctly?");
 $("ok").textContent = T("Ja, stimmt", "Yes, right");
 $("no").textContent = T("Nein, falsch", "No, wrong");
 $("langLabel").textContent = T("Sprachen heute gehört und bewertet", "languages heard and rated today");
 
 let socket, session = "", latest = null, rated = new Set(), levels = [], floorDb = null, known = new Set();
-const captions = new Map();   // id -> the newest caption message
+// Start and stop: what is said between the two presses is the sentence, so it is clear when Reachy listens and
+// nothing hangs on where the backend cuts. `armed` = when start was pressed (s, 0 = idle), `stopped` = when stop was
+// (ms, 0 = still listening), `pieces` = the finished utterances between them, `loudAt` = when the room was last
+// LOUD_DB over its noise floor (ms, 0 = not yet), `lastEnd` = t_end of the newest finished utterance.
+const MAX_S = 30, LOUD_DB = 8, QUIET_MS = 1600, WAIT_MS = 6000;   // the level comes once a second
+let armed = 0, stopped = 0, pieces = [], missed = false, loudAt = 0, lastEnd = 0;
+const phase = () => !armed ? "" : stopped ? "think" : Date.now() - loudAt < QUIET_MS ? "hear" : "listen";
+
+function arm() {
+  armed = Date.now() / 1000; stopped = 0; pieces = []; latest = null; missed = false; loudAt = 0; lastEnd = 0;
+  show();
+}
+
+function stop() {
+  if (armed && !stopped) { stopped = Date.now(); settle(); }
+}
+
+// After stop: done when the utterance that was going on at the stop (or when it was last loud) is finished,
+// or after WAIT_MS (2.5 s if it never was loud).
+function settle() {
+  if (!stopped) return;
+  const waited = Date.now() - stopped;
+  if (!(lastEnd * 1000 >= Math.min(stopped, loudAt || stopped) - 1500 && (loudAt || pieces.length))
+      && waited < (loudAt || pieces.length ? WAIT_MS : 2500)) return show();
+  armed = 0; stopped = 0;
+  latest = joined(); missed = !latest;
+  show();
+}
+
+function joined() {
+  if (!pieces.length) return null;
+  const longest = pieces.reduce((a, b) => b.text.length > a.text.length ? b : a);
+  const translated = pieces.some(c => c.translation && c.translation !== c.text);
+  return { ...pieces[0], lang: longest.lang, target: longest.target, text: pieces.map(c => c.text).join(" "),
+           translation: translated ? pieces.map(c => c.translation || c.text).join(" ") : null,
+           translating: pieces.some(c => c.translating), t_end: pieces[pieces.length - 1].t_end };
+}
+
+setInterval(() => {
+  if (!armed) return;
+  if (!stopped && Date.now() / 1000 - armed > MAX_S) stop();
+  settle();
+}, 200);
 
 function connect() {
   setStatus(false);
@@ -137,7 +183,7 @@ function connect() {
     if (typeof e.data !== "string") return;
     const m = JSON.parse(e.data);
     if (m.type === "hello") {
-      if (m.session !== session) { captions.clear(); rated.clear(); latest = null; show(); }   // ids start again
+      if (m.session !== session) { rated.clear(); latest = null; armed = 0; stopped = 0; pieces = []; show(); }   // ids start again
       session = m.session || "";
     }
     else if (m.type === "caption") caption(m);
@@ -153,29 +199,54 @@ function setStatus(on) {
 }
 
 function caption(c) {
-  if (c.final && !c.text) { captions.delete(c.id); if (latest && latest.id === c.id) latest = null; return show(); }
-  if (c.final && c.t_end && Date.now() / 1000 - c.t_end > 60) return;   // replayed history from before this page
-  captions.set(c.id, c);
-  if (!latest || c.id >= latest.id) latest = c;
-  show();
+  if (!c.final) return;
+  const i = pieces.findIndex(p => p.id === c.id);
+  if (!armed) {   // idle: only the translation of a sentence on show may still come
+    if (latest && i >= 0 && c.text) { pieces[i] = c; latest = joined(); show(); }
+    return;
+  }
+  if (c.t_end < armed + 0.3 || (stopped && c.t_start > stopped / 1000 + 0.3)) return;   // said before start or after stop
+  lastEnd = Math.max(lastEnd, c.t_end);
+  if (c.text) i >= 0 ? pieces[i] = c : pieces.push(c);
+  settle();
 }
 
 function show() {
   const c = latest;
   const canRate = c && c.final && !rated.has(c.id) && c.lang;
   $("ok").disabled = $("no").disabled = !canRate;
-  if (!c) { $("heard").textContent = ""; $("said").textContent = "…"; $("tr").textContent = ""; return; }
+  const ph = phase();
+  $("rec").className = "rec" + (armed ? " on" : "") + (ph === "think" ? " think" : "");
+  $("rec").disabled = ph === "think";
+  $("rec").textContent = { "": T("● Start", "● Start"),
+                           listen: T("■ Stopp  ·  Reachy hört zu …", "■ Stop  ·  Reachy is listening …"),
+                           hear: T("■ Stopp  ·  Reachy hört dich …", "■ Stop  ·  Reachy hears you …"),
+                           think: T("Reachy denkt nach …", "Reachy is thinking …") }[ph];
+  if (!c) {   // no live text here: its language was not the final's for more than half of it (2026-12-12)
+    $("heard").textContent = ""; $("tr").textContent = "";
+    $("said").textContent = !armed ? (missed ? T("Nichts gehört. Nochmal Start drücken und lauter sprechen.", "Heard nothing. Press start again and speak up.")
+                                             : T("Drück Start, sag einen Satz, drück Stopp.", "Press start, say a sentence, press stop."))
+                          : ph === "think" ? T("Einen Moment …", "One moment …")
+                          : T("Sprich jetzt, dann drück Stopp.", "Speak now, then press stop.");
+    $("said").className = "said live"; $("said").dir = "ltr"; $("said").style.fontSize = "";
+    return;
+  }
   $("heard").textContent = c.lang ? `${native(c.lang)}${c.lang !== UI ? ` (${named(c.lang)})` : ""}` : "";
   $("said").textContent = c.text;
+  const n = Math.max(c.text.length, (c.translation || "").length);   // long sentences smaller, so they fit the card
+  const k = n <= 60 ? 1 : n <= 110 ? 0.8 : n <= 180 ? 0.64 : n <= 280 ? 0.52 : 0.42;
+  $("said").style.fontSize = `${4.6 * k}vh`; $("tr").style.fontSize = `${3.4 * k}vh`;
   $("said").className = "said" + (c.final ? "" : " live");
   $("said").dir = c.lang === "ar" || c.lang === "he" || c.lang === "fa" ? "rtl" : "ltr";
   $("tr").innerHTML = c.translation && c.translation !== c.text
     ? `→ ${escape(named(c.target || "en"))}: <b>${escape(c.translation)}</b>`
-    : c.translating ? T("übersetze …", "translating …") : "";
+    : c.translating ? T("übersetze …", "translating …")
+    : c.lang === (c.target || "en") ? escape(T(`Schon ${named(c.lang)}: nichts zu übersetzen.`, `Already ${named(c.lang)}: nothing to translate.`)) : "";
 }
 
 function level(m) {
   floorDb = m.floor_db;
+  if (armed && m.floor_db != null && m.db > m.floor_db + LOUD_DB) loudAt = Date.now();
   levels.push([m.t, m.db]);
   while (levels.length > 120) levels.shift();
   $("noise").textContent = T(`Hallenlärm ${m.floor_db.toFixed(0)} dBFS, gerade ${m.db.toFixed(0)}`,
@@ -215,9 +286,11 @@ function escape(s) {
   return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
+$("rec").onclick = () => { $("rec").blur(); armed ? stop() : arm(); };   // blur: space is the key for it
 $("ok").onclick = () => rate(true);
 $("no").onclick = () => rate(false);
 addEventListener("keydown", e => {
+  if (e.key === " ") { e.preventDefault(); if (!e.repeat) armed ? stop() : arm(); }
   if (e.key === "y" || e.key === "j" || e.key === "ArrowRight") rate(true);
   if (e.key === "n" || e.key === "ArrowLeft") rate(false);
 });
