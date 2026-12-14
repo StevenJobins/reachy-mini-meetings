@@ -131,7 +131,8 @@ class StudyStore:
             self.sessions[sid] = rec
             log.info("Study: session #%s %s, %s s, %s", rec.get("n"), sid, rec.get("total_s"),
                      "complete" if rec.get("complete") else "incomplete")
-        self.latest_id = sid
+        if self.sessions[sid].get("complete"):   # one stopped early is kept, the board goes on showing the last whole one
+            self.latest_id = sid
         rank, of = self.rank(sid)
         return [{"type": "study_saved", "id": sid, "rank": rank, "of": of,
                  "total_s": _num(self.sessions[sid].get("total_s"))}, self.board()]

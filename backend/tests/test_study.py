@@ -99,3 +99,12 @@ def test_level_meter_reports_the_last_second_and_the_floor():
     last = out[-1]
     assert abs(last["floor_db"] - -40) < 1.5     # 0.01 rms = -40 dBFS
     assert abs(last["db"] - -20) < 1.5            # the voice: 0.1 rms
+
+
+def test_a_session_stopped_early_is_kept_but_not_shown_as_just_played(tmp_path):
+    s = store(tmp_path)
+    s.handle(result("a", 40.0))
+    saved, board = s.handle(result("b", 0.0, complete=False))
+    assert saved["rank"] == 0
+    assert board["latest"]["id"] == "a"
+    assert len((tmp_path / "sessions.jsonl").read_text().splitlines()) == 2

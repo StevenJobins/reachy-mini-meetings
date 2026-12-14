@@ -84,14 +84,6 @@ def med(xs) -> float | None:
     return statistics.median(xs) if xs else None
 
 
-def iqr(xs) -> tuple[float, float] | None:
-    xs = sorted(x for x in xs if x is not None)
-    if len(xs) < 2:
-        return None
-    q = statistics.quantiles(xs, n=4)
-    return q[0], q[2]
-
-
 def f(x, digits=2) -> str:
     return "–" if x is None else f"{x:.{digits}f}"
 
@@ -247,12 +239,16 @@ def analyse(folder: Path, days: list[str], out: Path) -> str:
         md += ["## Questions", "",
                (f"- *Which round felt more direct?* world-locked {chose['world']}, head-locked {chose['head']} of {n} "
                 f"(binomial test against 50 %: {pval(binomial(chose['world'], n))})")]
-        fms = [(s.get("answers") or {}).get("fms") for s in sessions]
-        fms = [x for x in fms if isinstance(x, (int, float))]
+        fms = [{r["view"]: r["fms"] for r in s["rounds"]} for s in sessions
+               if all(isinstance(r.get("fms"), (int, float)) for r in s["rounds"])]
         if fms:
-            q = iqr(fms)
-            md.append(f"- *Fast Motion Sickness Scale* (0–20, after both rounds): median {med(fms):g}"
-                      f"{f', IQR {q[0]:g}–{q[1]:g}' if q else ''}, max {max(fms):g}, n = {len(fms)}")
+            world, head = [x["world"] for x in fms], [x["head"] for x in fms]
+            diffs = [h - w for w, h in zip(world, head)]
+            t = wilcoxon(diffs)
+            md.append(f"- *Fast Motion Sickness Scale* (0–20, asked right after each round): world-locked median "
+                      f"{med(world):g}, head-locked median {med(head):g}, head − world median {med(diffs):g}, "
+                      f"{pval(t['p'])}, r = {t['r']:.2f}, max {max(world + head):g}, n = {len(fms)}. The second rating "
+                      "carries what the first round left; the alternating order spreads that over both views.")
         vr = Counter((s.get("answers") or {}).get("vr_experience") for s in sessions)
         md += [f"- VR experience: never {vr['never']}, a few times {vr['sometimes']}, often {vr['often']}, no answer {vr[None]}", ""]
 
