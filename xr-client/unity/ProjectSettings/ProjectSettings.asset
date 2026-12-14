@@ -150,7 +150,9 @@ PlayerSettings:
   visionOSBundleVersion: 1.0
   tvOSBundleVersion: 1.0
   bundleVersion: 1.0
-  preloadedAssets: []
+  preloadedAssets:
+  - {fileID: -3545670728837213873, guid: 2ac0d1ee634d94e4bba4e09d5a6c5fd0, type: 2}
+  - {fileID: 4256708459628427298, guid: 56a6734f086674af7acd7cd64e91c2f8, type: 2}
   metroInputSource: 0
   wsaTransparentSwapchain: 0
   xboxOneDisableKinectGpuReservation: 1
@@ -302,32 +304,44 @@ PlayerSettings:
   m_BuildTargetPlatformIcons:
   - m_BuildTarget: Android
     m_Icons:
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 3c6aaec6920e44394ae2082b99a3e1dd, type: 3}
+      - {fileID: 2800000, guid: 37dd2da219329464e95bbef5261df0f9, type: 3}
       m_Width: 432
       m_Height: 432
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 3c6aaec6920e44394ae2082b99a3e1dd, type: 3}
+      - {fileID: 2800000, guid: 37dd2da219329464e95bbef5261df0f9, type: 3}
       m_Width: 324
       m_Height: 324
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 3c6aaec6920e44394ae2082b99a3e1dd, type: 3}
+      - {fileID: 2800000, guid: 37dd2da219329464e95bbef5261df0f9, type: 3}
       m_Width: 216
       m_Height: 216
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 3c6aaec6920e44394ae2082b99a3e1dd, type: 3}
+      - {fileID: 2800000, guid: 37dd2da219329464e95bbef5261df0f9, type: 3}
       m_Width: 162
       m_Height: 162
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 3c6aaec6920e44394ae2082b99a3e1dd, type: 3}
+      - {fileID: 2800000, guid: 37dd2da219329464e95bbef5261df0f9, type: 3}
       m_Width: 108
       m_Height: 108
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 3c6aaec6920e44394ae2082b99a3e1dd, type: 3}
+      - {fileID: 2800000, guid: 37dd2da219329464e95bbef5261df0f9, type: 3}
       m_Width: 81
       m_Height: 81
       m_Kind: 2
