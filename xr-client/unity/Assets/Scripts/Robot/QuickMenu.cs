@@ -32,8 +32,8 @@ public class QuickMenu : MonoBehaviour
     // It stays put while you look around and glides after you once you look clearly elsewhere, like the subtitles.
     // At the lower left it was too far out (headset test 2026-11-11); fixed in the room it covered things.
     // On the video window at 49°, 37° and 26° it was too far out or moved away when Reachy turned.
-    const float DownDeg = 31f, Distance = 1.5f, Scale = 0.75f;
-    const float GlideAwayDeg = 25f, GlideAfterS = 0.5f, GlideS = 0.25f;
+    const float DownDeg = 41f, BelowGazeDeg = 30f, Distance = 1.5f, Scale = 0.75f;
+    const float GlideAwayDeg = 10f, GlidePitchDeg = 12f, GlideAfterS = 0.5f, GlideS = 0.25f, HoldS = 1f;
     const float HitPad = 0.04f, StickyS = 0.3f;   // larger hit area, and the gaze stays on a tile briefly after leaving
     const float TileW = 0.27f, TileH = 0.19f, Gap = 0.022f, Pad = 0.026f, Frame = 0.008f;
     const float RowW = 0.3f, RowH = 0.085f;
@@ -75,8 +75,8 @@ public class QuickMenu : MonoBehaviour
     readonly Hover[] hover = { new Hover(), new Hover() };   // left, right hand
     readonly Ui.Cursor[] cursors = new Ui.Cursor[2], free = new Ui.Cursor[2];
     readonly Transform[] freeAt = new Transform[2];
-    float w, h, viewYaw, awaySince = -1f;
-    bool listOpen, haveYaw, glide;
+    float w, h, viewYaw, viewPitch, awaySince = -1f, pitchAwaySince = -1f, pointedAt = -10f;
+    bool listOpen, haveYaw, glide, glidePitch;
     float listLookedAt;
     int sentConnects = -1;
     float meUntil;
@@ -95,6 +95,7 @@ public class QuickMenu : MonoBehaviour
     public bool MicGazed => hover[0].Item == Item.Mic || hover[1].Item == Item.Mic;
     /// <summary>Where the row is, degrees around you: the notes and the tutorial stand above it.</summary>
     public float Heading => viewYaw;
+    public float Pitch => Mathf.Max(DownDeg, viewPitch + BelowGazeDeg);
     public event System.Action NotesPressed;
     /// <summary>The notes are open (NotesPanel): the tile is lit.</summary>
     public bool NotesOpen;
@@ -165,26 +166,33 @@ public class QuickMenu : MonoBehaviour
     }
 
 
-    /// <summary>Fixed relative to straight ahead (recenter), heading only, facing the eye.</summary>
+    /// <summary>Below where you look, facing the eye.</summary>
     void Place()
     {
-        float yaw = head.localEulerAngles.y;
-        if (!haveYaw) { viewYaw = yaw; haveYaw = true; }
+        float yaw = head.localEulerAngles.y, pitch = Mathf.DeltaAngle(0, head.localEulerAngles.x);
+        if (!haveYaw) { viewYaw = yaw; viewPitch = pitch; haveYaw = true; }
+        bool hold = Time.unscaledTime - pointedAt < HoldS;
+        float k = 1 - Mathf.Exp(-Time.unscaledDeltaTime / GlideS);
         float diff = Mathf.DeltaAngle(viewYaw, yaw);
-        if (Mathf.Abs(diff) > GlideAwayDeg)
-        {
-            if (awaySince < 0) awaySince = Time.unscaledTime;
-            if (Time.unscaledTime - awaySince > GlideAfterS) glide = true;
-        }
-        else
-        {
-            awaySince = -1f;
-            if (Mathf.Abs(diff) < 2f) glide = false;
-        }
-        if (glide) viewYaw += diff * (1 - Mathf.Exp(-Time.unscaledDeltaTime / GlideS));
-        var rot = Quaternion.Euler(DownDeg, viewYaw, 0);
+        glide = Follow(diff, GlideAwayDeg, glide, ref awaySince) && !hold;
+        if (glide) viewYaw += diff * k;
+        float pdiff = pitch - viewPitch;
+        glidePitch = Follow(pdiff, GlidePitchDeg, glidePitch, ref pitchAwaySince) && !hold;
+        if (glidePitch) viewPitch += pdiff * k;
+        var rot = Quaternion.Euler(Pitch, viewYaw, 0);
         transform.localPosition = head.localPosition + rot * Vector3.forward * Distance;
         transform.localRotation = rot;
+    }
+
+    static bool Follow(float diff, float awayDeg, bool gliding, ref float since)
+    {
+        if (Mathf.Abs(diff) > awayDeg)
+        {
+            if (since < 0) since = Time.unscaledTime;
+            return gliding || Time.unscaledTime - since > GlideAfterS;
+        }
+        since = -1f;
+        return gliding && Mathf.Abs(diff) >= 2f;
     }
 
     /// <summary>Headset language if the backend can translate into it, else English.</summary>
@@ -247,6 +255,7 @@ public class QuickMenu : MonoBehaviour
             // the cursor, only for a real hand ray and only on the menu
             bool onMenu = byHand is Vector3 q && (Ui.Inside(q, Vector3.zero, w + 0.1f, h + 0.1f)
                                              || listOpen && Ui.Inside(q, rowAt[2], RowW + 0.15f, rows.Length * RowH + 0.1f));
+            if (aim != null && onMenu) pointedAt = Time.unscaledTime;
             if (aim != null && onMenu) cursors[hand].Show(byHand.Value, right ? control.RightLevel : control.LeftLevel);
             else cursors[hand].Hide();
         }

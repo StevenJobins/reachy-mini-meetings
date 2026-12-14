@@ -36,10 +36,10 @@ public class CaptionView : MonoBehaviour
     [Serializable] class FaceMsg { public float cx; }
     [Serializable] class FacesMsg { public FaceMsg[] people; }
 
-    const float Distance = 2f, PitchDeg = 20f;    // below eye height, over the lower part of the video
+    const float Distance = 2f, PitchDeg = 35f, AboveMenuDeg = 6f;    // below eye height, over the lower part of the video
     const float GlideAwayDeg = 25f, GlideAfterS = 0.5f, GlideS = 0.25f;
     const int RowChars = 56, MaxRows = 2;          // per line, keeping the end: that is what is being said now
-    const float Pad = 0.04f, TextScale = 0.85f, MinWidth = 0.6f;
+    const float Pad = 0.04f, TextScale = 0.6f, MinWidth = 0.6f;
     const float FadeS = 0.3f;
     const string YouColor = "#ffffff";
 
@@ -233,6 +233,12 @@ public class CaptionView : MonoBehaviour
     /// <summary>Below your gaze, yaw only; glides after you once you look away for a moment (VideoWindow.Front).</summary>
     void Place()
     {
+        if (menu != null)
+        {
+            root.localRotation = Quaternion.Euler(menu.Pitch - AboveMenuDeg, menu.Heading, 0);
+            root.localPosition = head.localPosition + root.localRotation * new Vector3(0, 0, Distance);
+            return;
+        }
         float yaw = head.localEulerAngles.y;
         if (!haveFront) { frontYaw = yaw; haveFront = true; }
         float diff = Mathf.DeltaAngle(frontYaw, yaw);
